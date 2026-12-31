@@ -17,5 +17,6 @@ Include the affected revision/version, impact, prerequisites and a minimal safe 
 - Model artifacts and user-provided code are never executed by the verification client.
 - Network requests, responses, files and replay archives are bounded.
 - Required verification failures do not produce a PASS.
+- PyPI release publishing uses GitHub OIDC Trusted Publishing; no long-lived PyPI API token is stored in repository secrets.
 
 Security reports are triaged by maintainers. Fixes and advisories will be published when a supported release process is in place.

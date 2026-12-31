@@ -57,6 +57,10 @@ Start with [the documentation index](docs/README.md), then review:
 - [Threat model](docs/security/THREAT_MODEL.md)
 - [Roadmap](docs/specifications/ROADMAP.md)
 
+## Continuous integration and publishing
+
+Pull requests run tests on Python 3.11–3.15 plus a static quality/security job. Releases are published through GitHub Actions using PyPI Trusted Publishing (OIDC). See [the publishing guide](docs/PUBLISHING.md). No PyPI API token is stored in GitHub Secrets.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
