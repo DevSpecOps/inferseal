@@ -17,6 +17,10 @@ def _non_empty_text(value: str, field_name: str) -> None:
         raise ValidationError(f"{field_name} must be a non-empty, trimmed string")
     if any(ord(character) < 32 or ord(character) == 127 for character in value):
         raise ValidationError(f"{field_name} must not contain control characters")
+    try:
+        value.encode("utf-8", errors="strict")
+    except UnicodeEncodeError as exc:
+        raise ValidationError(f"{field_name} must be valid Unicode") from exc
 
 
 def _freeze_tensor_data(value: object) -> TensorData:

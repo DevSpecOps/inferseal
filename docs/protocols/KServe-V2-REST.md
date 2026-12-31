@@ -2,7 +2,7 @@
 
 - Document ID: IG-PROT-001
 - Version: 0.1.0-draft
-- Status: DRAFT
+- Status: IMPLEMENTATION PROFILE — upstream cross-check recorded 2026-12-31
 - Upstream profile: https://kserve.github.io/website/latest/modelserving/data_plane/v2_protocol/
 - REST schema: https://github.com/kserve/open-inference-protocol/blob/main/specification/protocol/inference_rest.md
 
@@ -40,7 +40,11 @@ Unknown extensions are retained as safe metadata or counted as unsupported; they
 
 ## 4. Health checks
 
-The adapter requests server liveness and readiness and model readiness independently. It must validate HTTP status and JSON structure against the protocol. A live but not ready server is not reported as ready. A ready server with an unready selected model is not reported as a ready model. Health check states are separate checks in the coverage ledger.
+The adapter requests server liveness, server readiness and selected-model readiness independently. HTTP status is always evaluated: `200` is a positive probe; a `4xx` is a negative probe; a `5xx` is an execution/protocol error rather than proof of a negative readiness state. Redirects are resolved by the transport under the same-origin rule before the final status is evaluated.
+
+Health response bodies differ across protocol documentation and implementations. The current KServe website documents JSON bodies (`live` for server liveness, `ready` for server readiness and `{name, ready}` for model readiness). The Open Inference Protocol REST prose has historically used `live` for server readiness too. Its OpenAPI file does not describe health response bodies, while Triton's official quickstart shows an empty `text/plain` body and says the HTTP status is authoritative. InferSeal therefore accepts an empty health body and uses the HTTP status, or validates a non-empty JSON object. For server readiness it accepts `ready` (current KServe website) and the historical `live` spelling; if both appear they must agree. For server liveness it validates `live`; for model readiness it validates `ready` and the matching `name`. A non-empty non-JSON body is rejected. A JSON `false` produces a negative check even when the status is 200; a contradictory success field on a non-200 response is not used to turn the probe into PASS.
+
+A live but not ready server is not reported as ready. A ready server with an unready selected model is not reported as a ready model. Health check states are separate entries in the coverage ledger.
 
 ## 5. Inference request/response
 
@@ -62,19 +66,48 @@ The MVP supports JSON-expressible scalar values for boolean, integer and FP32/FP
 
 ## 7. Error handling
 
-A non-success HTTP response, malformed JSON, protocol error object, missing required response field, invalid tensor structure, unexpected model identity or timeout must be classified distinctly. Error body text is untrusted; it must be bounded and sanitized before being included in diagnostics.
+A negative health status (`4xx`), server error (`5xx`), malformed JSON, protocol error object, missing required metadata field, invalid tensor structure, unexpected model identity or timeout must be classified distinctly. Error body text is untrusted; it is bounded by the transport and is not copied into ordinary reports or diagnostics. Metadata JSON must be strict UTF-8, reject duplicate object keys and non-finite numbers, and fit the configured response-byte limit.
 
 ## 8. Security profile
 
-- HTTPS with certificate/hostname verification is required for non-loopback endpoints.
+- HTTPS with certificate and hostname verification is required for non-loopback endpoints.
 - Plain HTTP is permitted by default only for literal loopback targets (`localhost`, `127.0.0.1`, `::1`) and only without credentials. Remote cleartext HTTP is rejected in MVP.
-- Credentials are attached only to the configured HTTPS origin.
-- Cross-origin redirects are rejected.
-- Redirects are not followed for inference POST requests.
-- Request and response size limits apply before full buffering.
-- No automatic inference retries.
-- No server extension is executed or dynamically loaded.
+- `auth_env` names an environment variable whose value is the complete HTTP `Authorization` field value (for example `Bearer <token>`). The value is never copied into `TargetConfig`, logs, output, reports or errors. Control characters, non-ASCII header bytes and values over 8192 bytes are rejected.
+- Credentials are attached only to the configured HTTPS origin. Environment proxies are not used implicitly by the direct Standard Library transport.
+- Same-origin GET redirects may be followed up to three hops. Cross-origin, scheme-changing, credential-bearing or malformed redirect targets are rejected before another request is sent. The Authorization value is never sent to a different origin.
+- Phase 2 transport exposes GET only. No inference POST endpoint is implemented or used by discovery; POST redirects therefore cannot occur in this phase.
+- Response size limits apply before full buffering. Compressed response bodies are not accepted in the initial JSON profile.
+- No automatic retries.
+- No server extension is executed or dynamically loaded; extension names are treated as untrusted descriptive metadata only.
 
 ## 9. Conformance strategy
 
 Tests must use protocol fixtures and local HTTP servers for every defined endpoint, success/error response, missing field, malformed response, timeout, redirect and oversized body. Before each major release, the implementation must review the current upstream Open Inference Protocol specification and record any changes to paths, schemas, datatype definitions, extension semantics or optional behavior.
+
+
+## 10. Upstream conformance review — 2026-12-31
+
+The implementation profile was cross-checked against the current KServe website and the Open Inference Protocol REST specification on 2026-12-31:
+
+- KServe V2 endpoint list and JSON response examples: <https://github.com/kserve/website/blob/main/docs/concepts/architecture/data-plane/v2-protocol/v2-protocol.md>.
+- OpenAPI endpoint/schema definitions: <https://github.com/kserve/open-inference-protocol/blob/main/specification/protocol/open_inference_rest.yaml>.
+- Protocol prose: <https://github.com/kserve/open-inference-protocol/blob/main/specification/protocol/inference_rest.md>.
+- Triton HTTP health behavior (HTTP 200 and empty `text/plain` body): <https://github.com/triton-inference-server/server/blob/main/docs/getting_started/quickstart.md>.
+- KServe required API historical health semantics (status code as boolean, empty body): <https://github.com/kserve/kserve/blob/master/docs/predict-api/v2/required_api.md>.
+
+The main documentation conflict is the server readiness JSON key (`ready` on the current KServe website versus historical `live` in Open Inference protocol prose). The transport accepts either exact boolean field for server readiness and rejects disagreement. Empty health bodies remain supported because real compatible Triton deployments use status-only probes. Discovery never issues the inference `POST` endpoint.
+
+
+## 11. Real-server interoperability smoke test
+
+A real compatibility smoke test was executed on 2026-12-31 using **MLServer 1.7.1** on CPython 3.11, bound only to `127.0.0.1`. The model was a metadata-only test class whose `load()` method performed no artifact I/O and whose `predict()` method wrote a sentinel file and raised an error. The model metadata was configured explicitly in a temporary directory outside the repository. MLServer's `parallel_workers` was set to `0` to avoid its optional process-worker path in this test environment.
+
+InferSeal ran:
+
+```console
+python -m inferseal discover --target /tmp/inferseal-mlserver-target.json --contract-out /tmp/inferseal-mlserver-contract.json
+```
+
+Result: all five discovery checks passed (`server.live`, `server.ready`, `server.metadata`, `model.ready`, `model.metadata`); the generated artifact had `status: DRAFT`, a canonical SHA-256 fingerprint, and no expected outputs. The MLServer access log contained five GET requests and no POST request. The `predict()` sentinel file was absent. The temporary server and test virtual environment are not project dependencies and were not committed.
+
+This is one real-server interoperability smoke test, not a substitute for the complete multi-server/platform matrix planned for major-release validation.

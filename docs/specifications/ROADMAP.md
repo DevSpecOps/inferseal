@@ -17,7 +17,7 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 ## Phase 1 — Foundation
 
-**Implementation status:** locally implemented on `feature/foundation`; awaiting pull-request CI and merge. See [Foundation API and Input Contracts](FOUNDATION_API.md).
+**Implementation status:** merged in PR #2 (`880f911`). See [Foundation API and Input Contracts](FOUNDATION_API.md).
 
 - src-layout package and pyproject metadata.
 - Python >=3.11; empty runtime dependencies.
@@ -29,6 +29,8 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 **Exit gate:** clean install, CLI skeleton, strict typing and initial unit test suite pass. Hosted Python-version matrix is reserved for the eventual `X.0.0` milestone PR; that gate must also add the complete supported OS/CPU matrix before public release.
 
 ## Phase 2 — Protocol and discovery
+
+**Phase 2 implementation status:** implemented locally on `feature/protocol-discovery`; all local quality, test and packaging gates pass, with PR review/merge pending. Standard-library GET-only transport, KServe V2 health/metadata adapter, `discover` CLI command and signature-only contract drafts are covered by local HTTP fixtures. A real MLServer 1.7.1 smoke test returned PASS on all five discovery checks and confirmed no inference call (predict sentinel absent). See [KServe V2 REST implementation profile](../protocols/KServe-V2-REST.md).
 
 - Standard Library HTTP(S) transport.
 - KServe V2 REST health, server metadata, model readiness and model metadata.

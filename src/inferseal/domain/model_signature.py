@@ -9,15 +9,20 @@ from inferseal.domain.tensors import TensorMetadata
 
 
 def _validate_optional_identity(value: str | None, field_name: str) -> None:
-    if value is not None and (
-        not isinstance(value, str)
-        or not value
-        or value.strip() != value
-        or any(ord(character) < 32 or ord(character) == 127 for character in value)
-    ):
-        raise ValidationError(
-            f"{field_name} must be None or a non-empty trimmed string"
-        )
+    if value is not None:
+        if (
+            not isinstance(value, str)
+            or not value
+            or value.strip() != value
+            or any(ord(character) < 32 or ord(character) == 127 for character in value)
+        ):
+            raise ValidationError(
+                f"{field_name} must be None or a non-empty trimmed string"
+            )
+        try:
+            value.encode("utf-8", errors="strict")
+        except UnicodeEncodeError as exc:
+            raise ValidationError(f"{field_name} must be valid Unicode") from exc
 
 
 @dataclass(frozen=True, slots=True)

@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import MappingProxyType
 
 
 @dataclass(frozen=True, slots=True)
@@ -14,6 +16,9 @@ class FixtureResponse:
     status: int = 200
     body: bytes | dict[str, object] | None = None
     headers: Mapping[str, str] = field(default_factory=dict)
+    delay_seconds: float = 0.0
+    omit_content_length: bool = False
+    declared_content_length: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,13 +26,14 @@ class RecordedRequest:
     method: str
     path: str
     body: bytes
+    headers: Mapping[str, str]
 
 
 class LocalKServeFixture:
     """Serve configured responses on an ephemeral 127.0.0.1 port.
 
     This helper is test-only. It never binds to a public interface and records
-    request bodies only in the isolated test process.
+    request headers/bodies only inside the isolated test process.
     """
 
     def __init__(self, routes: Mapping[tuple[str, str], FixtureResponse]) -> None:
@@ -77,13 +83,20 @@ class LocalKServeFixture:
                 self._dispatch(body)
 
             def _dispatch(self, body: bytes) -> None:
+                request_headers = MappingProxyType(
+                    {name.lower(): value for name, value in self.headers.items()}
+                )
                 with lock:
-                    records.append(RecordedRequest(self.command, self.path, body))
+                    records.append(
+                        RecordedRequest(self.command, self.path, body, request_headers)
+                    )
                 response = routes.get((self.command, self.path))
                 if response is None:
                     response = FixtureResponse(
                         status=404, body={"error": "fixture route not found"}
                     )
+                if response.delay_seconds > 0:
+                    time.sleep(response.delay_seconds)
                 if isinstance(response.body, bytes):
                     payload = response.body
                 elif response.body is None:
@@ -93,14 +106,24 @@ class LocalKServeFixture:
                         "utf-8"
                     )
                 self.send_response(response.status)
-                self.send_header("Content-Length", str(len(payload)))
+                if response.omit_content_length:
+                    self.send_header("Connection", "close")
+                    self.close_connection = True
+                else:
+                    self.send_header(
+                        "Content-Length",
+                        response.declared_content_length or str(len(payload)),
+                    )
                 if response.body is not None and not isinstance(response.body, bytes):
                     self.send_header("Content-Type", "application/json")
                 for name, value in response.headers.items():
                     self.send_header(name, value)
                 self.end_headers()
                 if payload:
-                    self.wfile.write(payload)
+                    try:
+                        self.wfile.write(payload)
+                    except (BrokenPipeError, ConnectionResetError):
+                        return
 
             def log_message(self, _format: str, *_args: object) -> None:
                 return

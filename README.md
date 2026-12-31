@@ -2,9 +2,9 @@
 
 **Seal every inference. Trust every release.**
 
-InferSeal is a proposed Python-only, zero-runtime-dependency toolkit for verifying deployed ML inference endpoints. It is designed to inspect serving health and model metadata, lock input/output contracts, run golden inference cases, compare baseline and candidate endpoints, measure sequential latency, and produce auditable release-gate evidence.
+InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deployed ML inference endpoints. It is designed to inspect serving health and model metadata, lock input/output contracts, run golden inference cases, compare baseline and candidate endpoints, measure sequential latency, and produce auditable release-gate evidence.
 
-> **Project status (2026-12-31):** Phase 1 Foundation is under implementation on `feature/foundation`. The installable package skeleton, typed domain/configuration foundation and local test harness are being added. Endpoint operations are not implemented yet; do not treat the current development package as production-ready.
+> **Project status (2026-12-31):** Phase 1 is merged. Phase 2 read-only KServe V2 REST transport, discovery and signature-only contract drafts are implemented locally on `feature/protocol-discovery`; local fixtures and a real MLServer 1.7.1 smoke test pass. This branch is not yet merged, and later phases, the full cross-platform gate and public release remain outstanding. Do not treat the current development package as production-ready.
 
 ## Unified project identity
 
@@ -44,13 +44,14 @@ A successful deployment does not by itself prove that the serving endpoint expos
 4. **Proof-Carrying Gate Receipt** — record exactly which checks ran, which inputs/policy were used and what was skipped; verify offline.
 5. **Differential Failure Atlas** — pinpoint baseline/candidate divergence down to output tensor and element index.
 
-These remain roadmap capabilities and are not implemented by the Phase 1 foundation. See [WOW Features](docs/specifications/WOW_FEATURES.md) and the [competitive scan](docs/competitive/DIFFERENTIATION.md).
+Phase 2 now implements the read-only discovery slice of Discover-to-Contract. Contract lock/drift detection, replay, gate receipts and differential comparison remain roadmap capabilities. See [WOW Features](docs/specifications/WOW_FEATURES.md) and the [competitive scan](docs/competitive/DIFFERENTIATION.md).
 
 ## Documentation
 
 Start with [the documentation index](docs/README.md), then review:
 
 - [Phase 1 foundation API and input contracts](docs/specifications/FOUNDATION_API.md)
+- [KServe V2 REST implementation profile](docs/protocols/KServe-V2-REST.md)
 - [Example target, policy and JSONL suite](docs/examples/README.md)
 - [Product specification](docs/specifications/PRODUCT_SPEC.md)
 - [Functional requirements](docs/specifications/FUNCTIONAL_REQUIREMENTS.md)
@@ -58,6 +59,17 @@ Start with [the documentation index](docs/README.md), then review:
 - [Architecture](docs/architecture/ARCHITECTURE.md)
 - [Threat model](docs/security/THREAT_MODEL.md)
 - [Roadmap](docs/specifications/ROADMAP.md)
+
+## Read-only discovery
+
+After installing the local development package (`python -m pip install -e .`), create a target configuration using the versioned format in [`docs/examples/target.json`](docs/examples/target.json), then run:
+
+```console
+inferseal discover --target target.json
+inferseal discover --target target.json --contract-out contract-draft.json
+```
+
+Remote targets require HTTPS. Cleartext HTTP is limited to loopback targets without credentials. Credentials are supplied through the configured environment variable, never stored in the target file. Contract drafts are created only when explicitly requested and never overwrite an existing file. See the [KServe V2 REST implementation profile](docs/protocols/KServe-V2-REST.md) for response handling and the real-server smoke-test record.
 
 ## Continuous integration and publishing
 

@@ -3,7 +3,7 @@
 - Version: 0.1.0-draft
 - Status: Phase 1 implementation contract; subject to the 1.0 public API freeze.
 
-This document records the concrete foundations introduced in Phase 1. It does not claim that endpoint operations are available yet. The initial CLI intentionally exposes only `--help` and `--version`; protocol commands are added only alongside working implementations and tests.
+This document records the concrete package/domain contracts introduced in Phase 1 and the read-only discovery interface added in Phase 2. Only implemented commands are exposed: `--help`, `--version` and `discover`. Contract freeze/diff, inference execution, gate evaluation and replay commands are not exposed until their implementations and tests exist.
 
 ## Runtime and package
 
@@ -12,6 +12,10 @@ This document records the concrete foundations introduced in Phase 1. It does no
 - Runtime dependencies: none; Standard Library only.
 - Source layout: `src/inferseal/`.
 - Entry point: `inferseal = inferseal.cli:main`.
+- Read-only discovery: `inferseal discover --target target.json [--contract-out contract-draft.json]`.
+- Discovery JSON report schema: `inferseal.discovery.v1` (`schemas/discovery.v1.schema.json`).
+- Programmatic interface: `inferseal.public_api.discover_target`, `DiscoveryReport`, `build_contract_draft` and `write_contract_draft`.
+- Discovery performs KServe V2 GET calls only; no inference POST or retry. It emits JSON with PASS/FAIL/ERROR and five required health/metadata checks.
 - Typed-package marker: PEP 561 `py.typed` is included in the wheel.
 - Current development version: `0.1.0`; this does not imply a PyPI release.
 
@@ -40,6 +44,12 @@ The loader rejects duplicate keys, non-finite numbers, unknown fields, malformed
 - A fully executed required set with at least one failure yields `FAIL`; only a fully executed all-pass required set yields `PASS`.
 
 CLI exit codes follow `CLI_SPECIFICATION.md`: 0 through 5.
+
+## Contract draft (`inferseal.contract-draft.v1`)
+
+A discovery report records exactly five required health/metadata checks and their PASS/FAIL/ERROR coverage. It contains target identity, safe response metadata and the model signature where validated; it never includes authorization values or inference payloads. Its versioned schema is `discovery.v1.schema.json`.
+
+A contract draft is generated only when explicitly requested with `discover --contract-out`. It contains the validated model signature, `DRAFT` state, generator metadata and a canonical SHA-256 fingerprint. It is created exclusively (never overwritten) with owner-only permissions where supported. It contains no expected outputs, golden vectors, credentials or inferred thresholds. Its JSON Schema is `contract-draft.v1.schema.json`.
 
 ## Canonical JSON
 

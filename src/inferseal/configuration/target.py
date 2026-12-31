@@ -34,6 +34,10 @@ def _is_loopback(hostname: str) -> bool:
 def _normalize_base_url(value: str, auth_env: str | None) -> str:
     if not isinstance(value, str) or not value:
         raise ValidationError("Target base_url must be a non-empty URL string")
+    try:
+        value.encode("utf-8", errors="strict")
+    except UnicodeEncodeError as exc:
+        raise ValidationError("Target base_url must be valid Unicode") from exc
     if any(ord(character) < 32 or ord(character) == 127 for character in value):
         raise ValidationError("Target base_url must not contain control characters")
     try:
@@ -139,6 +143,18 @@ class TargetConfig:
                 raise ValidationError(
                     f"{label} must be None or a non-empty trimmed string"
                 )
+        for identity_name, identity_value in (
+            ("model_name", self.model_name),
+            ("model_version", self.model_version),
+            ("ca_bundle", self.ca_bundle),
+        ):
+            if identity_value is not None:
+                try:
+                    identity_value.encode("utf-8", errors="strict")
+                except UnicodeEncodeError as exc:
+                    raise ValidationError(
+                        f"{identity_name} must be valid Unicode"
+                    ) from exc
         if self.model_version is not None and (
             self.model_version in {".", ".."}
             or any(character in self.model_version for character in "/?#\\")
