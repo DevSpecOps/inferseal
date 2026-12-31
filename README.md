@@ -4,7 +4,7 @@
 
 InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deployed ML inference endpoints. It is designed to inspect serving health and model metadata, lock input/output contracts, run golden inference cases, compare baseline and candidate endpoints, measure sequential latency, and produce auditable release-gate evidence.
 
-> **Project status (2026-12-31):** Phases 1–2 are merged (PRs #2–#4). Phase 3 (Contract Lock and golden inference verification) is implemented on an active feature branch and pending full validation/review. Benchmarking, differential comparison, policy-driven gate receipts and replay capsules remain subsequent milestones. The current development package is not production-ready.
+> **Project status (2026-12-31):** Phases 1–3 are merged (PRs #2–#6). Phase 4 (sequential benchmarking and Differential Failure Atlas) is implemented on an active feature branch and pending full validation/review. Policy-driven gate receipts and replay capsules remain subsequent milestones. The current development package is not production-ready.
 
 ## Unified project identity
 
@@ -59,6 +59,22 @@ Start with [the documentation index](docs/README.md), then review:
 - [Architecture](docs/architecture/ARCHITECTURE.md)
 - [Threat model](docs/security/THREAT_MODEL.md)
 - [Roadmap](docs/specifications/ROADMAP.md)
+
+## Benchmark and differential comparison
+
+Measure a single explicit golden case sequentially with warm-up and sample limits:
+
+```console
+inferseal benchmark --target target.json --suite golden.jsonl --requests 100 --warmup 10
+```
+
+Compare the exact same suite against baseline and candidate endpoints:
+
+```console
+inferseal compare --baseline-target baseline.json --candidate-target candidate.json --suite golden.jsonl --atol 0.0001 --rtol 0.001
+```
+
+Reports distinguish client-observed request latency from server-side compute time, disclose low sample counts, and include only evidence-backed output differences—not causal guesses. See [ADR-0012](docs/adr/ADR-0012-differential-failure-atlas.md) and [ADR-0017](docs/adr/ADR-0017-sequential-benchmarking.md).
 
 ## Contract lock and golden tests
 

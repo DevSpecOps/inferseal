@@ -55,18 +55,18 @@ Executes cases sequentially, validates input and output contracts, and compares 
 ### `inferseal benchmark`
 
 ```text
-inferseal benchmark --config target.json --requests 100 [--warmup 10] [--report report.json]
+inferseal benchmark --target target.json --suite golden.jsonl [--case-id CASE_ID] [--requests 100] [--warmup 10] [--max-duration-seconds 300]
 ```
 
-Runs sequential warm-up and measured requests. It is not a distributed load generator.
+Runs one explicitly selected case (first suite case by default) sequentially. Warm-ups are excluded from latency samples. The report includes client-observed end-to-end inference latency, min/max/mean/median and nearest-rank p95/p99, plus a warning below 30 samples. Request count, warm-up count and total duration are bounded. This is not a distributed load generator and does not measure server-only model compute time.
 
 ### `inferseal compare`
 
 ```text
-inferseal compare --baseline baseline-target.json --candidate candidate-target.json --suite golden.jsonl [--report diff.json]
+inferseal compare --baseline-target baseline-target.json --candidate-target candidate-target.json --suite golden.jsonl [--atol 0] [--rtol 0] [--report comparison.json] [--max-mismatch-examples 10]
 ```
 
-Sends identical test cases to two endpoints and generates the Differential Failure Atlas.
+Discovers both endpoints, then sends each case to baseline first and candidate second with the same request ID and serialized input. The report includes contract drift, response identity/status, output structure, numeric tolerance outcomes, maximum absolute/relative differences and the maximum-absolute-difference index path. Non-numeric differences are unclassified. The tool does not infer a causal root cause and does not retry POST requests. When `--report` is supplied, the complete JSON evidence is written with exclusive-create semantics; terminal detail output can be limited to 0–100 per-tensor examples with `--max-mismatch-examples` without truncating the saved report. The mismatch limit requires `--report`.
 
 ### `inferseal gate`
 

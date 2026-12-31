@@ -53,12 +53,15 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 ## Phase 4 — Benchmark and Differential Failure Atlas
 
-- Sequential warm-up and latency measurement.
-- Documented nearest-rank percentiles and low-sample warnings.
-- Baseline/candidate same-suite execution.
-- Per-case, per-tensor, element-index diagnostics.
+**Implementation status:** implemented on `feature/phase-4-benchmark-atlas`; pending full validation and PR review.
 
-**Exit gate:** known-sample benchmark tests and deterministic two-endpoint comparison fixtures pass.
+- Sequential warm-up and latency measurement using `perf_counter_ns`.
+- Min/max/mean/median and nearest-rank p95/p99; low-sample warnings and explicit request/duration budgets.
+- Baseline/candidate same-suite execution using identical request IDs and input serialization.
+- Per-case/per-tensor classifications, output structure checks, max absolute/relative differences and element-index paths.
+- CLI commands `benchmark` and `compare`; typed Python APIs and versioned report schemas.
+
+**Exit gate:** known-sample benchmark tests and deterministic two-endpoint comparison fixtures pass; no concurrency/retry and no causal root-cause claims.
 
 ## Phase 5 — Release Gate and evidence receipt
 

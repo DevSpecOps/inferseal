@@ -110,7 +110,7 @@ def _flatten(value: TensorData) -> Iterator[str | int | float | bool]:
         yield value
 
 
-def _validate_payloads_against_metadata(
+def validate_payloads_against_metadata(
     payloads: tuple[TensorPayload, ...],
     declarations: tuple[TensorMetadata, ...],
     *,
@@ -197,7 +197,7 @@ def _validate_response_shape(
 ) -> None:
     exact_names = expected_outputs is None
     label = "Inference response"
-    _validate_payloads_against_metadata(
+    validate_payloads_against_metadata(
         response.outputs,
         signature.outputs,
         exact_names=exact_names,
@@ -231,14 +231,14 @@ def run_golden_suite(
     for case in suite:
         case_started = time.monotonic()
         try:
-            _validate_payloads_against_metadata(
+            validate_payloads_against_metadata(
                 case.inputs,
                 signature.inputs,
                 exact_names=True,
                 label="Golden case input",
             )
             if case.expected_outputs is not None:
-                _validate_payloads_against_metadata(
+                validate_payloads_against_metadata(
                     case.expected_outputs,
                     signature.outputs,
                     exact_names=False,

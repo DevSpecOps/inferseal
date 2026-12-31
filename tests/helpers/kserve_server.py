@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import threading
 import time
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import MappingProxyType
@@ -14,7 +14,12 @@ from types import MappingProxyType
 @dataclass(frozen=True, slots=True)
 class FixtureResponse:
     status: int = 200
-    body: bytes | dict[str, object] | None = None
+    body: (
+        bytes
+        | dict[str, object]
+        | Callable[[RecordedRequest], dict[str, object]]
+        | None
+    ) = None
     headers: Mapping[str, str] = field(default_factory=dict)
     delay_seconds: float = 0.0
     omit_content_length: bool = False
@@ -48,7 +53,8 @@ class LocalKServeFixture:
         if self._server is None:
             raise RuntimeError("Fixture server has not been started")
         host, port = self._server.server_address[:2]
-        return f"http://{host}:{port}"
+        host_text = host.decode("ascii") if isinstance(host, bytes) else str(host)
+        return f"http://{host_text}:{port}"
 
     @property
     def requests(self) -> tuple[RecordedRequest, ...]:
@@ -86,10 +92,11 @@ class LocalKServeFixture:
                 request_headers = MappingProxyType(
                     {name.lower(): value for name, value in self.headers.items()}
                 )
+                recorded_request = RecordedRequest(
+                    self.command, self.path, body, request_headers
+                )
                 with lock:
-                    records.append(
-                        RecordedRequest(self.command, self.path, body, request_headers)
-                    )
+                    records.append(recorded_request)
                 response = routes.get((self.command, self.path))
                 if response is None:
                     response = FixtureResponse(
@@ -97,12 +104,17 @@ class LocalKServeFixture:
                     )
                 if response.delay_seconds > 0:
                     time.sleep(response.delay_seconds)
-                if isinstance(response.body, bytes):
-                    payload = response.body
-                elif response.body is None:
+                response_body = (
+                    response.body(recorded_request)
+                    if callable(response.body)
+                    else response.body
+                )
+                if isinstance(response_body, bytes):
+                    payload = response_body
+                elif response_body is None:
                     payload = b""
                 else:
-                    payload = json.dumps(response.body, separators=(",", ":")).encode(
+                    payload = json.dumps(response_body, separators=(",", ":")).encode(
                         "utf-8"
                     )
                 self.send_response(response.status)
@@ -114,7 +126,7 @@ class LocalKServeFixture:
                         "Content-Length",
                         response.declared_content_length or str(len(payload)),
                     )
-                if response.body is not None and not isinstance(response.body, bytes):
+                if response_body is not None and not isinstance(response_body, bytes):
                     self.send_header("Content-Type", "application/json")
                 for name, value in response.headers.items():
                     self.send_header(name, value)
