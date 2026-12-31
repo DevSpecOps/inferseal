@@ -8,16 +8,16 @@ This matrix connects requirements to implementation areas and the tests required
 
 | Requirement IDs | Implementation area | Required test evidence |
 |---|---|---|
-| FR-001–FR-009 | `transport/`, `configuration/`, `application/discovery.py` | URL/config validation, TLS, redirects, limits, secrets/redaction, discovery request recording |
-| FR-010–FR-015 | `protocols/kserve_v2_rest.py`, `application/inspection.py` | KServe V2 health/metadata contract fixtures, invalid response/error classification |
+| FR-001–FR-009 | `transport/http_client.py`, `configuration/target.py`, `application/discovery.py`, `evidence/input_fingerprints.py` | URL/config validation, TLS, redirects, limits, secret redaction, request recording and safe input fingerprints |
+| FR-010–FR-015 | `protocols/kserve_v2_rest.py`, `application/discovery.py` | KServe V2 health/metadata contract fixtures, invalid response/error classification |
 | FR-016–FR-021 | `domain/model_signature.py`, `application/contract_lock.py`, `evidence/canonical_json.py` | Fingerprint golden files, dynamic dimensions, semantic diff and read-only tests |
-| FR-022–FR-032 | `domain/test_cases.py`, `domain/tensors.py`, `application/golden_testing.py` | JSONL schema, tensor shape/count/datatype, tolerance boundaries, suite order, no retry |
-| FR-033–FR-038 | `domain/comparison.py`, `application/endpoint_comparison.py` | Baseline/candidate integration, tensor diff atlas, bounded details, no causal wording |
+| FR-022–FR-032 | `configuration/suite_loader.py`, `domain/test_cases.py`, `domain/tensors.py`, `application/golden_testing.py` | Bounded JSONL reading, schema, tensor shape/count/datatype, tolerance boundaries, suite order, no retry |
+| FR-033–FR-038 | `application/comparison.py`, `application/benchmarking.py` | Baseline/candidate integration, tensor diff atlas, bounded details, deterministic statistics, no causal wording |
 | FR-039–FR-044 | `application/benchmarking.py` | Warm-up, monotonic clock, known-sample percentile tests, budget limits, sequential behavior |
 | FR-045–FR-050 | `domain/policy.py`, `application/gate.py`, `cli.py` | Policy validation, truth table, no vacuous PASS, stable CLI exit codes |
-| FR-051–FR-056 | `evidence/report.py`, `evidence/receipt.py` | JSON schema, coverage arithmetic, hash consistency, offline verification, privacy checks |
+| FR-051–FR-056 | `application/gate.py`, `evidence/receipt_verifier.py`, `evidence/report_writer.py` | JSON schema, coverage arithmetic, hash consistency, offline verification, privacy checks |
 | FR-057–FR-061 | `evidence/capsule.py`, `application/replay.py` | Deterministic four-member ZIP, canonical manifest/self-hash, round trip, traversal/absolute/duplicate/symlink/oversize/unsupported-version/hash rejection, offline verify, contract-gated replay |
-| FR-062–FR-065 | `cli.py`, `public_api.py` | CLI command suite, API contract tests, CLI/API result parity |
+| FR-062–FR-065 | `cli.py`, `public_api.py`, `schemas/cli-error.v1.schema.json` | CLI command and alias tests, human/JSON parity, stable machine error envelope, typed API and CI suitability |
 | FR-066–FR-070 | Future modules | Added only after a separate scope decision and ADR |
 
 ## Non-functional traceability
@@ -25,10 +25,10 @@ This matrix connects requirements to implementation areas and the tests required
 | Requirement IDs | Validation |
 |---|---|
 | NFR-001–NFR-006 | Wheel metadata has zero Requires-Dist; clean install; CLI smoke; build/sdist validation |
-| NFR-010–NFR-014 | Full OS/CPU/Python compatibility matrix; platform-specific path tests |
+| NFR-010–NFR-014 | Configured 30-job OS/CPU/Python major-release matrix and platform-specific tests; a matrix result is marked PASS only after all hosted legs actually complete. |
 | NFR-020–NFR-031 | Security tests, redaction tests, network/redirect tests, archive tests, no-telemetry inspection |
 | NFR-040–NFR-046 | Deterministic domain tests, outcome truth table, schema compatibility and percentile tests |
-| NFR-050–NFR-055 | Boundary tests and memory/resource measurements under bounded fixture sizes |
-| NFR-060–NFR-065 | CLI onboarding smoke tests, non-interactive tests, complete skip/coverage output |
+| NFR-050–NFR-055 | File/line/case/tensor/request/response/capsule/benchmark boundary tests; line-by-line suite loader and bounded aggregate tests |
+| NFR-060–NFR-065 | `inspect` onboarding alias, human default output, explicit JSON mode/error schema, non-interactive tests, complete skip/coverage output |
 | NFR-070–NFR-075 | Ruff, strict mypy, pytest, Bandit, packaging and schema regression suite |
 | NFR-080–NFR-082 | No-color and CI-output tests; diagnostic redaction/usability review |

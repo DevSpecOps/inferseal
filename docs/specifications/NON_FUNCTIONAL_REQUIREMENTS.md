@@ -1,8 +1,8 @@
 # InferSeal Non-Functional Requirements
 
 - Document ID: IG-NFR-001
-- Version: 0.2.0-draft
-- Status: DRAFT
+- Version: 0.3.0
+- Status: REVIEWED FOR 0.5.0 RELEASE PREPARATION
 
 ## 1. Runtime and packaging
 
@@ -59,10 +59,10 @@
 
 | ID | Requirement |
 |---|---|
-| NFR-050 | The tool MUST bound suite file size, per-line size, tensor element count, HTTP request bytes, response bytes, capsule expanded size, test count and benchmark request count. |
-| NFR-051 | Defaults and maximums MUST be configurable within hard safety ceilings. |
+| NFR-050 | The tool MUST bound suite file size, per-line size, tensor element count, HTTP request bytes, response bytes, capsule archive/member/expanded size, test count and benchmark request count. |
+| NFR-051 | Network, HTTP body and benchmark defaults MUST be configurable within hard safety ceilings. Suite/parser and capsule archive limits are deliberately fixed hard safety ceilings in MVP. |
 | NFR-052 | MVP suite execution and benchmark requests MUST be sequential and preserve deterministic order. |
-| NFR-053 | The tool SHOULD stream JSONL parsing and report aggregation rather than loading an unbounded suite into memory. |
+| NFR-053 | The tool SHOULD stream JSONL source parsing and report aggregation rather than materialising an unbounded file. The implemented suite loader reads one UTF-8 line at a time, while retaining at most 10,000 parsed cases in its returned immutable tuple; source file/line limits are 16 MiB/1 MiB. |
 | NFR-054 | The tool MUST NOT retain all benchmark response bodies; only bounded diagnostics and aggregates are retained. |
 | NFR-055 | The benchmark MUST clearly label client-observed end-to-end latency and MUST NOT describe it as pure model compute time. |
 
@@ -71,11 +71,11 @@
 | ID | Requirement |
 |---|---|
 | NFR-060 | A basic inspection MUST be achievable with a small JSON target config and one CLI command. |
-| NFR-061 | CLI output MUST be human-readable by default and machine-readable on demand. |
+| NFR-061 | CLI output MUST be human-readable by default and machine-readable on demand through `--format json`; machine-readable errors must use the versioned `inferseal.cli-error.v1` envelope on stderr. |
 | NFR-062 | Stable exit codes MUST make the tool suitable for CI/CD. |
 | NFR-063 | Commands MUST be non-interactive when configuration and inputs are supplied. |
 | NFR-064 | Discovery-generated files MUST be drafts and MUST not silently become trusted policy or expected-output baselines. |
-| NFR-065 | Every skip, unsupported feature and low-confidence measurement MUST be visible in the report. |
+| NFR-065 | Every skip, unsupported feature and low-confidence measurement MUST be visible in the report and in the default human gate summary. |
 
 ## 7. Maintainability and quality
 
@@ -95,3 +95,9 @@
 | NFR-080 | Terminal output MUST support non-colour environments and CI logs. |
 | NFR-081 | Machine output MUST not rely on terminal colour or presentation-only fields. |
 | NFR-082 | Error messages SHOULD provide a safe reason and actionable next step without leaking payloads or credentials. |
+
+## Review closure notes (2026-12-31)
+
+- NFR-053 is implemented as bounded line-by-line JSONL parsing. The loader does not retain the raw file/text or a `splitlines()` copy; it does retain the validated `TestCase` objects (hard capped at 10,000) because downstream suite execution/fingerprinting is ordered and repeatable. This is bounded eager domain materialisation, not an unbounded streaming execution engine.
+- NFR-061 is implemented with human-readable terminal output by default, per-leaf-command `--format json`, and the versioned `cli-error.v1` machine-readable error envelope, including argparse failures. The top-level `--help`/`--version` remain argparse-managed and are not JSON report commands.
+- NFR-010–NFR-012 support intent and the 30-job major matrix are documented in [SUPPORT_CONTRACT.md](SUPPORT_CONTRACT.md). An individual matrix leg is considered passing only when GitHub records that exact job as successful.

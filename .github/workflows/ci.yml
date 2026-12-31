@@ -36,7 +36,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install test runner
-        run: python -m pip install --upgrade pytest
+        run: python -m pip install pytest==9.2.0
 
       - name: Run complete unit and integration test suite
         run: python -m pytest -q
@@ -56,7 +56,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install quality tools
-        run: python -m pip install --upgrade ruff mypy bandit
+        run: python -m pip install ruff==0.17.8 mypy==2.5.0 bandit==1.9.4
 
       - name: Ruff lint
         run: ruff check scripts src tests
@@ -88,7 +88,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install build and metadata tools
-        run: python -m pip install --upgrade build twine
+        run: python -m pip install build==1.6.1 twine==7.0.0
 
       - name: Validate development metadata invariants
         run: |
@@ -109,7 +109,7 @@ jobs:
           python -m venv "${RUNNER_TEMP}/inferseal-clean-venv"
           "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -m pip install --no-deps dist/*.whl
           "${RUNNER_TEMP}/inferseal-clean-venv/bin/inferseal" --version
-          "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -c 'from importlib.resources import files; package = files("inferseal"); assert package.joinpath("py.typed").is_file(); assert {item.name for item in package.joinpath("schemas").iterdir()} == {"target.v1.schema.json", "policy.v1.schema.json", "suite.v1.schema.json", "contract-draft.v1.schema.json", "contract-lock.v1.schema.json", "discovery.v1.schema.json", "benchmark-report.v1.schema.json", "comparison-report.v1.schema.json", "gate-receipt.v1.schema.json", "capsule-manifest.v1.schema.json", "capsule-verification.v1.schema.json", "capsule-replay-report.v1.schema.json"}; print("PEP 561 and schema resources: PASS")'
+          "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -c 'from importlib.resources import files; package = files("inferseal"); assert package.joinpath("py.typed").is_file(); assert {item.name for item in package.joinpath("schemas").iterdir()} == {"target.v1.schema.json", "policy.v1.schema.json", "suite.v1.schema.json", "contract-draft.v1.schema.json", "contract-lock.v1.schema.json", "discovery.v1.schema.json", "benchmark-report.v1.schema.json", "comparison-report.v1.schema.json", "gate-receipt.v1.schema.json", "capsule-manifest.v1.schema.json", "capsule-verification.v1.schema.json", "capsule-replay-report.v1.schema.json", "cli-error.v1.schema.json"}; print("PEP 561 and schema resources: PASS")'
           "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -m pip check
 
   major_matrix:
@@ -145,7 +145,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install test runner
-        run: python -m pip install --upgrade pytest
+        run: python -m pip install pytest==9.2.0
 
       - name: Run complete test suite
         run: python -m pytest -q
@@ -166,7 +166,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install test runner
-        run: python -m pip install --upgrade pytest
+        run: python -m pip install pytest==9.2.0
 
       - name: Run complete test suite on Apple Silicon
         run: python -m pytest -q

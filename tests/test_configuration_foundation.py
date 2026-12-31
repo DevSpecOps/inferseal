@@ -205,6 +205,50 @@ class GoldenSuiteTests(unittest.TestCase):
             self.assertEqual([case.case_id for case in cases], ["case-a", "case-b"])
             self.assertEqual(cases[0].inputs[0].shape, (2,))
 
+    def test_streaming_loader_accepts_crlf_without_reading_whole_file(self) -> None:
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "golden.jsonl"
+            records = [self._case("case-crlf-a"), self._case("case-crlf-b")]
+            lines = [
+                json.dumps({"schema_version": SUITE_SCHEMA}),
+                *map(json.dumps, records),
+            ]
+            path.write_bytes(("\r\n".join(lines) + "\r\n").encode("utf-8"))
+            with patch.object(
+                Path,
+                "read_bytes",
+                side_effect=AssertionError(
+                    "JSONL loader must not materialize the full file"
+                ),
+            ):
+                loaded = load_test_suite(path)
+        self.assertEqual(
+            [case.case_id for case in loaded], ["case-crlf-a", "case-crlf-b"]
+        )
+
+    def test_streaming_loader_enforces_per_line_limit(self) -> None:
+        from inferseal.configuration.suite_loader import MAX_SUITE_LINE_BYTES
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "large-line.jsonl"
+            header = json.dumps({"schema_version": SUITE_SCHEMA})
+            oversized_line = " " * (MAX_SUITE_LINE_BYTES + 1)
+            path.write_text(header + "\n" + oversized_line + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(ConfigurationError, "per-line size limit"):
+                load_test_suite(path)
+
+    def test_streaming_loader_enforces_file_size_before_parsing(self) -> None:
+        from inferseal.configuration.suite_loader import MAX_SUITE_BYTES
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "oversized.jsonl"
+            with path.open("wb") as stream:
+                stream.truncate(MAX_SUITE_BYTES + 1)
+            with self.assertRaisesRegex(ConfigurationError, "exceeds"):
+                load_test_suite(path)
+
     def test_rejects_duplicate_case_ids_and_unknown_fields(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = self._write_suite(

@@ -9,21 +9,24 @@ inferseal --help
 inferseal --version
 ```
 
+Every leaf command defaults to human-readable terminal output. Add `--format json` to request the versioned machine-readable result. In JSON mode, errors are emitted to stderr using `inferseal.cli-error.v1` with a stable category and exit code. The top-level `--help` and `--version` flags are argparse-managed and retain their standard text output.
+
 All commands use stable exit codes: `0` success/PASS, `1` verification FAIL, `2` invalid arguments or configuration, `3` execution ERROR, `4` evidence/archive integrity failure, `5` unexpected internal error.
 
 ## Discovery
 
 ```text
-inferseal discover --target target.json [--contract-out contract-draft.json]
+inferseal discover --target target.json [--contract-out contract-draft.json] [--format human|json]
+inferseal inspect --target target.json [--format human|json]
 ```
 
-Read-only KServe V2 discovery. Uses GET requests only. Optional draft contract output uses exclusive-create and does not issue inference POST requests.
+Read-only KServe V2 discovery. Uses GET requests only. `inspect` is an alias of `discover`. Optional draft contract output uses exclusive-create and does not issue inference POST requests. Human output lists each check and coverage; JSON emits the full versioned discovery report.
 
 ## Contract lock
 
 ```text
-inferseal contract freeze --target target.json --out contract.lock.json
-inferseal contract diff --target target.json --lock contract.lock.json
+inferseal contract freeze --target target.json --out contract.lock.json [--format human|json]
+inferseal contract diff --target target.json --lock contract.lock.json [--format human|json]
 ```
 
 `freeze` explicitly creates a reviewed lock and refuses overwrite. `diff` is read-only. Compatible/additive drift returns PASS, breaking drift returns FAIL, and unclassified identity drift returns ERROR.
@@ -31,7 +34,7 @@ inferseal contract diff --target target.json --lock contract.lock.json
 ## Golden testing
 
 ```text
-inferseal test --target target.json --suite golden.jsonl
+inferseal test --target target.json --suite golden.jsonl [--format human|json]
 ```
 
 Runs test cases sequentially, validates inputs/responses against model metadata and compares optional expected outputs. A case without expected outputs performs response validation only and explicitly does not claim numeric comparison. Each inference POST is sent once with no automatic retry.
@@ -39,7 +42,7 @@ Runs test cases sequentially, validates inputs/responses against model metadata 
 ## Benchmark
 
 ```text
-inferseal benchmark --target target.json --suite golden.jsonl [--case-id CASE_ID] [--requests 100] [--warmup 10] [--max-duration-seconds 300]
+inferseal benchmark --target target.json --suite golden.jsonl [--case-id CASE_ID] [--requests 100] [--warmup 10] [--max-duration-seconds 300] [--format human|json]
 ```
 
 Runs one selected case (first suite case by default) sequentially. Warm-ups are excluded from samples. Reports client-observed end-to-end inference latency, min/max/mean/median and nearest-rank p95/p99, with a low-sample warning below 30 samples. It is not a distributed load generator and does not measure pure server-side compute time.
@@ -47,7 +50,7 @@ Runs one selected case (first suite case by default) sequentially. Warm-ups are 
 ## Differential comparison
 
 ```text
-inferseal compare --baseline-target baseline.json --candidate-target candidate.json --suite golden.jsonl [--atol 0] [--rtol 0] [--report comparison.json] [--max-mismatch-examples 10]
+inferseal compare --baseline-target baseline.json --candidate-target candidate.json --suite golden.jsonl [--atol 0] [--rtol 0] [--report comparison.json] [--max-mismatch-examples 10] [--format human|json]
 ```
 
 Discovers both endpoints and sends each case to baseline first, candidate second, with the same request ID and serialized input tensors. The report includes contract drift, model identity/version, response status, output structure and numeric differences. `--report` writes complete JSON evidence using exclusive-create semantics; `--max-mismatch-examples` limits terminal detail only and requires `--report`. Numeric comparison does not imply causal root-cause attribution.
@@ -55,7 +58,7 @@ Discovers both endpoints and sends each case to baseline first, candidate second
 ## Policy gate
 
 ```text
-inferseal gate --target target.json --policy policy.json [--suite golden.jsonl] [--contract-lock contract.lock.json] [--baseline-target baseline.json] [--skip-check CHECK_ID] [--benchmark-requests 100] [--benchmark-warmups 10] [--benchmark-max-duration-seconds 300] --report gate-receipt.json
+inferseal gate --target target.json --policy policy.json [--suite golden.jsonl] [--contract-lock contract.lock.json] [--baseline-target baseline.json] [--skip-check CHECK_ID] [--benchmark-requests 100] [--benchmark-warmups 10] [--benchmark-max-duration-seconds 300] --report gate-receipt.json [--format human|json]
 ```
 
 Executes the policy's required checks in declared order and writes a versioned receipt for PASS, FAIL or ERROR. Every required check appears in the coverage ledger. Skipped/unsupported required checks cannot silently become PASS; policy controls each behavior as `ERROR` or `FAIL`, defaulting to `ERROR`. The receipt is self-hashed and records fingerprints of redacted input artifacts.
@@ -65,7 +68,7 @@ Supported check IDs: `endpoint.discovery`, `contract.lock`, `golden.suite`, `lat
 ## Offline receipt verification
 
 ```text
-inferseal verify --receipt gate-receipt.json [--policy policy.json] [--target target.json] [--suite golden.jsonl] [--contract-lock contract.lock.json] [--baseline-target baseline.json]
+inferseal verify --receipt gate-receipt.json [--policy policy.json] [--target target.json] [--suite golden.jsonl] [--contract-lock contract.lock.json] [--baseline-target baseline.json] [--format human|json]
 ```
 
 Verifies receipt structure, coverage semantics, self-hash and any supplied original artifact fingerprints. It is offline and performs no endpoint/network requests. Verification PASS means integrity is valid; it does not change a receipt's recorded gate outcome and does not attest to model accuracy or correctness. SHA-256 is not a digital signature.
@@ -73,7 +76,7 @@ Verifies receipt structure, coverage semantics, self-hash and any supplied origi
 ## Replay capsule export
 
 ```text
-inferseal capsule export --suite golden.jsonl --case-id CASE_ID [--case-id CASE_ID ...] --policy policy.json --contract-lock contract.lock.json --out failure.iscapsule
+inferseal capsule export --suite golden.jsonl --case-id CASE_ID [--case-id CASE_ID ...] --policy policy.json --contract-lock contract.lock.json --out failure.iscapsule [--format human|json]
 ```
 
 Exports only explicitly selected golden cases, the validated policy and contract lock. The output path must use `.iscapsule`; an existing file is never overwritten. The archive has a deterministic four-member ZIP profile and contains no target configuration, credentials, environment-variable values or live HTTP traffic.
@@ -81,7 +84,7 @@ Exports only explicitly selected golden cases, the validated policy and contract
 ## Replay capsule verification
 
 ```text
-inferseal capsule verify failure.iscapsule
+inferseal capsule verify failure.iscapsule [--format human|json]
 ```
 
 Validates the archive profile, fixed member allowlist, canonical manifest/self-hash, member sizes/hashes and embedded strict configuration formats offline. It performs no network access and does not authenticate the capsule creator.
@@ -89,7 +92,7 @@ Validates the archive profile, fixed member allowlist, canonical manifest/self-h
 ## Replay against an explicit target
 
 ```text
-inferseal replay --capsule failure.iscapsule --target target.json [--report replay.json]
+inferseal replay --capsule failure.iscapsule --target target.json [--report replay.json] [--format human|json]
 ```
 
 Uses only the separately supplied target. Discovery and contract lock diff occur before inference requests. Breaking or unclassified contract changes stop before POST; compatible/additive changes permit sequential golden replay. Each case POST is sent once without retry. A saved report uses exclusive-create semantics and omits raw tensor values.
@@ -97,3 +100,5 @@ Uses only the separately supplied target. Discovery and contract lock diff occur
 ## Output and safety guarantees
 
 Human-readable help is available on every command. Reports use versioned JSON schemas. Machine output never relies on ANSI colour or decorative glyphs. Capsule ZIP contents are untrusted: the parser uses a fixed member allowlist, rejects path traversal/duplicates/symlinks/oversized members/hash mismatches and never extracts archive-controlled paths. Hashes provide content consistency, not creator authenticity.
+
+Human mode prints the command outcome and the most useful bounded summary (including every gate check disposition). JSON mode writes the command's full versioned document to stdout; machine-readable errors use the CLI error schema on stderr. If `--report` is supplied for comparison, gate or replay, the complete report is persisted with exclusive-create semantics independently of terminal presentation. Argument-parser failures are converted to the same JSON error envelope when `--format json` appears on the command line; top-level `--help`/`--version` keep standard argparse output.

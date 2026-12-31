@@ -95,6 +95,8 @@ class Phase6CliTests(unittest.TestCase):
                         str(lock_path),
                         "--out",
                         str(capsule_path),
+                        "--format",
+                        "json",
                     ]
                 )
             verify_stdout = io.StringIO()
@@ -105,7 +107,9 @@ class Phase6CliTests(unittest.TestCase):
                 ),
                 contextlib.redirect_stdout(verify_stdout),
             ):
-                verify_code = main(["capsule", "verify", str(capsule_path)])
+                verify_code = main(
+                    ["capsule", "verify", str(capsule_path), "--format", "json"]
+                )
             export_result = json.loads(export_stdout.getvalue())
             verify_result = json.loads(verify_stdout.getvalue())
         self.assertEqual(export_code, 0)
@@ -135,6 +139,8 @@ class Phase6CliTests(unittest.TestCase):
                     str(lock_path),
                     "--out",
                     str(capsule_path),
+                    "--format",
+                    "json",
                 ]
             )
             with LocalKServeFixture(routes()) as server:
@@ -150,6 +156,8 @@ class Phase6CliTests(unittest.TestCase):
                             str(target_path),
                             "--report",
                             str(report_path),
+                            "--format",
+                            "json",
                         ]
                     )
                 request_methods = [item.method for item in server.requests]
@@ -180,6 +188,8 @@ class Phase6CliTests(unittest.TestCase):
                     str(lock_path),
                     "--out",
                     str(capsule_path),
+                    "--format",
+                    "json",
                 ]
             )
             raw = bytearray(capsule_path.read_bytes())
@@ -187,7 +197,9 @@ class Phase6CliTests(unittest.TestCase):
             capsule_path.write_bytes(raw)
             stderr = io.StringIO()
             with contextlib.redirect_stderr(stderr):
-                verify_code = main(["capsule", "verify", str(capsule_path)])
+                verify_code = main(
+                    ["capsule", "verify", str(capsule_path), "--format", "json"]
+                )
         self.assertEqual(export_code, 0)
         self.assertEqual(verify_code, 4)
         self.assertIn("integrity verification failed", stderr.getvalue())
@@ -215,6 +227,8 @@ class Phase6CliTests(unittest.TestCase):
                         str(lock_path),
                         "--out",
                         str(capsule_path),
+                        "--format",
+                        "json",
                     ]
                 ),
                 0,
@@ -232,6 +246,8 @@ class Phase6CliTests(unittest.TestCase):
                             str(target_path),
                             "--report",
                             str(report_path),
+                            "--format",
+                            "json",
                         ]
                     )
                 request_count = len(server.requests)

@@ -44,6 +44,8 @@ class Phase5CliTests(unittest.TestCase):
                             str(suite_path),
                             "--report",
                             str(receipt_path),
+                            "--format",
+                            "json",
                         ]
                     )
                 gate_result = json.loads(gate_stdout.getvalue())
@@ -61,6 +63,8 @@ class Phase5CliTests(unittest.TestCase):
                             str(target_path),
                             "--suite",
                             str(suite_path),
+                            "--format",
+                            "json",
                         ]
                     )
                 verify_result = json.loads(verify_stdout.getvalue())
@@ -72,6 +76,37 @@ class Phase5CliTests(unittest.TestCase):
             self.assertFalse(verify_result["endpoint_contacted"])
             # Offline verification must not add another request to the server.
             self.assertEqual(request_count_after_verify, requests_before_verify)
+
+    def test_gate_human_output_lists_each_required_check_and_skip_reason(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target_path = root / "target.json"
+            policy_path = root / "policy.json"
+            receipt_path = root / "receipt.json"
+            write_policy(policy_path, ["endpoint.discovery", "golden.suite"])
+            with LocalKServeFixture(routes_for_gate()) as server:
+                write_target(target_path, server.base_url)
+                stdout = io.StringIO()
+                with contextlib.redirect_stdout(stdout):
+                    exit_code = main(
+                        [
+                            "gate",
+                            "--target",
+                            str(target_path),
+                            "--policy",
+                            str(policy_path),
+                            "--report",
+                            str(receipt_path),
+                        ]
+                    )
+        output = stdout.getvalue()
+        self.assertEqual(exit_code, 3)
+        self.assertIn("Gate: ERROR", output)
+        self.assertIn("[PASS] endpoint.discovery", output)
+        self.assertIn("[SKIPPED] golden.suite", output)
+        self.assertIn("No golden suite was supplied", output)
+        self.assertIn("skipped=1", output)
+        self.assertFalse(output.lstrip().startswith("{"))
 
     def test_gate_writes_fail_receipt_before_returning_fail_exit(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -93,6 +128,8 @@ class Phase5CliTests(unittest.TestCase):
                             str(policy_path),
                             "--report",
                             str(receipt_path),
+                            "--format",
+                            "json",
                         ]
                     )
             result = json.loads(stdout.getvalue())
@@ -129,6 +166,8 @@ class Phase5CliTests(unittest.TestCase):
                             str(suite_path),
                             "--report",
                             str(receipt_path),
+                            "--format",
+                            "json",
                         ]
                     )
             receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
@@ -136,7 +175,9 @@ class Phase5CliTests(unittest.TestCase):
             receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
             stderr = io.StringIO()
             with contextlib.redirect_stderr(stderr):
-                exit_code = main(["verify", "--receipt", str(receipt_path)])
+                exit_code = main(
+                    ["verify", "--receipt", str(receipt_path), "--format", "json"]
+                )
         self.assertEqual(exit_code, 4)
         self.assertIn("SHA-256", stderr.getvalue())
 
@@ -161,6 +202,8 @@ class Phase5CliTests(unittest.TestCase):
                             str(policy_path),
                             "--report",
                             str(receipt_path),
+                            "--format",
+                            "json",
                         ]
                     )
                 request_count = len(server.requests)

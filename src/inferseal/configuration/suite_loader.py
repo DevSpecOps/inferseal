@@ -163,49 +163,100 @@ def _case_from_mapping(value: dict[str, Any], line_number: int) -> TestCase:
 
 
 def load_test_suite(path: Path) -> tuple[TestCase, ...]:
-    """Read a versioned JSONL suite with strict line and file size limits.
+    """Stream a versioned JSONL suite with strict byte, line and case limits.
 
-    Line 1 is the mandatory document header: `{"schema_version":"inferseal.suite.v1"}`.
-    Every subsequent non-empty line represents one test case in execution order.
+    The source file is read one bounded line at a time. Parsed cases are retained
+    in the returned immutable tuple, but their total count and source bytes have
+    fixed ceilings. Line 1 is the mandatory document header; every subsequent
+    non-empty line represents one test case in execution order.
     """
     try:
-        raw = path.read_bytes()
+        declared_size = path.stat().st_size
+        if declared_size > MAX_SUITE_BYTES:
+            raise ConfigurationError(f"Golden suite exceeds {MAX_SUITE_BYTES} bytes")
+        stream = path.open("rb")
+    except ConfigurationError:
+        raise
     except OSError as exc:
         raise ConfigurationError(f"Could not read golden suite file: {path}") from exc
-    if len(raw) > MAX_SUITE_BYTES:
-        raise ConfigurationError(f"Golden suite exceeds {MAX_SUITE_BYTES} bytes")
-    try:
-        text = raw.decode("utf-8", errors="strict")
-    except UnicodeDecodeError as exc:
-        raise ConfigurationError(
-            "Golden suite must be UTF-8 without a byte-order mark"
-        ) from exc
-    if text.startswith("\ufeff"):
-        raise ConfigurationError(
-            "Golden suite must not contain a UTF-8 byte-order mark"
-        )
-    lines = text.splitlines()
-    if not lines or not lines[0].strip():
-        raise ConfigurationError("Golden suite is missing its version header")
-    if len(lines[0].encode("utf-8")) > MAX_SUITE_LINE_BYTES:
-        raise ConfigurationError("Golden suite header exceeds the per-line size limit")
-    header = _parse_line(lines[0], 1)
-    _exact_keys(header, required={"schema_version"}, optional=set(), line_number=1)
-    if header["schema_version"] != SUITE_SCHEMA:
-        raise ConfigurationError(
-            f"Golden suite schema_version must equal {SUITE_SCHEMA!r}"
-        )
+
     cases: list[TestCase] = []
-    for line_number, line in enumerate(lines[1:], start=2):
-        if not line.strip():
-            continue
-        if len(line.encode("utf-8")) > MAX_SUITE_LINE_BYTES:
-            raise ConfigurationError(
-                f"Golden suite line {line_number} exceeds the per-line size limit"
-            )
-        cases.append(_case_from_mapping(_parse_line(line, line_number), line_number))
-        if len(cases) > MAX_SUITE_CASES:
-            raise ConfigurationError(f"Golden suite exceeds {MAX_SUITE_CASES} cases")
+    total_bytes = 0
+    line_number = 0
+    header_seen = False
+    try:
+        with stream:
+            while True:
+                # Include room for CRLF; one extra byte beyond this limit is
+                # sufficient to prove a single line exceeds the hard ceiling.
+                raw_line = stream.readline(MAX_SUITE_LINE_BYTES + 3)
+                if not raw_line:
+                    break
+                line_number += 1
+                total_bytes += len(raw_line)
+                if total_bytes > MAX_SUITE_BYTES:
+                    raise ConfigurationError(
+                        f"Golden suite exceeds {MAX_SUITE_BYTES} bytes"
+                    )
+                content = raw_line
+                if content.endswith(b"\n"):
+                    content = content[:-1]
+                    if content.endswith(b"\r"):
+                        content = content[:-1]
+                elif content.endswith(b"\r"):
+                    content = content[:-1]
+                if len(content) > MAX_SUITE_LINE_BYTES:
+                    raise ConfigurationError(
+                        f"Golden suite line {line_number} exceeds the per-line size limit"
+                    )
+                try:
+                    line = content.decode("utf-8", errors="strict")
+                except UnicodeDecodeError as exc:
+                    raise ConfigurationError(
+                        "Golden suite must be UTF-8 without a byte-order mark"
+                    ) from exc
+                if line_number == 1 and line.startswith("\ufeff"):
+                    raise ConfigurationError(
+                        "Golden suite must not contain a UTF-8 byte-order mark"
+                    )
+
+                if line_number == 1:
+                    if not line.strip():
+                        raise ConfigurationError(
+                            "Golden suite is missing its version header"
+                        )
+                    header = _parse_line(line, line_number)
+                    _exact_keys(
+                        header,
+                        required={"schema_version"},
+                        optional=set(),
+                        line_number=line_number,
+                    )
+                    if header["schema_version"] != SUITE_SCHEMA:
+                        raise ConfigurationError(
+                            f"Golden suite schema_version must equal {SUITE_SCHEMA!r}"
+                        )
+                    header_seen = True
+                    continue
+
+                if not header_seen:
+                    raise ConfigurationError(
+                        "Golden suite is missing its version header"
+                    )
+                if not line.strip():
+                    continue
+                cases.append(
+                    _case_from_mapping(_parse_line(line, line_number), line_number)
+                )
+                if len(cases) > MAX_SUITE_CASES:
+                    raise ConfigurationError(
+                        f"Golden suite exceeds {MAX_SUITE_CASES} cases"
+                    )
+    except OSError as exc:
+        raise ConfigurationError(f"Could not read golden suite file: {path}") from exc
+
+    if not header_seen:
+        raise ConfigurationError("Golden suite is missing its version header")
     if not cases:
         raise ConfigurationError("Golden suite must contain at least one test case")
     case_ids = tuple(case.case_id for case in cases)

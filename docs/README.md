@@ -14,7 +14,10 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 - [Capsule manifest schema](../src/inferseal/schemas/capsule-manifest.v1.schema.json)
 - [Capsule verification schema](../src/inferseal/schemas/capsule-verification.v1.schema.json)
 - [Capsule replay report schema](../src/inferseal/schemas/capsule-replay-report.v1.schema.json)
+- [CLI error schema](../src/inferseal/schemas/cli-error.v1.schema.json)
 - [KServe V2 REST implementation profile](protocols/KServe-V2-REST.md)
+- [Runtime and platform support contract](specifications/SUPPORT_CONTRACT.md)
+- [Quality and security closure review](specifications/QUALITY_AND_SECURITY_REVIEW.md)
 - [Example target, policy and JSONL suite](examples/README.md)
 
 ## Repository policies
