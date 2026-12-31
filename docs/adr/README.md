@@ -10,7 +10,7 @@
 | [0006](ADR-0006-sequential-mvp.md) | Sequential MVP execution | Accepted |
 | [0007](ADR-0007-framework-independence.md) | Never load or execute model artifacts | Accepted |
 | [0008](ADR-0008-proof-carrying-receipt.md) | Coverage ledger and evidence receipt | Accepted in principle |
-| [0009](ADR-0009-replay-capsule.md) | Portable deterministic replay capsule | Accepted in principle |
+| [0009](ADR-0009-replay-capsule.md) | Portable deterministic replay capsule | Accepted |
 | [0010](ADR-0010-contract-lock.md) | Contract Lock and Drift Sentinel | Accepted |
 | [0011](ADR-0011-discover-to-contract.md) | Discover-to-contract bootstrap | Accepted |
 | [0012](ADR-0012-differential-failure-atlas.md) | Differential Failure Atlas | Accepted |

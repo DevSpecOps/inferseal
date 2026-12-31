@@ -19,6 +19,7 @@ from inferseal.application.contract_lock import (
 from inferseal.application.discovery import discover_target, write_contract_draft
 from inferseal.application.gate import run_gate
 from inferseal.application.golden_testing import run_golden_suite
+from inferseal.application.replay import replay_capsule
 from inferseal.configuration import load_policy, load_target_config, load_test_suite
 from inferseal.domain.errors import (
     ConfigurationError,
@@ -27,6 +28,7 @@ from inferseal.domain.errors import (
     ValidationError,
 )
 from inferseal.domain.outcomes import ExitCode, GateOutcome
+from inferseal.evidence.capsule import export_capsule, load_capsule, verify_capsule
 from inferseal.evidence.receipt_verifier import verify_gate_receipt
 from inferseal.evidence.report_writer import write_json_report
 
@@ -139,6 +141,31 @@ def build_parser() -> argparse.ArgumentParser:
     verify.add_argument("--suite", type=Path)
     verify.add_argument("--contract-lock", type=Path)
     verify.add_argument("--baseline-target", type=Path)
+
+    capsule = commands.add_parser(
+        "capsule", help="export and verify deterministic replay capsules"
+    )
+    capsule_commands = capsule.add_subparsers(dest="capsule_command", required=True)
+    capsule_export = capsule_commands.add_parser(
+        "export",
+        help="export selected explicit golden cases into an .iscapsule archive",
+    )
+    capsule_export.add_argument("--suite", type=Path, required=True)
+    capsule_export.add_argument("--case-id", action="append", required=True)
+    capsule_export.add_argument("--policy", type=Path, required=True)
+    capsule_export.add_argument("--contract-lock", type=Path, required=True)
+    capsule_export.add_argument("--out", type=Path, required=True)
+    capsule_verify = capsule_commands.add_parser(
+        "verify", help="verify a capsule offline without contacting an endpoint"
+    )
+    capsule_verify.add_argument("capsule", type=Path)
+
+    replay = commands.add_parser(
+        "replay", help="replay a verified capsule against an explicit target"
+    )
+    replay.add_argument("--capsule", type=Path, required=True)
+    replay.add_argument("--target", type=Path, required=True)
+    replay.add_argument("--report", type=Path)
     return parser
 
 
@@ -439,6 +466,76 @@ def _run_verify(
     return int(ExitCode.SUCCESS)
 
 
+def _run_capsule_export(
+    suite_path: Path,
+    case_ids: Sequence[str],
+    policy_path: Path,
+    contract_lock_path: Path,
+    output_path: Path,
+) -> int:
+    suite = load_test_suite(suite_path)
+    policy = load_policy(policy_path)
+    contract_lock = load_contract_lock(contract_lock_path)
+    result = export_capsule(
+        output_path,
+        suite=suite,
+        case_ids=tuple(case_ids),
+        policy=policy,
+        contract_lock=contract_lock,
+    )
+    print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
+    return int(ExitCode.SUCCESS)
+
+
+def _run_capsule_verify(capsule_path: Path) -> int:
+    result = verify_capsule(capsule_path)
+    print(json.dumps(result.to_dict(), indent=2, ensure_ascii=False, allow_nan=False))
+    return int(ExitCode.SUCCESS)
+
+
+def _run_replay(
+    capsule_path: Path,
+    target_path: Path,
+    report_path: Path | None,
+) -> int:
+    if report_path is not None:
+        if report_path.exists() or report_path.is_symlink():
+            raise ConfigurationError(
+                "Replay report already exists; refusing to overwrite evidence"
+            )
+        if not report_path.parent.exists() or not report_path.parent.is_dir():
+            raise ConfigurationError(
+                "Replay report parent directory must already exist"
+            )
+    capsule = load_capsule(capsule_path)
+    target = load_target_config(target_path)
+    report = replay_capsule(capsule, target)
+    document = report.to_dict()
+    if report_path is None:
+        print(json.dumps(document, indent=2, ensure_ascii=False, allow_nan=False))
+    else:
+        write_json_report(report_path, document)
+        print(
+            json.dumps(
+                {
+                    "schema_version": "inferseal.capsule-replay-result.v1",
+                    "outcome": report.outcome.value,
+                    "report": str(report_path),
+                    "capsule_sha256": capsule.capsule_sha256,
+                    "case_count": len(capsule.suite),
+                },
+                indent=2,
+                ensure_ascii=False,
+                allow_nan=False,
+            )
+        )
+    if report.outcome is GateOutcome.PASS:
+        return int(ExitCode.SUCCESS)
+    if report.outcome is GateOutcome.FAIL:
+        return int(ExitCode.VERIFICATION_FAILED)
+    return int(ExitCode.EXECUTION_ERROR)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the CLI and return a stable process exit code."""
     parser = build_parser()
@@ -498,6 +595,19 @@ def main(argv: Sequence[str] | None = None) -> int:
                 arguments.contract_lock,
                 arguments.baseline_target,
             )
+        if arguments.command == "capsule":
+            if arguments.capsule_command == "export":
+                return _run_capsule_export(
+                    arguments.suite,
+                    arguments.case_id,
+                    arguments.policy,
+                    arguments.contract_lock,
+                    arguments.out,
+                )
+            if arguments.capsule_command == "verify":
+                return _run_capsule_verify(arguments.capsule)
+        if arguments.command == "replay":
+            return _run_replay(arguments.capsule, arguments.target, arguments.report)
         parser.error("unknown command")
     except ConfigurationError as exc:
         print(f"inferseal: invalid input: {exc}", file=sys.stderr)

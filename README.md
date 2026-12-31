@@ -4,7 +4,7 @@
 
 InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deployed ML inference endpoints. It is designed to inspect serving health and model metadata, lock input/output contracts, run golden inference cases, compare baseline and candidate endpoints, measure sequential latency, and produce auditable release-gate evidence.
 
-> **Project status (2026-12-31):** Phases 1–3 are merged (PRs #2–#6). Phase 4 (sequential benchmarking and Differential Failure Atlas) is merged (PR #7). Phase 5 (policy-driven gate, coverage ledger and offline-verifiable receipt) is implemented on an active feature branch and pending full validation/review. Replay capsules remain a subsequent milestone. The current development package is not production-ready.
+> **Project status (2026-12-31):** Phases 1–3 are merged (PRs #2–#6). Phase 4 (sequential benchmarking and Differential Failure Atlas) is merged (PR #7). Phase 5 (policy-driven gate, coverage ledger and offline-verifiable receipt) is merged (PR #8). Phase 6 (deterministic replay capsules and explicit-target replay) is implemented on an active feature branch and pending full validation/review. The current development package is not production-ready.
 
 ## Unified project identity
 
@@ -59,6 +59,18 @@ Start with [the documentation index](docs/README.md), then review:
 - [Architecture](docs/architecture/ARCHITECTURE.md)
 - [Threat model](docs/security/THREAT_MODEL.md)
 - [Roadmap](docs/specifications/ROADMAP.md)
+
+## Replay capsules
+
+Package explicit regression cases, a policy and a contract lock in a deterministic `.iscapsule` archive:
+
+```console
+inferseal capsule export --suite golden.jsonl --case-id case-042 --policy policy.json --contract-lock contract.lock.json --out case-042.iscapsule
+inferseal capsule verify case-042.iscapsule
+inferseal replay --capsule case-042.iscapsule --target candidate.json --report replay.json
+```
+
+Capsule verification is offline; replay requires a separately selected target. The archive never stores credentials or target settings, and breaking/unclassified contract drift stops replay before inference POST. ZIP hashes provide integrity consistency, not creator authentication. See [ADR-0009](docs/adr/ADR-0009-replay-capsule.md).
 
 ## Policy gate and offline receipt verification
 

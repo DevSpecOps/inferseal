@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inferseal:schema:capsule-manifest:v1",
+  "title": "InferSeal Replay Capsule Manifest v1",
+  "description": "A deterministic manifest for fixed-path ZIP_STORED replay capsules. Member SHA-256 values provide integrity consistency, not creator authenticity.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "format_version", "tool_version", "archive_profile", "case_ids", "policy_id", "contract_fingerprint", "members", "integrity"],
+  "properties": {
+    "schema_version": {"const": "inferseal.capsule.v1"},
+    "format_version": {"const": 1},
+    "tool_version": {"type": "string", "minLength": 1},
+    "archive_profile": {
+      "type": "object", "additionalProperties": false,
+      "required": ["container", "compression", "member_order", "timestamp", "permissions_octal"],
+      "properties": {
+        "container": {"const": "zip"},
+        "compression": {"const": "ZIP_STORED"},
+        "member_order": {
+          "const": ["contract.lock.json", "manifest.json", "policy.json", "suite.jsonl"]
+        },
+        "timestamp": {"const": "1980-01-01T00:00:00Z"},
+        "permissions_octal": {"const": "0100644"}
+      }
+    },
+    "case_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+    "policy_id": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]{0,127}$"},
+    "contract_fingerprint": {"$ref": "#/$defs/digest"},
+    "members": {
+      "type": "object", "additionalProperties": false,
+      "required": ["contract.lock.json", "policy.json", "suite.jsonl"],
+      "properties": {
+        "contract.lock.json": {"$ref": "#/$defs/member"},
+        "policy.json": {"$ref": "#/$defs/member"},
+        "suite.jsonl": {"$ref": "#/$defs/member"}
+      }
+    },
+    "integrity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["algorithm", "canonicalization", "manifest_sha256"],
+      "properties": {
+        "algorithm": {"const": "sha256"},
+        "canonicalization": {"const": "inferseal.canonical-json.v1"},
+        "manifest_sha256": {"$ref": "#/$defs/digest"}
+      }
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "member": {
+      "type": "object", "additionalProperties": false,
+      "required": ["size_bytes", "sha256"],
+      "properties": {
+        "size_bytes": {"type": "integer", "minimum": 0, "maximum": 16777216},
+        "sha256": {"$ref": "#/$defs/digest"}
+      }
+    }
+  }
+}

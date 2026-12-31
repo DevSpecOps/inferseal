@@ -52,12 +52,23 @@ from inferseal.application.golden_testing import (
     GoldenSuiteReport,
     run_golden_suite,
 )
+from inferseal.application.replay import ReplayReport, replay_capsule
 from inferseal.configuration import load_policy, load_target_config, load_test_suite
 from inferseal.domain.errors import UnsupportedCapabilityError
+from inferseal.evidence.capsule import (
+    CapsuleVerification,
+    ReplayCapsule,
+    export_capsule,
+    load_capsule,
+    verify_capsule,
+)
 from inferseal.evidence.receipt_verifier import verify_gate_receipt
 
 __all__ = [
     "BenchmarkReport",
+    "CapsuleVerification",
+    "ReplayCapsule",
+    "ReplayReport",
     "CaseComparison",
     "ComparisonReport",
     "DifferenceClass",
@@ -88,6 +99,9 @@ __all__ = [
     "calculate_coverage",
     "build_contract_lock",
     "compare_suite",
+    "export_capsule",
+    "load_capsule",
+    "replay_capsule",
     "nearest_rank_percentile",
     "run_benchmark",
     "contract_fingerprint",
@@ -95,6 +109,7 @@ __all__ = [
     "load_contract_lock",
     "run_gate",
     "run_golden_suite",
+    "verify_capsule",
     "verify_gate_receipt",
     "write_contract_lock",
     "load_policy",

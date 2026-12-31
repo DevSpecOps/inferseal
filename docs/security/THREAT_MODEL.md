@@ -37,7 +37,7 @@ The endpoint and every response from it are untrusted. Input files and archives 
 | Malicious or oversized server response | Strict status/schema checks, response byte limits, bounded diagnostics | Standard-library parser still consumes CPU proportional to bounded input |
 | Malformed tensor payload | Validate datatype, shape, element count and JSON value types before request | Serving implementation may apply backend-specific coercion |
 | Unsafe model artifact execution | Never open/import/deserialize model files or execute plugins | InferSeal cannot assess arbitrary model binary safety |
-| Malicious capsule archive | Reject path traversal, duplicate names, symlinks, oversized entries and hash mismatch | Hashes alone do not authenticate the capsule creator |
+| Malicious capsule archive | Exact four-member allowlist; reject absolute/traversal/drive/backslash paths, duplicate names, symlinks/non-regular files, compression/encryption, unexpected members, oversized archives/members, unsupported versions, noncanonical metadata and CRC/length/hash mismatches; never extract archive-controlled paths | Hashes alone do not authenticate the capsule creator; a creator can recompute them |
 | Misleading PASS due to skipped checks | Required-check coverage ledger and fail-closed policy logic | Incorrectly authored policy can still omit a desired check |
 | Sensitive payload retained in evidence | Payloads omitted by default; explicit opt-in capture only | Users can deliberately create capsules containing sensitive fixture data |
 | Resource exhaustion | Hard size/count/time limits; sequential execution | Endpoint itself may consume resources in response to authorized requests |
@@ -51,7 +51,9 @@ The endpoint and every response from it are untrusted. Input files and archives 
 - Verified TLS by default.
 - No cross-origin auth forwarding.
 - Bounded file, archive, request and response processing.
-- Explicit opt-in before including live payload material in a capsule.
+- Capsule export includes only explicitly supplied golden test vectors, expected outputs, policy and contract lock. It never includes credentials, environment variable values, target settings or live traffic.
+- Offline capsule verification performs no network activity and is not a creator-authenticity check.
+- Replay uses only an independently supplied target and never loads credentials/TLS settings from the capsule.
 - Safe, bounded diagnostics; never echo raw secret-bearing payloads by default.
 
 ## 6. Out of scope
