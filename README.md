@@ -4,7 +4,7 @@
 
 InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deployed ML inference endpoints. It is designed to inspect serving health and model metadata, lock input/output contracts, run golden inference cases, compare baseline and candidate endpoints, measure sequential latency, and produce auditable release-gate evidence.
 
-> **Project status (2026-12-31):** Phases 1–3 are merged (PRs #2–#6). Phase 4 (sequential benchmarking and Differential Failure Atlas) is merged (PR #7). Phase 5 (policy-driven gate, coverage ledger and offline-verifiable receipt) is merged (PR #8). Phase 6 (deterministic replay capsules and explicit-target replay) is implemented on an active feature branch and pending full validation/review. The current development package is not production-ready.
+> **Project status (2026-12-31):** Phases 1–7 are merged through PR #10. The first public `0.5.0` release candidate is being prepared on a dedicated branch; it is not published until the release workflow and PyPI OIDC publication both succeed. The `0.x` API and schemas remain pre-1.0 and may change incompatibly.
 
 ## Unified project identity
 
@@ -19,7 +19,7 @@ The public GitHub repository is [DevSpecOps/inferseal](https://github.com/DevSpe
 
 ## Publication status
 
-No PyPI package has been published yet. The initial public release target is `0.5.0`; its release exception will be narrowly added to the validator and workflow when the complete planned MVP and all single-platform regression, quality/security and packaging gates are closed. Thereafter, public patch releases follow every fifth patch milestone (`X.Y.5`, `X.Y.10`, and so on). Major releases (`X.0.0`) require the full supported OS/CPU/Python matrix before publication.
+No PyPI package has been published yet. The first public release is exactly `0.5.0` and uses a dedicated `first-public` channel with the complete Linux x86_64 / CPython 3.11 regression, quality/security and packaging gate. No other `0.x` tag is publishable. Subsequent fifth-patch milestones apply only from `1.x` onward; major releases (`X.0.0`, X >= 1) require the full supported OS/CPU/Python matrix before publication.
 
 ## Why InferSeal?
 
@@ -36,15 +36,16 @@ A successful deployment does not by itself prove that the serving endpoint expos
 - Versioned JSON contracts, reports and portable replay capsules.
 - Explicit coverage accounting: no silent skips and no vacuous PASS.
 
-## Planned signature features
+## Core capabilities in the 0.5.0 release candidate
 
-1. **Discover-to-Contract** — inspect endpoint metadata and generate reviewed draft configuration/contract files.
-2. **Contract Lock / Drift Sentinel** — detect unexpected model input/output signature changes.
-3. **Replay Capsules** — portable, verifiable regression cases that can be replayed against another endpoint.
-4. **Proof-Carrying Gate Receipt** — record exactly which checks ran, which inputs/policy were used and what was skipped; verify offline.
-5. **Differential Failure Atlas** — pinpoint baseline/candidate divergence down to output tensor and element index.
+1. **Discover-to-Contract** — inspect endpoint metadata and generate reviewed draft configuration/contract files without issuing inference requests.
+2. **Contract Lock / Drift Sentinel** — fingerprint model input/output signatures and classify contract drift.
+3. **Golden verification** — run explicit, sequential test vectors with strict tensor validation and numeric tolerances.
+4. **Differential Failure Atlas** — compare baseline and candidate endpoints and localize tensor-level output differences.
+5. **Proof-Carrying Gate Receipt** — record check coverage, inputs and policy; verify receipt integrity offline.
+6. **Replay Capsules** — export deterministic, bounded, portable regression cases and verify/replay them against an explicitly selected target.
 
-Phase 2 now implements the read-only discovery slice of Discover-to-Contract. Contract lock/drift detection, replay, gate receipts and differential comparison remain roadmap capabilities. See [WOW Features](docs/specifications/WOW_FEATURES.md) and the [competitive scan](docs/competitive/DIFFERENTIATION.md).
+The product remains deliberately local-first and framework-independent. See [WOW Features](docs/specifications/WOW_FEATURES.md), the [architecture](docs/architecture/ARCHITECTURE.md) and the [competitive scan](docs/competitive/DIFFERENTIATION.md).
 
 ## Documentation
 
@@ -145,7 +146,7 @@ Remote targets require HTTPS. Cleartext HTTP is limited to loopback targets with
 
 ## Continuous integration and publishing
 
-Every pull request runs the full test suite on Linux x86_64 / Python 3.11, static quality/security checks and wheel/sdist clean-install validation. Fifth-patch milestone releases (`X.Y.5`, `X.Y.10`, ...) use this single-platform release gate; Apple Silicon testing is optional and non-blocking. Major releases (`X.0.0`) require the full 30-job matrix: six OS/CPU combinations (Linux x86_64/ARM64, Windows x86_64/ARM64, macOS Intel/Apple Silicon) across Python 3.11–3.15. GitHub Actions publishes verified artifacts through PyPI Trusted Publishing (OIDC). See [the publishing guide](docs/PUBLISHING.md). No PyPI API token is stored in GitHub Secrets.
+Every pull request runs the full test suite on Linux x86_64 / Python 3.11, static quality/security checks and wheel/sdist clean-install validation. The first public `0.5.0` release and subsequent fifth-patch milestones use this complete single-platform gate; Apple Silicon testing is optional and non-blocking for these channels. Major releases (`X.0.0`) require the full 30-job matrix: six OS/CPU combinations (Linux x86_64/ARM64, Windows x86_64/ARM64, macOS Intel/Apple Silicon) across Python 3.11–3.15. GitHub Actions publishes verified artifacts through PyPI Trusted Publishing (OIDC). See [the publishing guide](docs/PUBLISHING.md). No PyPI API token is stored in GitHub Secrets.
 
 ## License
 

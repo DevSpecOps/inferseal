@@ -55,14 +55,19 @@ class ReleaseMetadataTests(unittest.TestCase):
             [],
         )
 
-    def test_classifies_major_and_fifth_patch_milestones(self) -> None:
+    def test_classifies_exact_first_public_major_and_fifth_patch_tags(self) -> None:
         cases = {
+            "v0.5.0": "first-public",
             "v1.0.0": "major",
             "v2.0.0": "major",
-            "v0.1.5": "patch-milestone",
             "v1.0.5": "patch-milestone",
             "v1.2.10": "patch-milestone",
             "v3.7.25": "patch-milestone",
+            "v0.1.5": None,
+            "v0.4.5": None,
+            "v0.5.1": None,
+            "v0.5.5": None,
+            "v0.6.5": None,
             "v1.2.3": None,
             "v1.2.0": None,
             "v2.1.0": None,
@@ -76,6 +81,19 @@ class ReleaseMetadataTests(unittest.TestCase):
                 self.assertEqual(
                     validate_release_metadata.classify_release_tag(tag), expected
                 )
+
+    def test_accepts_exact_first_public_release_when_required(self) -> None:
+        project = VALID_PROJECT.replace('version = "1.2.3"', 'version = "0.5.0"')
+        Path("pyproject.toml").write_text(project, encoding="utf-8")
+        Path("src/inferseal/__init__.py").write_text('__version__ = "0.5.0"\n')
+        self.assertEqual(
+            validate_release_metadata.validate(
+                Path("pyproject.toml"),
+                "v0.5.0",
+                require_publishable_release=True,
+            ),
+            [],
+        )
 
     def test_accepts_stable_major_release_when_required(self) -> None:
         project = VALID_PROJECT.replace('version = "1.2.3"', 'version = "2.0.0"')
@@ -106,7 +124,19 @@ class ReleaseMetadataTests(unittest.TestCase):
     def test_rejects_non_milestone_and_prerelease_versions_for_publication(
         self,
     ) -> None:
-        versions = ("1.2.3", "1.0.1", "1.0.4", "1.2.0", "0.0.0", "2.0.0rc1")
+        versions = (
+            "1.2.3",
+            "1.0.1",
+            "1.0.4",
+            "1.2.0",
+            "0.0.0",
+            "0.1.5",
+            "0.4.5",
+            "0.5.1",
+            "0.5.5",
+            "0.6.5",
+            "2.0.0rc1",
+        )
         for version in versions:
             with self.subTest(version=version):
                 project = VALID_PROJECT.replace("1.2.3", version)
@@ -127,6 +157,33 @@ class ReleaseMetadataTests(unittest.TestCase):
                         for error in errors
                     )
                 )
+
+    def test_github_output_contains_first_public_release_channel(self) -> None:
+        project = VALID_PROJECT.replace('version = "1.2.3"', 'version = "0.5.0"')
+        Path("pyproject.toml").write_text(project, encoding="utf-8")
+        Path("src/inferseal/__init__.py").write_text('__version__ = "0.5.0"\n')
+        output = Path("github-output.txt")
+        completed = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "scripts" / "validate_release_metadata.py"),
+                "--project-file",
+                "pyproject.toml",
+                "--release-tag",
+                "v0.5.0",
+                "--require-publishable-release",
+                "--github-output",
+                str(output),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertIn("release-channel=first-public", completed.stdout)
+        self.assertEqual(
+            output.read_text(encoding="utf-8"), "release_channel=first-public\n"
+        )
 
     def test_github_output_contains_classified_release_channel(self) -> None:
         project = VALID_PROJECT.replace('version = "1.2.3"', 'version = "1.0.5"')

@@ -88,7 +88,7 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 ## Phase 7 — Quality and security closure
 
-**Implementation status:** local quality/security closure is PASS on `feature/phase-7-quality-security`; PR #10 hosted baseline checks are the remaining merge gate.
+**Implementation status:** merged in PR #10 (`b8f4e25`). Local gates and all three required hosted baseline jobs passed. The full 30-job matrix remains configured for the `1.0.0` major-release checkpoint and has not been run yet.
 
 - Human-readable CLI default, `--format json`, `inspect` alias and versioned CLI error envelope.
 - Bounded line-by-line JSONL suite parsing; no full source-text/splitlines duplication.
@@ -98,16 +98,29 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 **Exit gate:** all declared local gates pass; required hosted PR baseline jobs succeed; findings and infrastructure gaps are documented, never converted to PASS.
 
-## Phase 8 — Release candidate and release
+## Phase 8 — First public release `0.5.0`
 
-- Public API and schema compatibility review.
-- Competitive scan refresh.
-- Supply-chain and security review.
-- Fifth-patch milestone releases (`X.Y.5`, `X.Y.10`, ...) after single-platform regression, quality/security and packaging gates; Apple Silicon optional/non-blocking.
-- Major releases (`X.0.0`) only after the full OS/CPU/CPython matrix passes, including Apple Silicon ARM64.
-- PyPI Trusted Publishing workflow after release approval; ineligible tags fail closed.
+**Implementation status:** implementation and full local release validation PASS on `feature/phase-8-first-public-release`; hosted PR checks remain pending. Pre-RC compatibility/security review is recorded in `PRE_RC_COMPATIBILITY_REVIEW.md`. No tag or PyPI publication has been created.
 
-**Exit gate:** release checklist complete and all blocking issues closed.
+- Dedicated first-public channel: exact `v0.5.0` only; no other `0.x` tag is eligible.
+- Complete Linux x86_64 / CPython 3.11 tests, static/security and wheel/sdist/clean-install gate remains mandatory.
+- Refresh first-party GitHub Actions to currently reviewed immutable SHAs; keep PyPI Trusted Publishing OIDC isolated to the publish job.
+- Publish the first release notes and confirm the `0.x` API/schema compatibility boundary.
+- Create a tag and GitHub Release only after the release PR is merged and the full release gate passes.
+- Verify the created PyPI project, uploaded artifacts, metadata, provenance/attestation information where available, and a clean `pip install inferseal==0.5.0`.
+
+**Exit gate:** published wheel and sdist for exact version `0.5.0`, zero runtime dependencies, correct schemas/CLI, and successful clean external installation verified from PyPI.
+
+## Phase 9 — Stabilization and `1.0.0` major-release closure
+
+- Collect and triage feedback from the first public `0.5.0` release; fix defects without weakening current security or fail-closed behavior.
+- Review and freeze the public Python API, CLI semantics, JSON/JSONL schemas, error envelope, report/receipt/capsule contracts and compatibility/deprecation policy.
+- Refresh the competitive and threat-model reviews; resolve all critical/high findings or document explicitly approved mitigations.
+- Re-run the KServe/Open Inference Protocol, CPython lifecycle, GitHub runner/action, JSON Schema and PyPI OIDC forward-compatibility review before RC freeze.
+- Run all 30 mandatory OS/architecture × CPython 3.11–3.15 legs against the exact `v1.0.0` candidate/tag. Every leg, including macOS Intel and Apple Silicon, must pass.
+- Publish `1.0.0` only after the full exact-tag matrix, baseline tests, static/security and packaging gates pass.
+
+**Exit gate:** documented API/schema compatibility freeze, migration/deprecation policy, full 30-job exact-tag matrix PASS, and successful OIDC PyPI publication of `1.0.0`.
 
 ## Post-MVP candidates
 

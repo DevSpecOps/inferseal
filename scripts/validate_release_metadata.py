@@ -14,17 +14,21 @@ _STABLE_TAG = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z"
 
 
 def classify_release_tag(release_tag: str) -> str | None:
-    """Return ``major`` or ``patch-milestone`` for supported stable tags.
+    """Classify the exact first-public tag and subsequent stable release milestones.
 
-    Major releases use ``vX.0.0`` for X >= 1. Intermediate public patch
-    releases use every fifth patch number (``vX.Y.5``, ``vX.Y.10``, ...).
-    Other stable semantic versions and prerelease tags are not publishable.
+    ``v0.5.0`` is the only eligible 0.x tag. Major releases use ``vX.0.0``
+    for X >= 1. Subsequent fifth-patch milestones use ``vX.Y.5``,
+    ``vX.Y.10`` and so on, also with X >= 1. Other tags are rejected.
     """
+    if release_tag == "v0.5.0":
+        return "first-public"
     match = _STABLE_TAG.fullmatch(release_tag)
     if match is None:
         return None
     major, minor, patch = (int(part) for part in match.groups())
-    if major >= 1 and minor == 0 and patch == 0:
+    if major == 0:
+        return None
+    if minor == 0 and patch == 0:
         return "major"
     if patch > 0 and patch % 5 == 0:
         return "patch-milestone"
@@ -64,8 +68,9 @@ def validate(
         )
     elif require_publishable_release and classify_release_tag(release_tag) is None:
         errors.append(
-            "PyPI publication requires a major tag vX.0.0 or a fifth-patch "
-            "milestone vX.Y.Z where Z is a positive multiple of 5"
+            "PyPI publication requires the exact first-public tag v0.5.0, a "
+            "major tag vX.0.0 (X >= 1), or a fifth-patch milestone vX.Y.Z "
+            "(X >= 1, Z a positive multiple of 5)"
         )
     if not isinstance(version, str) or not version:
         errors.append("[project].version must be a static non-empty string")
@@ -127,7 +132,7 @@ def main() -> int:
     parser.add_argument(
         "--require-publishable-release",
         action="store_true",
-        help="require vX.0.0 or a stable fifth-patch milestone vX.Y.(5n)",
+        help="require v0.5.0, vX.0.0 (X >= 1), or vX.Y.(5n) (X >= 1)",
     )
     parser.add_argument(
         "--github-output",

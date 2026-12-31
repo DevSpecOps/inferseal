@@ -2,7 +2,7 @@
 
 - Document ID: IG-QA-SEC-001
 - Version: 0.1.0
-- Status: LOCAL GATES PASS; HOSTED PR VALIDATION PENDING
+- Status: PHASE 7 LOCAL AND HOSTED BASELINE GATES PASS; PHASE 8 PRE-RC REVIEW COMPLETE
 - Review date: 2026-12-31
 
 ## Product security boundaries
@@ -63,7 +63,7 @@ The following fields must be completed from the final local/hosted run before th
 | Schemas | All 13 Draft 2020-12 meta-valid; live `cli-error.v1` conforms | PASS |
 | Docs | 86 relative links; CLI/NFR/support/traceability consistency | PASS |
 | Doctor | `project-doctor` 8/8 | PASS |
-| Hosted PR | Linux baseline, static/security, packaging all success | PENDING PR #10 |
+| Hosted PR | PR #10: Linux baseline, static/security and packaging all success | PASS |
 
 No release tag or PyPI upload is permitted as part of this phase.
 
@@ -73,4 +73,4 @@ The full local acceptance script completed with exit 0 on 2026-12-31. Results: 2
 
 Trivy 0.77.0 completed with exit 0 and no secret findings reported. It detected zero language-specific dependency manifests and zero configuration/IaC files, so no dependency or misconfiguration targets were available. This is a scope limitation; it is not represented as a dependency-lock or infrastructure-as-code audit.
 
-The Phase 7 branch has not yet passed hosted PR validation at the time of this review. The Linux x86_64 / CPython 3.11 PR suite, static/security job and packaging/clean-install job remain merge blockers. The 30-leg major matrix remains configured for major release checkpoints; it has not been run as part of this non-major quality PR.
+Phase 7 PR #10 was merged on 2026-12-31 as `b8f4e258be217212fbf006da225b3ce68b6af4b3`. Hosted Linux x86_64 / CPython 3.11 tests, static quality/security, and packaging/clean-install jobs all passed. The 30-leg major matrix remains configured but was correctly skipped for this non-major PR; it is not represented as completed evidence. The Phase 8 forward-compatibility review is recorded in `PRE_RC_COMPATIBILITY_REVIEW.md`.

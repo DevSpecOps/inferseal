@@ -43,7 +43,7 @@ The hosted workflows pin the first-party test/quality/build front-end tools to t
 - Every pull request runs the full regression suite on Linux x86_64 / CPython 3.11, plus static quality/security and distribution/clean-install checks.
 - Fifth-patch milestones (`X.Y.5`, `X.Y.10`, ...) use the same mandatory single-platform full regression, quality/security and packaging gates. Apple Silicon may be manually dispatched as additional evidence but is optional/non-blocking for this release channel.
 - Major releases (`X.0.0`) require every declared OS/architecture/interpreter matrix leg, including macOS Apple Silicon ARM64, against the exact release candidate/tag before publication.
-- The first public release `0.5.0` is handled by a narrowly scoped release exception in Phase 8. Its single-platform gate remains fully mandatory. The exception must not weaken later fifth-patch or major-release requirements.
+- The first public release `0.5.0` is handled by a narrowly scoped release exception in Phase 8. No other `0.x` tag is eligible. Its single-platform gate remains fully mandatory. From `1.x` onward, fifth-patch milestones use the single-platform gate and major releases use all 30 mandatory matrix legs.
 
 ## Runtime and protocol boundaries
 

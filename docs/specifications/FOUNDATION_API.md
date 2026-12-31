@@ -17,7 +17,7 @@ This document records the concrete package/domain contracts introduced in Phases
 - Programmatic interface: `inferseal.public_api.discover_target`, `DiscoveryReport`, `build_contract_draft` and `write_contract_draft`.
 - Discovery performs KServe V2 GET calls only; no inference POST or retry. It emits JSON with PASS/FAIL/ERROR and five required health/metadata checks.
 - Typed-package marker: PEP 561 `py.typed` is included in the wheel.
-- Current development version: `0.1.0`; this does not imply a PyPI release.
+- Release-candidate package version: `0.5.0`; publication is permitted only through the dedicated first-public release channel after all gates pass.
 
 ## Target configuration (`inferseal.target.v1`)
 

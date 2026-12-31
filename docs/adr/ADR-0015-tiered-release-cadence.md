@@ -9,14 +9,15 @@ Publishing only major versions would delay useful improvements and user feedback
 
 ## Decision
 
-InferSeal supports two stable PyPI release channels:
+InferSeal supports a narrow first-public exception and two continuing stable PyPI release channels:
 
-1. **Fifth-patch milestones:** publish stable tags `vX.Y.Z` when `Z > 0` and `Z` is divisible by five (`vX.Y.5`, `vX.Y.10`, `vX.Y.15`, ...). These releases require the complete test suite on Linux x86_64 / CPython 3.11, static quality and security checks, wheel/sdist build, metadata validation, Twine and clean wheel installation. They do not require the full cross-platform matrix. Apple Silicon may be tested optionally and non-blockingly.
-2. **Major releases:** publish stable tags `vX.0.0` for `X >= 1` only after the full declared OS/CPU/CPython matrix passes. The matrix includes Linux x86_64 and ARM64, Windows x86_64 and ARM64, macOS Intel x86_64 and Apple Silicon ARM64, across CPython 3.11–3.15. Apple Silicon is mandatory.
+1. **First public release:** only the exact stable tag `v0.5.0` is eligible. It requires the complete test suite on Linux x86_64 / CPython 3.11, static quality and security checks, wheel/sdist build, metadata validation, Twine and clean wheel installation. It does not require the full cross-platform matrix. No other `0.x` tag is eligible.
+2. **Fifth-patch milestones:** from `1.x` onward, publish stable tags `vX.Y.Z` when `X >= 1`, `Z > 0` and `Z` is divisible by five (`vX.Y.5`, `vX.Y.10`, `vX.Y.15`, ...). These releases require the same complete single-platform gate. They do not require the full cross-platform matrix. Apple Silicon may be tested optionally and non-blockingly.
+3. **Major releases:** publish stable tags `vX.0.0` for `X >= 1` only after the full declared OS/CPU/CPython matrix passes. The matrix includes Linux x86_64 and ARM64, Windows x86_64 and ARM64, macOS Intel x86_64 and Apple Silicon ARM64, across CPython 3.11–3.15. Apple Silicon is mandatory.
 
-Other patch/minor tags and prerelease tags are not eligible for PyPI publication. The release validator enforces the two eligible tag patterns and checks that the tag, `pyproject.toml` version and package `__version__` agree.
+All other tags and prereleases are rejected. The release validator enforces the exact first-public exception and the two continuing patterns, and checks that the tag, `pyproject.toml` version and package `__version__` agree.
 
-Every PR runs the single-platform full regression suite, static/security checks and packaging validation. A PR labelled `major-release` additionally runs the full matrix. The publish workflow repeats the mandatory full matrix against the exact tag for major releases, so an unavailable or failed required leg blocks publication. Fifth-patch releases are validated on one Linux x86_64 / CPython 3.11 runner. An optional Apple Silicon check can be dispatched manually and never blocks this release channel.
+Every PR runs the single-platform full regression suite, static/security checks and packaging validation. A PR labelled `major-release` additionally runs the full matrix. The publish workflow repeats the mandatory full matrix against the exact tag for major releases, so an unavailable or failed required leg blocks publication. The first-public and fifth-patch channels are validated on one Linux x86_64 / CPython 3.11 runner. An optional Apple Silicon check can be dispatched manually and never blocks those channels.
 
 ## Consequences
 

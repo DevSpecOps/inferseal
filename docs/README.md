@@ -5,6 +5,8 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 ## Release and repository policies
 
 - [PyPI publishing and Trusted Publisher](PUBLISHING.md)
+- [Changelog](../CHANGELOG.md)
+- [0.5.0 pre-RC compatibility and security review](specifications/PRE_RC_COMPATIBILITY_REVIEW.md)
 - [Phase 1 foundation API and input contracts](specifications/FOUNDATION_API.md)
 - [Discovery report schema](../src/inferseal/schemas/discovery.v1.schema.json)
 - [Contract lock schema](../src/inferseal/schemas/contract-lock.v1.schema.json)
@@ -51,4 +53,4 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 - [Differentiation and competitive scan](competitive/DIFFERENTIATION.md)
 - [Competitive context matrix](competitive/COMPETITIVE_MATRIX.md)
 
-Most documents in this tree remain first-MVP specification drafts. The merged Phase 1 foundation provides typed domain values, strict JSON/JSONL loaders, canonical JSON primitives and packaging. Phase 2 is merged in PR #3 and adds GET-only KServe V2 transport, health/metadata discovery and signature-only contract drafts. Phase 3 adds canonical contract locks, drift classification, strict JSON tensor datatypes and sequential golden execution (merged PR #6). Phase 4 implements sequential latency benchmarking and the two-endpoint Differential Failure Atlas (merged PR #7). Phase 5 implements policy-driven execution, complete coverage ledgers and offline-verifiable self-hashed receipts (merged PR #8). Phase 6 implements deterministic replay capsules, offline archive verification and explicit-target replay; it is currently under feature-branch validation.
+Most documents in this tree are implementation specifications and compatibility contracts. Phases 1–7 are merged: foundation and strict configuration parsing; read-only KServe V2 discovery; canonical contract locks and golden verification; sequential benchmarking and differential diagnosis; policy-driven gate receipts and offline verification; deterministic replay capsules; and Phase 7 CLI/NFR/support-contract/quality closure. Phase 8 first-public `0.5.0` implementation and local release gates pass; hosted PR validation and OIDC publication remain pending. `1.0.0` remains gated on a separate API/schema freeze and the complete 30-job OS/CPU/CPython matrix.
