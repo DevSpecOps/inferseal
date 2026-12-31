@@ -2,6 +2,10 @@
 
 InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deployed ML inference endpoints and producing auditable release-gate evidence.
 
+## Release and repository policies
+
+- [PyPI publishing and Trusted Publisher](PUBLISHING.md)
+
 ## Repository policies
 
 - [Contributing](../CONTRIBUTING.md)

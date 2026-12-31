@@ -1,0 +1,106 @@
+"""Verify built InferSeal wheel and sdist metadata before PyPI upload."""
+
+from __future__ import annotations
+
+import argparse
+import email.parser
+import sys
+import tarfile
+import zipfile
+from pathlib import Path
+
+EXPECTED_NAME = "inferseal"
+
+
+def parse_metadata(raw: str, artifact: Path, expected_version: str) -> list[str]:
+    message = email.parser.Parser().parsestr(raw)
+    errors: list[str] = []
+    if message.get("Name", "").lower().replace("_", "-") != EXPECTED_NAME:
+        errors.append(f"{artifact.name}: package Name must be {EXPECTED_NAME!r}")
+    if message.get("Version") != expected_version:
+        errors.append(
+            f"{artifact.name}: Version must match {expected_version!r}, "
+            f"got {message.get('Version')!r}"
+        )
+    requirements = message.get_all("Requires-Dist", [])
+    if requirements:
+        errors.append(
+            f"{artifact.name}: runtime dependencies are forbidden; found Requires-Dist: "
+            + ", ".join(requirements)
+        )
+    return errors
+
+
+def validate_wheel(path: Path, expected_version: str) -> list[str]:
+    errors: list[str] = []
+    try:
+        with zipfile.ZipFile(path) as archive:
+            names = archive.namelist()
+            metadata_paths = [
+                name for name in names if name.endswith(".dist-info/METADATA")
+            ]
+            if len(metadata_paths) != 1:
+                return [f"{path.name}: expected exactly one .dist-info/METADATA file"]
+            if "inferseal/__init__.py" not in names:
+                errors.append(
+                    f"{path.name}: wheel does not contain inferseal/__init__.py"
+                )
+            raw = archive.read(metadata_paths[0]).decode("utf-8")
+            errors.extend(parse_metadata(raw, path, expected_version))
+    except (OSError, zipfile.BadZipFile, UnicodeError) as exc:
+        errors.append(f"{path.name}: invalid wheel: {exc}")
+    return errors
+
+
+def validate_sdist(path: Path, expected_version: str) -> list[str]:
+    try:
+        with tarfile.open(path, "r:gz") as archive:
+            members = [
+                member
+                for member in archive.getmembers()
+                if member.name.endswith("/PKG-INFO")
+            ]
+            if len(members) != 1:
+                return [f"{path.name}: expected exactly one PKG-INFO file"]
+            stream = archive.extractfile(members[0])
+            if stream is None:
+                return [f"{path.name}: PKG-INFO is not a regular readable file"]
+            raw = stream.read(1024 * 1024).decode("utf-8")
+            return parse_metadata(raw, path, expected_version)
+    except (OSError, tarfile.TarError, UnicodeError) as exc:
+        return [f"{path.name}: invalid source distribution: {exc}"]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dist-dir", type=Path, default=Path("dist"))
+    parser.add_argument("--expected-version", required=True)
+    args = parser.parse_args()
+
+    wheels = sorted(args.dist_dir.glob("*.whl"))
+    sdists = sorted(args.dist_dir.glob("*.tar.gz"))
+    errors: list[str] = []
+    if len(wheels) != 1:
+        errors.append(f"Expected exactly one wheel, found {len(wheels)}")
+    if len(sdists) != 1:
+        errors.append(f"Expected exactly one .tar.gz sdist, found {len(sdists)}")
+
+    for wheel in wheels:
+        errors.extend(validate_wheel(wheel, args.expected_version))
+    for sdist in sdists:
+        errors.extend(validate_sdist(sdist, args.expected_version))
+
+    if errors:
+        for error in errors:
+            print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+
+    print(
+        f"Distribution validation PASS: {wheels[0].name}, {sdists[0].name}; "
+        "name/version match; no runtime Requires-Dist metadata"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
