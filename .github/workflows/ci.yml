@@ -109,7 +109,7 @@ jobs:
           python -m venv "${RUNNER_TEMP}/inferseal-clean-venv"
           "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -m pip install --no-deps dist/*.whl
           "${RUNNER_TEMP}/inferseal-clean-venv/bin/inferseal" --version
-          "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -c 'from importlib.resources import files; package = files("inferseal"); assert package.joinpath("py.typed").is_file(); assert {item.name for item in package.joinpath("schemas").iterdir()} == {"target.v1.schema.json", "policy.v1.schema.json", "suite.v1.schema.json", "contract-draft.v1.schema.json", "contract-lock.v1.schema.json", "discovery.v1.schema.json", "benchmark-report.v1.schema.json", "comparison-report.v1.schema.json"}; print("PEP 561 and schema resources: PASS")'
+          "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -c 'from importlib.resources import files; package = files("inferseal"); assert package.joinpath("py.typed").is_file(); assert {item.name for item in package.joinpath("schemas").iterdir()} == {"target.v1.schema.json", "policy.v1.schema.json", "suite.v1.schema.json", "contract-draft.v1.schema.json", "contract-lock.v1.schema.json", "discovery.v1.schema.json", "benchmark-report.v1.schema.json", "comparison-report.v1.schema.json", "gate-receipt.v1.schema.json"}; print("PEP 561 and schema resources: PASS")'
           "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -m pip check
 
   major_matrix:

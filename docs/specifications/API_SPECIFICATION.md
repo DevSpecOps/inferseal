@@ -77,3 +77,10 @@ The supported Phase 4 surface is exported from `inferseal.public_api`:
 - Differential comparison: `compare_suite`, `ComparisonReport`, `CaseComparison`, `TensorDifference`, `DifferenceClass`. The baseline receives each case before the candidate; both receive the same request ID and JSON input representation.
 
 `benchmark-report.v1` and `comparison-report.v1` are versioned schema resources. Comparison reports deliberately exclude raw tensor payload values and do not infer causal explanations. Numeric differences retain exact integer subtraction for INT/UINT tensors and use the explicit `atol + rtol * abs(baseline)` threshold. CLI comparison reports are written with exclusive-create semantics; a terminal detail limit does not truncate the saved JSON evidence.
+
+
+## Phase 5 Python API
+
+The Phase 5 application surface is exported from `inferseal.public_api`: `run_gate`, `GateReport` and `verify_gate_receipt`. A gate uses the versioned `Policy`, emits one `CheckResult` per required check plus a deterministic coverage ledger, and creates `inferseal.gate-receipt.v1`. `GateReport.to_receipt()` returns the self-hashed canonical receipt document; persist it with the exclusive-create report writer.
+
+`verify_gate_receipt(path, policy_path=..., target_path=..., suite_path=..., contract_lock_path=..., baseline_target_path=...)` is strictly offline. It always validates structure, coverage semantics and receipt self-hash; any supplied original file is normalized/redacted and fingerprinted again. It does not attest to model accuracy or correctness.

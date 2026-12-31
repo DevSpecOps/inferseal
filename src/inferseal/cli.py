@@ -17,10 +17,17 @@ from inferseal.application.contract_lock import (
     write_contract_lock,
 )
 from inferseal.application.discovery import discover_target, write_contract_draft
+from inferseal.application.gate import run_gate
 from inferseal.application.golden_testing import run_golden_suite
-from inferseal.configuration import load_target_config, load_test_suite
-from inferseal.domain.errors import ConfigurationError, InferSealError, ValidationError
+from inferseal.configuration import load_policy, load_target_config, load_test_suite
+from inferseal.domain.errors import (
+    ConfigurationError,
+    InferSealError,
+    IntegrityError,
+    ValidationError,
+)
 from inferseal.domain.outcomes import ExitCode, GateOutcome
+from inferseal.evidence.receipt_verifier import verify_gate_receipt
 from inferseal.evidence.report_writer import write_json_report
 
 
@@ -31,8 +38,9 @@ def build_parser() -> argparse.ArgumentParser:
         description="Framework-independent verification for deployed ML inference endpoints.",
         epilog=(
             "'discover' is read-only and uses KServe V2 GET endpoints only. "
-            "'test', 'benchmark' and 'compare' send explicit inference POSTs "
-            "without retries; benchmark and comparison runs are sequential. "
+            "'test', 'benchmark', 'compare' and 'gate' send only their explicit "
+            "inference POSTs, without automatic retries. Benchmark/comparison runs "
+            "are sequential; 'verify' checks receipts offline with no endpoint access. "
             "Run 'inferseal --version' for package information."
         ),
     )
@@ -106,6 +114,31 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         help="limit per-tensor details in terminal output when --report stores the full JSON evidence",
     )
+
+    gate = commands.add_parser(
+        "gate",
+        help="run a policy-driven verification gate and create an integrity receipt",
+    )
+    gate.add_argument("--target", type=Path, required=True)
+    gate.add_argument("--policy", type=Path, required=True)
+    gate.add_argument("--suite", type=Path)
+    gate.add_argument("--contract-lock", type=Path)
+    gate.add_argument("--baseline-target", type=Path)
+    gate.add_argument("--skip-check", action="append", default=[])
+    gate.add_argument("--benchmark-requests", type=int, default=100)
+    gate.add_argument("--benchmark-warmups", type=int, default=10)
+    gate.add_argument("--benchmark-max-duration-seconds", type=float, default=300.0)
+    gate.add_argument("--report", type=Path, required=True)
+
+    verify = commands.add_parser(
+        "verify", help="verify a gate receipt offline without contacting an endpoint"
+    )
+    verify.add_argument("--receipt", type=Path, required=True)
+    verify.add_argument("--policy", type=Path)
+    verify.add_argument("--target", type=Path)
+    verify.add_argument("--suite", type=Path)
+    verify.add_argument("--contract-lock", type=Path)
+    verify.add_argument("--baseline-target", type=Path)
     return parser
 
 
@@ -315,6 +348,97 @@ def _run_compare(
     return int(ExitCode.EXECUTION_ERROR)
 
 
+def _run_gate(
+    target_path: Path,
+    policy_path: Path,
+    suite_path: Path | None,
+    contract_lock_path: Path | None,
+    baseline_target_path: Path | None,
+    skip_checks: Sequence[str],
+    benchmark_requests: int,
+    benchmark_warmups: int,
+    benchmark_max_duration_seconds: float,
+    report_path: Path,
+) -> int:
+    if report_path.exists() or report_path.is_symlink():
+        raise ConfigurationError(
+            "Gate receipt already exists; refusing to overwrite evidence"
+        )
+    if not report_path.parent.exists() or not report_path.parent.is_dir():
+        raise ConfigurationError("Gate receipt parent directory must already exist")
+    target = load_target_config(target_path)
+    policy = load_policy(policy_path)
+    suite = None if suite_path is None else load_test_suite(suite_path)
+    baseline_target = (
+        None
+        if baseline_target_path is None
+        else load_target_config(baseline_target_path)
+    )
+    report = run_gate(
+        target,
+        policy,
+        suite=suite,
+        contract_lock_path=contract_lock_path,
+        baseline_target=baseline_target,
+        skip_checks=skip_checks,
+        benchmark_requests=benchmark_requests,
+        benchmark_warmups=benchmark_warmups,
+        benchmark_max_duration_seconds=benchmark_max_duration_seconds,
+    )
+    receipt = report.to_receipt()
+    write_json_report(report_path, receipt)
+    integrity = receipt["integrity"]
+    summary = receipt["summary"]
+    if not isinstance(integrity, dict) or not isinstance(summary, dict):
+        raise InferSealError("Generated receipt has an invalid structure")
+    print(
+        json.dumps(
+            {
+                "schema_version": "inferseal.gate-command-result.v1",
+                "outcome": report.outcome.value,
+                "receipt": str(report_path),
+                "receipt_sha256": integrity["receipt_sha256"],
+                "coverage": {
+                    "required_total": summary["required_total"],
+                    "passed": summary["passed"],
+                    "failed": summary["failed"],
+                    "errored": summary["errored"],
+                    "skipped": summary["skipped"],
+                    "not_run": summary["not_run"],
+                },
+            },
+            indent=2,
+            ensure_ascii=False,
+            allow_nan=False,
+        )
+    )
+    if report.outcome is GateOutcome.PASS:
+        return int(ExitCode.SUCCESS)
+    if report.outcome is GateOutcome.FAIL:
+        return int(ExitCode.VERIFICATION_FAILED)
+    return int(ExitCode.EXECUTION_ERROR)
+
+
+def _run_verify(
+    receipt_path: Path,
+    policy_path: Path | None,
+    target_path: Path | None,
+    suite_path: Path | None,
+    contract_lock_path: Path | None,
+    baseline_target_path: Path | None,
+) -> int:
+    result = verify_gate_receipt(
+        receipt_path,
+        policy_path=policy_path,
+        target_path=target_path,
+        suite_path=suite_path,
+        contract_lock_path=contract_lock_path,
+        baseline_target_path=baseline_target_path,
+    )
+    print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
+    return int(ExitCode.SUCCESS)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the CLI and return a stable process exit code."""
     parser = build_parser()
@@ -352,10 +476,35 @@ def main(argv: Sequence[str] | None = None) -> int:
                 arguments.report,
                 arguments.max_mismatch_examples,
             )
+        if arguments.command == "gate":
+            return _run_gate(
+                arguments.target,
+                arguments.policy,
+                arguments.suite,
+                arguments.contract_lock,
+                arguments.baseline_target,
+                arguments.skip_check,
+                arguments.benchmark_requests,
+                arguments.benchmark_warmups,
+                arguments.benchmark_max_duration_seconds,
+                arguments.report,
+            )
+        if arguments.command == "verify":
+            return _run_verify(
+                arguments.receipt,
+                arguments.policy,
+                arguments.target,
+                arguments.suite,
+                arguments.contract_lock,
+                arguments.baseline_target,
+            )
         parser.error("unknown command")
     except ConfigurationError as exc:
         print(f"inferseal: invalid input: {exc}", file=sys.stderr)
         return int(ExitCode.INVALID_INPUT)
+    except IntegrityError as exc:
+        print(f"inferseal: integrity verification failed: {exc}", file=sys.stderr)
+        return int(ExitCode.INTEGRITY_ERROR)
     except ValidationError as exc:
         print(f"inferseal: invalid input: {exc}", file=sys.stderr)
         return int(ExitCode.INVALID_INPUT)

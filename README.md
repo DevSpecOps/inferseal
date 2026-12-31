@@ -4,7 +4,7 @@
 
 InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deployed ML inference endpoints. It is designed to inspect serving health and model metadata, lock input/output contracts, run golden inference cases, compare baseline and candidate endpoints, measure sequential latency, and produce auditable release-gate evidence.
 
-> **Project status (2026-12-31):** Phases 1–3 are merged (PRs #2–#6). Phase 4 (sequential benchmarking and Differential Failure Atlas) is implemented on an active feature branch and pending full validation/review. Policy-driven gate receipts and replay capsules remain subsequent milestones. The current development package is not production-ready.
+> **Project status (2026-12-31):** Phases 1–3 are merged (PRs #2–#6). Phase 4 (sequential benchmarking and Differential Failure Atlas) is merged (PR #7). Phase 5 (policy-driven gate, coverage ledger and offline-verifiable receipt) is implemented on an active feature branch and pending full validation/review. Replay capsules remain a subsequent milestone. The current development package is not production-ready.
 
 ## Unified project identity
 
@@ -59,6 +59,22 @@ Start with [the documentation index](docs/README.md), then review:
 - [Architecture](docs/architecture/ARCHITECTURE.md)
 - [Threat model](docs/security/THREAT_MODEL.md)
 - [Roadmap](docs/specifications/ROADMAP.md)
+
+## Policy gate and offline receipt verification
+
+Run the policy-required checks and create a self-hashed receipt:
+
+```console
+inferseal gate --target target.json --policy policy.json --suite golden.jsonl --report gate-receipt.json
+```
+
+Verify the receipt offline, optionally comparing the original inputs to their recorded fingerprints:
+
+```console
+inferseal verify --receipt gate-receipt.json --policy policy.json --target target.json --suite golden.jsonl
+```
+
+Every required check appears in a coverage ledger; missing/skipped/unsupported checks cannot silently produce PASS. The receipt excludes raw tensor payloads and credential values. Its SHA-256 is a content-integrity checksum, not a digital signature; it attests only to recorded execution, coverage and integrity, not universal model correctness or accuracy. See [ADR-0013](docs/adr/ADR-0013-proof-carrying-gate-receipt.md).
 
 ## Benchmark and differential comparison
 

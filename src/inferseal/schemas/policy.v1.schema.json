@@ -37,6 +37,14 @@
     "minimum_benchmark_samples": {
       "type": "integer",
       "minimum": 1
+    },
+    "unsupported_check_behavior": {
+      "enum": ["ERROR", "FAIL"],
+      "default": "ERROR"
+    },
+    "skipped_check_behavior": {
+      "enum": ["ERROR", "FAIL"],
+      "default": "ERROR"
     }
   }
 }
