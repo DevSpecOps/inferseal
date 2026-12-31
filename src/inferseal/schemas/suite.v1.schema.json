@@ -39,8 +39,20 @@
           "minLength": 1
         },
         "datatype": {
-          "type": "string",
-          "minLength": 1
+          "enum": [
+            "BOOL",
+            "UINT8",
+            "UINT16",
+            "UINT32",
+            "UINT64",
+            "INT8",
+            "INT16",
+            "INT32",
+            "INT64",
+            "FP32",
+            "FP64",
+            "BYTES"
+          ]
         },
         "shape": {
           "type": "array",

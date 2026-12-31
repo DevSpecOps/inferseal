@@ -8,7 +8,7 @@
 
 ### Unit tests
 
-Pure domain behavior: canonical JSON, contract fingerprinting/diffing, tensor shape/count validation, numeric tolerances, comparison diagnostics, policy truth table, coverage arithmetic, percentile calculations and redaction.
+Pure domain behavior: canonical JSON, contract fingerprinting/diffing, tensor shape/count/datatype validation, numeric tolerances, comparison diagnostics, policy truth table, coverage arithmetic, percentile calculations and redaction.
 
 ### Protocol contract tests
 
@@ -49,9 +49,10 @@ At least one mock KServe endpoint must implement:
 - server metadata, liveness and readiness;
 - model metadata with fixed and dynamic dimensions;
 - model readiness;
-- valid inference responses;
-- deterministic numeric mismatch;
-- structural output mismatch;
+- valid inference responses with mandatory matching request ID and model identity;
+- deterministic numeric mismatch and tolerance boundaries;
+- structural output mismatch, unsupported datatype, and malformed tensor values;
+- POST redirect and disconnect paths proving no retry or redirect-follow;
 - timeout and malformed response paths.
 
 A second mock endpoint must support baseline/candidate comparison. Tests prove that the same serialized case is sent to both endpoints in identical order.

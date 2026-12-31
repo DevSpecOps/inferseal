@@ -59,12 +59,19 @@ class _FakeHttpsConnection:
         self.timeout = timeout
         self.context = context
         self.sock = _FakeSocket()
-        self.requests: list[tuple[str, str, dict[str, str]]] = []
+        self.requests: list[tuple[str, str, dict[str, str], bytes | None]] = []
         self.closed = False
         self.__class__.instances.append(self)
 
-    def request(self, method: str, target: str, *, headers: dict[str, str]) -> None:
-        self.requests.append((method, target, headers))
+    def request(
+        self,
+        method: str,
+        target: str,
+        *,
+        headers: dict[str, str],
+        body: bytes | None = None,
+    ) -> None:
+        self.requests.append((method, target, headers, body))
 
     def getresponse(self) -> _FakeResponse:
         if self.sock.timeouts != [7.5] and self.port == 9443:
@@ -100,6 +107,48 @@ class HttpTransportTests(unittest.TestCase):
             self.assertEqual(server.requests[0].method, "GET")
             self.assertEqual(server.requests[0].path, "/gateway/v2")
             self.assertEqual(server.requests[0].body, b"")
+
+    def test_post_json_sends_one_bounded_request_with_json_content_type(self) -> None:
+        payload = {"id": "case-1", "inputs": []}
+        with LocalKServeFixture(
+            {
+                ("POST", "/v2/models/demo-model/infer"): FixtureResponse(
+                    body={"ok": True}
+                )
+            }
+        ) as server:
+            target = self.target(server.base_url)
+            result = HttpTransport(target).post_json(
+                "/v2/models/demo-model/infer", payload
+            )
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(len(server.requests), 1)
+        request = server.requests[0]
+        self.assertEqual(request.method, "POST")
+        self.assertEqual(request.headers["content-type"], "application/json")
+        self.assertEqual(request.body, b'{"id":"case-1","inputs":[]}')
+
+    def test_post_json_rejects_oversized_body_before_network(self) -> None:
+        with LocalKServeFixture({}) as server:
+            target = self.target(server.base_url, max_request_bytes=8)
+            with self.assertRaisesRegex(ConfigurationError, "request-byte limit"):
+                HttpTransport(target).post_json("/infer", {"payload": "too large"})
+            self.assertEqual(server.requests, ())
+
+    def test_post_redirect_is_returned_once_and_never_followed(self) -> None:
+        with LocalKServeFixture(
+            {
+                ("POST", "/infer"): FixtureResponse(
+                    status=307, headers={"Location": "/other"}
+                ),
+                ("POST", "/other"): FixtureResponse(body={"unexpected": True}),
+            }
+        ) as server:
+            response = HttpTransport(self.target(server.base_url)).post_json(
+                "/infer", {"inputs": []}
+            )
+        self.assertEqual(response.status_code, 307)
+        self.assertEqual([item.path for item in server.requests], ["/infer"])
 
     def test_same_origin_redirect_is_followed(self) -> None:
         with LocalKServeFixture(

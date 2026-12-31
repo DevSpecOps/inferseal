@@ -10,6 +10,7 @@ PACKAGE_SCHEMAS = Path(__file__).resolve().parents[1] / "src" / "inferseal" / "s
 EXPECTED_SCHEMAS = {
     "target.v1.schema.json": "urn:inferseal:schema:target:v1",
     "contract-draft.v1.schema.json": "urn:inferseal:schema:contract-draft:v1",
+    "contract-lock.v1.schema.json": "urn:inferseal:schema:contract-lock:v1",
     "discovery.v1.schema.json": "urn:inferseal:schema:discovery:v1",
     "policy.v1.schema.json": "urn:inferseal:schema:policy:v1",
     "suite.v1.schema.json": "urn:inferseal:schema:suite:v1",

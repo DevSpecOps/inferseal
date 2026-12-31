@@ -7,6 +7,7 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 - [PyPI publishing and Trusted Publisher](PUBLISHING.md)
 - [Phase 1 foundation API and input contracts](specifications/FOUNDATION_API.md)
 - [Discovery report schema](../src/inferseal/schemas/discovery.v1.schema.json)
+- [Contract lock schema](../src/inferseal/schemas/contract-lock.v1.schema.json)
 - [KServe V2 REST implementation profile](protocols/KServe-V2-REST.md)
 - [Example target, policy and JSONL suite](examples/README.md)
 
@@ -41,4 +42,4 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 - [Differentiation and competitive scan](competitive/DIFFERENTIATION.md)
 - [Competitive context matrix](competitive/COMPETITIVE_MATRIX.md)
 
-Most documents in this tree remain first-MVP specification drafts. The merged Phase 1 foundation provides typed domain values, strict JSON/JSONL loaders, canonical JSON primitives and packaging. Phase 2 is merged in PR #3 and adds GET-only KServe V2 transport, health/metadata discovery and signature-only contract drafts. Local fixtures and a real MLServer 1.7.1 interoperability smoke test passed; the full supported OS/CPU release matrix and later MVP phases remain outstanding.
+Most documents in this tree remain first-MVP specification drafts. The merged Phase 1 foundation provides typed domain values, strict JSON/JSONL loaders, canonical JSON primitives and packaging. Phase 2 is merged in PR #3 and adds GET-only KServe V2 transport, health/metadata discovery and signature-only contract drafts. Phase 3 adds explicit canonical contract locks, drift classification, strict JSON tensor datatypes and sequential golden inference execution; it is currently under feature-branch validation. Later MVP phases cover benchmarking, differential diagnostics, proof-carrying release gates and replay capsules.

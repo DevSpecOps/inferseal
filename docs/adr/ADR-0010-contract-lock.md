@@ -1,6 +1,6 @@
 # ADR-0010: Contract Lock and Drift Sentinel
 
-- Status: ACCEPTED IN PRINCIPLE
+- Status: ACCEPTED
 - Decision date: 2026-12-31
 
 ## Context
@@ -13,6 +13,15 @@ Provide an explicit, reviewable contract lock based on canonical model input/out
 
 ## Consequences
 
-- Contract canonicalization and fingerprint versions must be explicit.
-- Dynamic dimensions must be handled distinctly from fixed dimensions.
-- Semantic compatibility rules require table-driven tests and conservative defaults.
+- Contract locks use the versioned document ID `inferseal.contract-lock.v1` and canonicalization ID `inferseal.canonical-json.v1`.
+- The SHA-256 fingerprint includes the model identity and ordered-by-name input/output tensor signature. Sorting tensors by name makes harmless metadata ordering changes fingerprint-stable; tensor names, datatype, rank and dimensions remain significant.
+- A lock is created only by the explicit `contract freeze` command. The first implementation uses exclusive create and refuses to overwrite an existing lock. `contract diff`, discovery, tests and gates are read-only.
+- Diff classifications are deliberately conservative:
+  - unchanged signature: compatible;
+  - fixed dimension to dynamic `-1`: compatible (widens accepted shape);
+  - output addition: additive;
+  - input addition, input/output removal, datatype change, rank change, fixed-dimension change or dynamic-to-fixed narrowing: breaking;
+  - model name/version/platform change: unclassified until an operator reviews the identity transition.
+- A result containing a breaking change is `FAIL`; an unclassified change is `ERROR`; compatible/additive changes are `PASS`. Breaking takes precedence over unclassified and additive changes.
+- This lock is an interface fingerprint, not a semantic/accuracy guarantee, cryptographic signature or proof of model provenance.
+- Contract lock parsing is strict, bounded, UTF-8 JSON with duplicate-key and non-finite-number rejection. The content hash is verified before a lock is returned.

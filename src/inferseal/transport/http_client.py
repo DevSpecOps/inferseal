@@ -1,8 +1,8 @@
-"""Direct, bounded HTTP(S) GET transport for InferSeal.
+"""Direct, bounded HTTP(S) transport for InferSeal.
 
-This transport intentionally exposes GET only. It does not inherit ambient
-proxy settings, follow redirects automatically, retry requests, or log request
-headers/bodies. Those properties keep discovery read-only and credentials
+GET metadata requests may follow bounded same-origin redirects. JSON inference
+POSTs are sent once and never follow redirects or retry. The transport does not
+inherit ambient proxy settings or log request headers/bodies; credentials stay
 bound to the configured HTTPS origin.
 """
 
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import http.client
 import ipaddress
+import json
 import os
 import re
 import ssl
@@ -19,6 +20,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from urllib.parse import SplitResult, unquote, urljoin, urlsplit, urlunsplit
 
+from inferseal import __version__
 from inferseal.configuration.target import TargetConfig
 from inferseal.domain.errors import ConfigurationError, ProtocolError, TransportError
 
@@ -158,6 +160,33 @@ class HttpTransport:
 
         raise ProtocolError("HTTP GET redirect processing did not terminate")
 
+    def post_json(self, path: str, payload: object) -> HttpResponse:
+        """POST one bounded JSON request exactly once; redirects are never followed."""
+        request_url = self._request_url(path)
+        try:
+            body = json.dumps(
+                payload,
+                ensure_ascii=False,
+                allow_nan=False,
+                separators=(",", ":"),
+            ).encode("utf-8", errors="strict")
+        except (TypeError, ValueError, UnicodeEncodeError) as exc:
+            raise ConfigurationError("Inference request is not strict JSON") from exc
+        if len(body) > self._target.max_request_bytes:
+            raise ConfigurationError(
+                "Inference request exceeds the configured request-byte limit"
+            )
+        authorization = self._authorization_header()
+        # A POST redirect may change method semantics or replay a live inference
+        # request. Return the single response for protocol-level rejection.
+        return self._request_once(
+            request_url,
+            authorization,
+            method="POST",
+            body=body,
+            content_type="application/json",
+        )
+
     def _validate_redirect(self, current_url: str, location: str) -> str:
         try:
             candidate = urljoin(current_url, location)
@@ -200,7 +229,15 @@ class HttpTransport:
             raise ProtocolError("HTTP GET redirect target contains a dot segment")
         return urlunsplit((parsed.scheme, parsed.netloc, parsed.path, "", ""))
 
-    def _request_once(self, url: str, authorization: str | None) -> HttpResponse:
+    def _request_once(
+        self,
+        url: str,
+        authorization: str | None,
+        *,
+        method: str = "GET",
+        body: bytes | None = None,
+        content_type: str | None = None,
+    ) -> HttpResponse:
         parsed = urlsplit(url)
         try:
             hostname = parsed.hostname
@@ -244,8 +281,10 @@ class HttpTransport:
                 "Accept": "application/json",
                 "Accept-Encoding": "identity",
                 "Connection": "close",
-                "User-Agent": "InferSeal/0.1.0",
+                "User-Agent": f"InferSeal/{__version__}",
             }
+            if content_type is not None:
+                headers["Content-Type"] = content_type
             if authorization is not None:
                 if (
                     parsed.scheme != "https"
@@ -257,7 +296,10 @@ class HttpTransport:
                 headers["Authorization"] = authorization
 
             started = time.monotonic()
-            connection.request("GET", request_target, headers=headers)
+            if body is None:
+                connection.request(method, request_target, headers=headers)
+            else:
+                connection.request(method, request_target, body=body, headers=headers)
             if connection.sock is None:
                 raise TransportError(
                     "HTTP connection closed before response headers were received"

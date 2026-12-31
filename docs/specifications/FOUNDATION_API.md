@@ -3,7 +3,7 @@
 - Version: 0.1.0-draft
 - Status: Phase 1 implementation contract; subject to the 1.0 public API freeze.
 
-This document records the concrete package/domain contracts introduced in Phase 1 and the read-only discovery interface added in Phase 2. Only implemented commands are exposed: `--help`, `--version` and `discover`. Contract freeze/diff, inference execution, gate evaluation and replay commands are not exposed until their implementations and tests exist.
+This document records the concrete package/domain contracts introduced in Phases 1–3. Implemented commands include `--help`, `--version`, `discover`, `contract freeze`, `contract diff` and `test`. Gate evaluation, evidence receipt and replay commands remain later roadmap work.
 
 ## Runtime and package
 
@@ -50,6 +50,14 @@ CLI exit codes follow `CLI_SPECIFICATION.md`: 0 through 5.
 A discovery report records exactly five required health/metadata checks and their PASS/FAIL/ERROR coverage. It contains target identity, safe response metadata and the model signature where validated; it never includes authorization values or inference payloads. Its versioned schema is `discovery.v1.schema.json`.
 
 A contract draft is generated only when explicitly requested with `discover --contract-out`. It contains the validated model signature, `DRAFT` state, generator metadata and a canonical SHA-256 fingerprint. It is created exclusively (never overwritten) with owner-only permissions where supported. It contains no expected outputs, golden vectors, credentials or inferred thresholds. Its JSON Schema is `contract-draft.v1.schema.json`.
+
+## Contract lock (`inferseal.contract-lock.v1`)
+
+`contract freeze --target target.json --out contract.lock.json` performs validated KServe V2 metadata/health discovery and explicitly creates an approved lock. The command refuses to overwrite an existing path. The lock includes model identity and input/output tensor metadata, with tensors sorted by name for canonical fingerprinting. Its SHA-256 fingerprint is verified on load. `contract diff --target target.json --lock contract.lock.json` is read-only. Adding an output is additive; adding an input, removing a tensor, changing datatype/rank/fixed dimension or narrowing a dynamic dimension is breaking; model identity/version/platform changes are unclassified. No command silently updates a lock.
+
+## Golden inference execution
+
+`test --target target.json --suite golden.jsonl` checks tensor names, datatypes, ranks, fixed/dynamic dimensions, element counts and value kinds before issuing requests. The initial JSON REST allowlist is BOOL, UINT8/16/32/64, INT8/16/32/64, FP32, FP64 and UTF-8 BYTES strings. FP16/BF16 and unlisted types return an explicit unsupported-capability error. Each case is executed sequentially in suite order; a POST is sent exactly once with no retry and no redirect following. Responses require model identity, matching request ID and typed output tensors. A case without expected outputs reports protocol-response validation only, not a value comparison. Numeric comparisons use `abs(actual - expected) <= atol + rtol * abs(expected)` with finite values and no boolean coercion.
 
 ## Canonical JSON
 

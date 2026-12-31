@@ -16,6 +16,17 @@ from inferseal import (
     TestCase,
     calculate_coverage,
 )
+from inferseal.application.contract_lock import (
+    ChangeClass,
+    ContractDiff,
+    ContractDifference,
+    ContractLock,
+    build_contract_lock,
+    contract_fingerprint,
+    diff_contract,
+    load_contract_lock,
+    write_contract_lock,
+)
 from inferseal.application.discovery import (
     DiscoveryCheck,
     DiscoveryReport,
@@ -23,9 +34,21 @@ from inferseal.application.discovery import (
     discover_target,
     write_contract_draft,
 )
+from inferseal.application.golden_testing import (
+    GoldenCaseResult,
+    GoldenSuiteReport,
+    run_golden_suite,
+)
 from inferseal.configuration import load_policy, load_target_config, load_test_suite
+from inferseal.domain.errors import UnsupportedCapabilityError
 
 __all__ = [
+    "ChangeClass",
+    "ContractDiff",
+    "ContractDifference",
+    "ContractLock",
+    "GoldenCaseResult",
+    "GoldenSuiteReport",
     "CheckResult",
     "CheckState",
     "DiscoveryCheck",
@@ -41,7 +64,14 @@ __all__ = [
     "TensorMetadata",
     "TensorPayload",
     "TestCase",
+    "UnsupportedCapabilityError",
     "calculate_coverage",
+    "build_contract_lock",
+    "contract_fingerprint",
+    "diff_contract",
+    "load_contract_lock",
+    "run_golden_suite",
+    "write_contract_lock",
     "load_policy",
     "load_target_config",
     "load_test_suite",

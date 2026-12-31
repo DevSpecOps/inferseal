@@ -38,19 +38,19 @@ Runs server liveness/readiness, server metadata, model readiness and model metad
 ### `inferseal contract`
 
 ```text
-inferseal contract freeze --config target.json --out contract.lock.json
-inferseal contract diff --config target.json --lock contract.lock.json [--strict]
+inferseal contract freeze --target target.json --out contract.lock.json
+inferseal contract diff --target target.json --lock contract.lock.json
 ```
 
-`freeze` explicitly creates/updates a reviewed lock; it must refuse accidental overwrite unless `--replace` is supplied. `diff` is read-only.
+`freeze` performs metadata discovery and explicitly creates a reviewed lock. The initial implementation uses exclusive-create semantics and always refuses to overwrite an existing lock. `diff` is read-only and returns PASS for compatible/additive changes, FAIL for breaking changes and ERROR for unclassified identity changes or incomplete discovery.
 
 ### `inferseal test`
 
 ```text
-inferseal test --config target.json --suite golden.jsonl [--report report.json]
+inferseal test --target target.json --suite golden.jsonl
 ```
 
-Executes cases sequentially, validates input and output contracts, and compares optional expected outputs.
+Executes cases sequentially, validates input and output contracts, and compares optional expected outputs. A case without expected outputs performs response-structure validation only and explicitly reports that value comparison was not performed. Every case issues at most one inference POST; POST requests are never retried and redirects are not followed.
 
 ### `inferseal benchmark`
 
