@@ -1,0 +1,2 @@
+{"schema_version":"inferseal.suite.v1"}
+{"case_id":"smoke-vector-001","inputs":[{"name":"input-0","datatype":"FP32","shape":[2],"data":[1.25,2.5]}],"expected_outputs":[{"name":"output-0","datatype":"FP32","shape":[2],"data":[0.5,1.0]}],"labels":["smoke","deterministic"]}

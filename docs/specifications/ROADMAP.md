@@ -17,6 +17,8 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 ## Phase 1 — Foundation
 
+**Implementation status:** locally implemented on `feature/foundation`; awaiting pull-request CI and merge. See [Foundation API and Input Contracts](FOUNDATION_API.md).
+
 - src-layout package and pyproject metadata.
 - Python >=3.11; empty runtime dependencies.
 - CLI parser and stable outcome/error types.
@@ -24,7 +26,7 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 - JSON target/policy loaders and JSONL suite loader.
 - Initial unit-test harness and local HTTP fixture server.
 
-**Exit gate:** clean install, CLI skeleton, strict typing and initial unit test suite pass.
+**Exit gate:** clean install, CLI skeleton, strict typing and initial unit test suite pass. Hosted Python-version matrix is reserved for the eventual `X.0.0` milestone PR; that gate must also add the complete supported OS/CPU matrix before public release.
 
 ## Phase 2 — Protocol and discovery
 

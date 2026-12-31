@@ -21,7 +21,7 @@ Thank you for helping improve InferSeal.
 
 ## Quality expectations
 
-The planned development checks include pytest, Ruff, strict mypy, Bandit, wheel/sdist validation and the supported platform/interpreter matrix. Exact commands will be documented when the implementation foundation is introduced.
+Development setup (Python 3.11+): create a virtual environment, install `pytest`, `ruff`, `mypy`, `bandit` and `build` as development tools, then run `python -m pytest -q`, `ruff check scripts src tests`, `ruff format --check scripts src tests`, `mypy --strict src/inferseal scripts`, `bandit -q -r scripts src`, `python -m compileall -q src scripts tests` and `python -m build --wheel --sdist`. These tools are not runtime dependencies. The hosted Python-version matrix and packaging gate run only for a PR with the `major-release` label or an explicitly requested `workflow_dispatch` full gate. Routine development PRs use the complete local/internal validation sequence; they do not trigger the hosted Python-version matrix. Before the first `X.0.0` release, the major-release gate must additionally cover every declared OS and CPU architecture; the current bootstrap workflow is Linux-only and is not a substitute for that matrix. PyPI publication is restricted to stable `vX.0.0` tags.
 
 ## Runtime dependency policy
 

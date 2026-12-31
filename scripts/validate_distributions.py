@@ -55,17 +55,20 @@ def validate_wheel(path: Path, expected_version: str) -> list[str]:
 def validate_sdist(path: Path, expected_version: str) -> list[str]:
     try:
         with tarfile.open(path, "r:gz") as archive:
+            root_metadata = f"{path.name.removesuffix('.tar.gz')}/PKG-INFO"
             members = [
                 member
                 for member in archive.getmembers()
-                if member.name.endswith("/PKG-INFO")
+                if member.name == root_metadata
             ]
-            if len(members) != 1:
-                return [f"{path.name}: expected exactly one PKG-INFO file"]
+            if len(members) != 1 or not members[0].isfile():
+                return [f"{path.name}: expected exactly one regular root PKG-INFO file"]
+            if members[0].size > 1024 * 1024:
+                return [f"{path.name}: root PKG-INFO exceeds the 1 MiB size limit"]
             stream = archive.extractfile(members[0])
             if stream is None:
-                return [f"{path.name}: PKG-INFO is not a regular readable file"]
-            raw = stream.read(1024 * 1024).decode("utf-8")
+                return [f"{path.name}: root PKG-INFO is not readable"]
+            raw = stream.read(1024 * 1024 + 1).decode("utf-8")
             return parse_metadata(raw, path, expected_version)
     except (OSError, tarfile.TarError, UnicodeError) as exc:
         return [f"{path.name}: invalid source distribution: {exc}"]

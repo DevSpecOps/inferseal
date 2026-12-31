@@ -1,0 +1,7 @@
+# InferSeal input examples
+
+- [`target.json`](target.json) — local loopback target configuration. Remote targets must use HTTPS.
+- [`policy.json`](policy.json) — a non-empty example release policy. The check IDs are illustrative until the corresponding protocol/application checks are implemented.
+- [`golden.jsonl`](golden.jsonl) — a versioned JSONL header plus one synthetic tensor test case. The expected output is an example, not a prediction InferSeal generates.
+
+All example values are synthetic. Replace endpoint, model and test-vector values with reviewed values from the system under test. Never place credential values in these files.

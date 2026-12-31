@@ -12,7 +12,9 @@ EXPECTED_NAME = "inferseal"
 EXPECTED_REQUIRES_PYTHON = ">=3.11"
 
 
-def validate(project_file: Path, release_tag: str) -> list[str]:
+def validate(
+    project_file: Path, release_tag: str, *, require_major_release: bool = False
+) -> list[str]:
     errors: list[str] = []
     if not project_file.is_file():
         return [f"Project metadata file not found: {project_file}"]
@@ -35,6 +37,10 @@ def validate(project_file: Path, release_tag: str) -> list[str]:
     if not re.fullmatch(r"v[0-9][A-Za-z0-9.!+_-]*", release_tag):
         errors.append(
             f"Release tag must begin with 'v' and contain a version: {release_tag!r}"
+        )
+    if require_major_release and not re.fullmatch(r"v[1-9][0-9]*\.0\.0", release_tag):
+        errors.append(
+            "PyPI publication is restricted to stable major release tags matching vX.0.0"
         )
     if not isinstance(version, str) or not version:
         errors.append("[project].version must be a static non-empty string")
@@ -65,6 +71,26 @@ def validate(project_file: Path, release_tag: str) -> list[str]:
     package_init = Path("src/inferseal/__init__.py")
     if not package_init.is_file():
         errors.append(f"Expected import package file is missing: {package_init}")
+    else:
+        try:
+            package_source = package_init.read_text(encoding="utf-8")
+        except (OSError, UnicodeError) as exc:
+            errors.append(f"Could not read package version from {package_init}: {exc}")
+        else:
+            source_version = re.search(
+                r"^__version__\s*=\s*['\"]([^'\"]+)['\"]\s*$",
+                package_source,
+                flags=re.MULTILINE,
+            )
+            if source_version is None:
+                errors.append(
+                    f"Package source must define a static __version__: {package_init}"
+                )
+            elif isinstance(version, str) and source_version.group(1) != version:
+                errors.append(
+                    f"Package __version__ {source_version.group(1)!r} does not match "
+                    f"[project].version {version!r}"
+                )
 
     return errors
 
@@ -73,9 +99,18 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project-file", type=Path, default=Path("pyproject.toml"))
     parser.add_argument("--release-tag", required=True)
+    parser.add_argument(
+        "--require-major-release",
+        action="store_true",
+        help="require a stable vX.0.0 major-release tag (used by the PyPI publisher)",
+    )
     args = parser.parse_args()
 
-    errors = validate(args.project_file, args.release_tag)
+    errors = validate(
+        args.project_file,
+        args.release_tag,
+        require_major_release=args.require_major_release,
+    )
     if errors:
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)

@@ -1,0 +1,78 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "inferseal"
+version = "0.1.0"
+description = "Zero-dependency verification and release gates for ML inference endpoints"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "DevSpecOps" }]
+keywords = [
+  "inference",
+  "machine-learning",
+  "mlops",
+  "model-serving",
+  "verification",
+  "release-gate",
+  "kserve",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Information Technology",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Topic :: Software Development :: Testing",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: System :: Systems Administration",
+]
+dependencies = []
+
+[project.scripts]
+inferseal = "inferseal.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/DevSpecOps/inferseal"
+Documentation = "https://github.com/DevSpecOps/inferseal/tree/main/docs"
+Repository = "https://github.com/DevSpecOps/inferseal"
+Issues = "https://github.com/DevSpecOps/inferseal/issues"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+inferseal = ["py.typed", "schemas/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra --strict-markers --strict-config"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+show_error_codes = true
+warn_unreachable = true
+
+[tool.bandit]
+exclude_dirs = ["tests"]

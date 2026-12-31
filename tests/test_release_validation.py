@@ -10,8 +10,9 @@ import unittest
 import zipfile
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
 from scripts import validate_distributions, validate_release_metadata
+
+ROOT = Path(__file__).resolve().parents[1]
 
 VALID_PROJECT = """\
 [project]
@@ -52,6 +53,32 @@ class ReleaseMetadataTests(unittest.TestCase):
             [],
         )
 
+    def test_accepts_stable_major_release_when_required(self) -> None:
+        project = VALID_PROJECT.replace('version = "1.2.3"', 'version = "2.0.0"')
+        Path("pyproject.toml").write_text(project, encoding="utf-8")
+        Path("src/inferseal/__init__.py").write_text('__version__ = "2.0.0"\n')
+        self.assertEqual(
+            validate_release_metadata.validate(
+                Path("pyproject.toml"), "v2.0.0", require_major_release=True
+            ),
+            [],
+        )
+
+    def test_rejects_intermediate_versions_for_pypi_publication(self) -> None:
+        for version in ("1.2.3", "1.0.1", "0.0.0", "2.0.0rc1"):
+            with self.subTest(version=version):
+                project = VALID_PROJECT.replace("1.2.3", version)
+                Path("pyproject.toml").write_text(project, encoding="utf-8")
+                errors = validate_release_metadata.validate(
+                    Path("pyproject.toml"), f"v{version}", require_major_release=True
+                )
+                self.assertTrue(
+                    any(
+                        "restricted to stable major release" in error
+                        for error in errors
+                    )
+                )
+
     def test_rejects_tag_version_mismatch(self) -> None:
         errors = validate_release_metadata.validate(Path("pyproject.toml"), "v1.2.4")
         self.assertTrue(any("does not match release tag" in error for error in errors))
@@ -71,6 +98,11 @@ class ReleaseMetadataTests(unittest.TestCase):
         )
         errors = validate_release_metadata.validate(Path("pyproject.toml"), "v1.2.3")
         self.assertTrue(any("project].name" in error for error in errors))
+
+    def test_rejects_package_source_version_mismatch(self) -> None:
+        Path("src/inferseal/__init__.py").write_text('__version__ = "9.9.9"\n')
+        errors = validate_release_metadata.validate(Path("pyproject.toml"), "v1.2.3")
+        self.assertTrue(any("Package __version__" in error for error in errors))
 
     def test_rejects_missing_package_source(self) -> None:
         Path("src/inferseal/__init__.py").unlink()
@@ -128,6 +160,20 @@ class DistributionMetadataTests(unittest.TestCase):
         self.assertTrue(
             any("runtime dependencies are forbidden" in error for error in errors)
         )
+
+    def test_accepts_backend_egg_info_copy_of_pkg_info(self) -> None:
+        sdist = self.root / "inferseal-1.2.3.tar.gz"
+        data = wheel_metadata().encode("utf-8")
+        with tarfile.open(sdist, "w:gz") as archive:
+            for member_name in (
+                "inferseal-1.2.3/PKG-INFO",
+                "inferseal-1.2.3/src/inferseal.egg-info/PKG-INFO",
+            ):
+                info = tarfile.TarInfo(member_name)
+                info.size = len(data)
+                archive.addfile(info, io.BytesIO(data))
+        errors = validate_distributions.validate_sdist(sdist, "1.2.3")
+        self.assertEqual(errors, [])
 
 
 if __name__ == "__main__":

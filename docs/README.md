@@ -5,6 +5,8 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 ## Release and repository policies
 
 - [PyPI publishing and Trusted Publisher](PUBLISHING.md)
+- [Phase 1 foundation API and input contracts](specifications/FOUNDATION_API.md)
+- [Example target, policy and JSONL suite](examples/README.md)
 
 ## Repository policies
 
@@ -37,4 +39,4 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 - [Differentiation and competitive scan](competitive/DIFFERENTIATION.md)
 - [Competitive context matrix](competitive/COMPETITIVE_MATRIX.md)
 
-All documents in this tree are currently specification drafts for the first MVP. No application implementation has started. A requirement becomes binding when its status is marked `APPROVED` in the project checkpoint and the relevant document.
+Most documents in this tree remain first-MVP specification drafts. The Phase 1 foundation currently implements typed domain values, strict JSON/JSONL loaders, canonical JSON primitives and a help/version-only CLI. Endpoint operations remain unavailable until their respective roadmap phases are implemented and tested.
