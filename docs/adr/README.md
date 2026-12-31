@@ -11,11 +11,12 @@
 | [0007](ADR-0007-framework-independence.md) | Never load or execute model artifacts | Accepted |
 | [0008](ADR-0008-proof-carrying-receipt.md) | Coverage ledger and evidence receipt | Accepted in principle |
 | [0009](ADR-0009-replay-capsule.md) | Portable deterministic replay capsule | Accepted in principle |
-| [0010](ADR-0010-contract-lock.md) | Contract Lock and Drift Sentinel | Accepted in principle |
-| [0011](ADR-0011-discover-to-contract.md) | Discover-to-contract bootstrap | Accepted in principle |
+| [0010](ADR-0010-contract-lock.md) | Contract Lock and Drift Sentinel | Accepted |
+| [0011](ADR-0011-discover-to-contract.md) | Discover-to-contract bootstrap | Accepted |
 | [0012](ADR-0012-differential-failure-atlas.md) | Differential Failure Atlas | Accepted in principle |
 | [0013](ADR-0013-pypi-package-name.md) | Previous InferGate namespace proposal | Superseded |
 | [0014](ADR-0014-unified-inferseal-identity.md) | Unified InferSeal product/package identity | Accepted in principle |
 | [0015](ADR-0015-tiered-release-cadence.md) | Fifth-patch milestone and mandatory major-release matrix | Accepted |
+| [0016](ADR-0016-kserve-json-tensor-profile.md) | Strict KServe V2 JSON tensor datatype profile | Accepted |
 
-Accepted in principle means the product direction is approved; the exact public schema/command contract remains subject to specification review and implementation tests.
+Accepted in principle means the product direction is approved; the exact public schema/command contract remains subject to specification review and implementation tests. ADR-0010, ADR-0011 and ADR-0016 are fully accepted with the Phase 3 implementation.

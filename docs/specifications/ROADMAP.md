@@ -41,12 +41,15 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 ## Phase 3 — Contract Lock and golden verification
 
-- Canonical model signature and contract fingerprint.
-- Contract freeze/diff and breaking-change classifications.
-- JSONL golden cases and supported tensor JSON values.
-- Input/response validation and numeric tolerances.
+**Implementation status:** implemented on `feature/phase-3-contract-lock`; pending full validation and PR review.
 
-**Exit gate:** end-to-end pass/fail/error golden suite on deterministic local KServe-compatible server.
+- Canonical model signature and contract fingerprint (`inferseal.contract-lock.v1`).
+- Explicit `contract freeze` and read-only `contract diff` with conservative compatibility classes.
+- JSONL golden cases with an explicit JSON tensor datatype allowlist.
+- Strict input/response validation, sequential inference POST requests (no retries/redirects) and numeric tolerances.
+- CLI commands `contract freeze`, `contract diff` and `test`; typed Python API and versioned schema resources.
+
+**Exit gate:** deterministic local KServe-compatible end-to-end tests prove PASS, FAIL and ERROR outcomes; fixed/dynamic shape, datatype and identity changes are classified; no implicit lock updates or POST retries.
 
 ## Phase 4 — Benchmark and Differential Failure Atlas
 

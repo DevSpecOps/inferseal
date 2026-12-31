@@ -14,6 +14,7 @@ from inferseal.domain import (
     TensorMetadata,
     TensorPayload,
     TestCase,
+    UnsupportedCapabilityError,
     calculate_coverage,
 )
 
@@ -33,6 +34,7 @@ __all__ = [
     "TensorMetadata",
     "TensorPayload",
     "TestCase",
+    "UnsupportedCapabilityError",
     "__version__",
     "calculate_coverage",
 ]

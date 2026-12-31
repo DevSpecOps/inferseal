@@ -48,12 +48,6 @@ class TransportError(InferSealError):
     diagnostic_code = "TRANSPORT_FAILED"
 
 
-class UnsupportedCapabilityError(InferSealError):
-    """A requested operation requires an unsupported capability."""
-
-    diagnostic_code = "CAPABILITY_UNSUPPORTED"
-
-
 class IntegrityError(InferSealError):
     """An evidence artifact failed structural or integrity checks."""
 
@@ -64,3 +58,9 @@ class InternalError(InferSealError):
     """An unexpected internal failure has been converted to a safe diagnostic."""
 
     diagnostic_code = "INTERNAL_ERROR"
+
+
+class UnsupportedCapabilityError(InferSealError):
+    """A valid protocol feature is outside the explicitly supported profile."""
+
+    diagnostic_code = "CAPABILITY_UNSUPPORTED"

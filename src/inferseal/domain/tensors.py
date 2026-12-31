@@ -3,13 +3,44 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import TypeAlias
 
-from inferseal.domain.errors import ValidationError
+from inferseal.domain.errors import UnsupportedCapabilityError, ValidationError
 
 TensorScalar: TypeAlias = str | int | float | bool
 TensorData: TypeAlias = TensorScalar | tuple["TensorData", ...]
+
+# Explicit JSON REST profile. FP16/BF16 are deliberately excluded because the
+# protocol does not define a portable explicit-JSON numeric representation.
+SUPPORTED_JSON_DATATYPES = frozenset(
+    {
+        "BOOL",
+        "UINT8",
+        "UINT16",
+        "UINT32",
+        "UINT64",
+        "INT8",
+        "INT16",
+        "INT32",
+        "INT64",
+        "FP32",
+        "FP64",
+        "BYTES",
+    }
+)
+_INTEGER_RANGES = {
+    "UINT8": (0, 2**8 - 1),
+    "UINT16": (0, 2**16 - 1),
+    "UINT32": (0, 2**32 - 1),
+    "UINT64": (0, 2**64 - 1),
+    "INT8": (-(2**7), 2**7 - 1),
+    "INT16": (-(2**15), 2**15 - 1),
+    "INT32": (-(2**31), 2**31 - 1),
+    "INT64": (-(2**63), 2**63 - 1),
+}
+_MAX_FP32 = 3.4028234663852886e38
 
 
 def _non_empty_text(value: str, field_name: str) -> None:
@@ -34,6 +65,56 @@ def _freeze_tensor_data(value: object) -> TensorData:
             raise ValidationError("Tensor data must not contain NaN or infinity")
         return numeric_value
     raise ValidationError("Tensor data must contain only JSON scalar values and arrays")
+
+
+def _iter_scalars(value: TensorData) -> Iterator[TensorScalar]:
+    if isinstance(value, tuple):
+        for item in value:
+            yield from _iter_scalars(item)
+    else:
+        yield value
+
+
+def _validate_datatype_data(datatype: str, data: TensorData) -> None:
+    if datatype not in SUPPORTED_JSON_DATATYPES:
+        raise UnsupportedCapabilityError(
+            f"JSON tensor datatype {datatype!r} is not supported by this InferSeal profile"
+        )
+    for value in _iter_scalars(data):
+        if datatype == "BOOL":
+            valid = type(value) is bool
+        elif datatype == "BYTES":
+            if type(value) is not str:
+                raise ValidationError(
+                    "Tensor data values do not match declared datatype BYTES"
+                )
+            try:
+                value.encode("utf-8", errors="strict")
+            except UnicodeEncodeError as exc:
+                raise ValidationError(
+                    "BYTES tensor values must be valid Unicode"
+                ) from exc
+            valid = True
+        elif datatype in _INTEGER_RANGES:
+            lower, upper = _INTEGER_RANGES[datatype]
+            valid = type(value) is int and lower <= value <= upper
+        elif datatype in {"FP32", "FP64"}:
+            valid = type(value) in (int, float)
+            if valid:
+                try:
+                    number = float(value)
+                except OverflowError:
+                    valid = False
+                else:
+                    valid = math.isfinite(number) and (
+                        datatype != "FP32" or abs(number) <= _MAX_FP32
+                    )
+        else:  # Defensive: the allowlist above is the only supported source.
+            valid = False
+        if not valid:
+            raise ValidationError(
+                f"Tensor data values do not match declared datatype {datatype}"
+            )
 
 
 def _nested_shape(value: TensorData) -> tuple[int, ...]:
@@ -109,6 +190,7 @@ class TensorPayload:
         _non_empty_text(self.datatype, "Tensor datatype")
         normalized_shape = _normalize_shape(self.shape, allow_dynamic=False)
         frozen_data = _freeze_tensor_data(self.data)
+        _validate_datatype_data(self.datatype, frozen_data)
         expected_count = _shape_element_count(normalized_shape)
         actual_count = _element_count(frozen_data)
         actual_shape = _nested_shape(frozen_data)

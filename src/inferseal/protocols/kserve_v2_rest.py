@@ -11,7 +11,7 @@ from inferseal.configuration.target import TargetConfig
 from inferseal.domain.errors import HttpStatusError, ProtocolError, ValidationError
 from inferseal.domain.model_signature import ModelSignature
 from inferseal.domain.outcomes import CheckState
-from inferseal.domain.tensors import TensorMetadata
+from inferseal.domain.tensors import TensorMetadata, TensorPayload
 from inferseal.transport.http_client import HttpResponse, HttpTransport
 
 
@@ -130,8 +130,20 @@ class HealthProbe:
     source: str
 
 
+@dataclass(frozen=True, slots=True)
+class InferenceResponse:
+    """Validated JSON inference response with typed output tensors."""
+
+    model_name: str | None
+    model_version: str | None
+    request_id: str | None
+    outputs: tuple[TensorPayload, ...]
+    status_code: int
+    elapsed_seconds: float
+
+
 class KServeV2RestClient:
-    """Read KServe V2 health and metadata endpoints using GET only."""
+    """Read KServe V2 metadata and issue explicit, single-attempt inference calls."""
 
     def __init__(self, target: TargetConfig, transport: HttpTransport) -> None:
         self._target = target
@@ -230,6 +242,126 @@ class KServeV2RestClient:
         return ModelMetadata(
             signature=signature,
             versions=versions,
+            status_code=response.status_code,
+            elapsed_seconds=response.elapsed_seconds,
+        )
+
+    def infer(
+        self,
+        inputs: tuple[TensorPayload, ...],
+        *,
+        request_id: str,
+        requested_outputs: tuple[str, ...] | None = None,
+    ) -> InferenceResponse:
+        """Execute one V2 JSON inference request; this method never retries."""
+        if not inputs:
+            raise ValidationError("Inference requires at least one input tensor")
+        if not request_id or request_id.strip() != request_id:
+            raise ValidationError("Inference request_id must be non-empty and trimmed")
+        request: dict[str, object] = {
+            "id": request_id,
+            "inputs": [item.to_dict() for item in inputs],
+        }
+        if requested_outputs is not None:
+            if not requested_outputs or len(requested_outputs) != len(
+                set(requested_outputs)
+            ):
+                raise ValidationError("requested_outputs must be non-empty and unique")
+            request["outputs"] = [{"name": name} for name in requested_outputs]
+
+        response = self._transport.post_json(f"{self._model_path()}/infer", request)
+        self._require_success(response, "model inference")
+        value = _parse_json_object(response, "model inference")
+        allowed_response_fields = {
+            "id",
+            "model_name",
+            "model_version",
+            "parameters",
+            "outputs",
+        }
+        unknown_response_fields = value.keys() - allowed_response_fields
+        if unknown_response_fields:
+            raise ProtocolError(
+                "Inference response has unknown fields: "
+                + ", ".join(sorted(unknown_response_fields))
+            )
+        if "parameters" in value and not isinstance(value["parameters"], dict):
+            raise ProtocolError("Inference response parameters must be an object")
+        model_name = _required_string(
+            value.get("model_name"), "model_name", "inference"
+        )
+        if model_name != self._target.model_name:
+            raise ProtocolError("Inference response model_name does not match target")
+        model_version: str | None = None
+        if "model_version" in value:
+            model_version = _required_string(
+                value["model_version"], "model_version", "inference"
+            )
+            if (
+                self._target.model_version is not None
+                and model_version != self._target.model_version
+            ):
+                raise ProtocolError(
+                    "Inference response model_version does not match target"
+                )
+        response_id = _required_string(value.get("id"), "id", "inference")
+        if response_id != request_id:
+            raise ProtocolError("Inference response id does not match the request id")
+        raw_outputs = value.get("outputs")
+        if not isinstance(raw_outputs, list) or not raw_outputs:
+            raise ProtocolError("Inference response outputs must be a non-empty array")
+        outputs: list[TensorPayload] = []
+        for index, raw_output in enumerate(raw_outputs):
+            if not isinstance(raw_output, dict):
+                raise ProtocolError(f"Inference output {index} must be a JSON object")
+            allowed = {"name", "shape", "datatype", "data", "parameters"}
+            unknown = raw_output.keys() - allowed
+            if unknown:
+                raise ProtocolError(
+                    f"Inference output {index} has unknown fields: {', '.join(sorted(unknown))}"
+                )
+            if "parameters" in raw_output and not isinstance(
+                raw_output["parameters"], dict
+            ):
+                raise ProtocolError(
+                    f"Inference output {index} parameters must be an object"
+                )
+            name = _required_string(raw_output.get("name"), "name", "inference output")
+            datatype = _required_string(
+                raw_output.get("datatype"), "datatype", "inference output"
+            )
+            shape = raw_output.get("shape")
+            if not isinstance(shape, list) or any(
+                type(dim) is not int or dim < 0 for dim in shape
+            ):
+                raise ProtocolError(
+                    f"Inference output {index} shape must be non-negative integers"
+                )
+            if "data" not in raw_output:
+                raise ProtocolError(f"Inference output {index} is missing data")
+            try:
+                outputs.append(
+                    TensorPayload(
+                        name=name,
+                        datatype=datatype,
+                        shape=tuple(shape),
+                        data=raw_output["data"],
+                    )
+                )
+            except ValidationError as exc:
+                raise ProtocolError(
+                    f"Inference output {index} tensor is invalid"
+                ) from exc
+        names = tuple(item.name for item in outputs)
+        if len(names) != len(set(names)):
+            raise ProtocolError(
+                "Inference response contains duplicate output tensor names"
+            )
+        return InferenceResponse(
+            model_name=model_name,
+            model_version=model_version,
+            request_id=response_id,
+            outputs=tuple(outputs),
             status_code=response.status_code,
             elapsed_seconds=response.elapsed_seconds,
         )

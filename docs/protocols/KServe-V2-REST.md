@@ -62,7 +62,7 @@ The implementation must publish an explicit datatype support table. Protocol met
 - local validation rules;
 - comparison semantics.
 
-The MVP supports JSON-expressible scalar values for boolean, integer and FP32/FP64 numeric tensors, plus string/BYTES values only after the upstream representation is verified in contract tests. FP16/BF16 numeric equivalence is not promised in the MVP because the upstream REST specification notes representation/interoperability issues for explicit JSON values. Binary tensor transport is deferred. Unsupported types must produce an explicit unsupported-capability result, never silent coercion or a false PASS.
+The implemented JSON value allowlist is `BOOL`, `UINT8`, `UINT16`, `UINT32`, `UINT64`, `INT8`, `INT16`, `INT32`, `INT64`, `FP32`, `FP64` and `BYTES` represented as UTF-8 JSON strings. Boolean values are exact booleans; integer values are exact integers in range; FP32/FP64 values must be finite JSON numbers and booleans are rejected. FP32 values outside the finite FP32 range are rejected. FP16/BF16 are not included because the upstream REST specification notes the lack of a portable explicit JSON representation. Unknown/vendor-specific types and binary tensor transport are unsupported. Metadata may still describe such datatypes, but using one in a JSON golden payload yields a typed unsupported-capability result rather than coercion or a false PASS. See ADR-0016 for the exact profile.
 
 ## 7. Error handling
 
@@ -75,7 +75,7 @@ A negative health status (`4xx`), server error (`5xx`), malformed JSON, protocol
 - `auth_env` names an environment variable whose value is the complete HTTP `Authorization` field value (for example `Bearer <token>`). The value is never copied into `TargetConfig`, logs, output, reports or errors. Control characters, non-ASCII header bytes and values over 8192 bytes are rejected.
 - Credentials are attached only to the configured HTTPS origin. Environment proxies are not used implicitly by the direct Standard Library transport.
 - Same-origin GET redirects may be followed up to three hops. Cross-origin, scheme-changing, credential-bearing or malformed redirect targets are rejected before another request is sent. The Authorization value is never sent to a different origin.
-- Phase 2 transport exposes GET only. No inference POST endpoint is implemented or used by discovery; POST redirects therefore cannot occur in this phase.
+- Discovery exposes GET only and never sends an inference POST. The explicit `test` operation uses the same bounded transport's JSON POST path. Each case is sent once; POST redirects are returned as protocol/HTTP errors, never followed, and no retry is attempted.
 - Response size limits apply before full buffering. Compressed response bodies are not accepted in the initial JSON profile.
 - No automatic retries.
 - No server extension is executed or dynamically loaded; extension names are treated as untrusted descriptive metadata only.
@@ -98,7 +98,13 @@ The implementation profile was cross-checked against the current KServe website 
 The main documentation conflict is the server readiness JSON key (`ready` on the current KServe website versus historical `live` in Open Inference protocol prose). The transport accepts either exact boolean field for server readiness and rejects disagreement. Empty health bodies remain supported because real compatible Triton deployments use status-only probes. Discovery never issues the inference `POST` endpoint.
 
 
-## 11. Real-server interoperability smoke test
+## 11. Contract and JSON golden execution profile
+
+The Phase 3 implementation adds an explicit `inferseal.contract-lock.v1` document and `contract freeze`/`contract diff` commands. Signature tensor arrays are sorted by name for fingerprint stability. Compatible, additive, breaking and unclassified changes use the rules in ADR-0010. A lock is never updated as a side effect of discovery, diff or a test run.
+
+Golden cases are loaded from strict versioned JSONL. Input tensors are checked against model metadata before POST. Output model identity, request ID, names, datatypes, shape, element count and JSON value types are validated. Expected-output comparisons apply the test-case tolerance formula. Missing expected outputs are not guessed; those cases validate response structure only and explicitly state that numeric comparison was not performed.
+
+## 12. Real-server interoperability smoke test
 
 A real compatibility smoke test was executed on 2026-12-31 using **MLServer 1.7.1** on CPython 3.11, bound only to `127.0.0.1`. The model was a metadata-only test class whose `load()` method performed no artifact I/O and whose `predict()` method wrote a sentinel file and raised an error. The model metadata was configured explicitly in a temporary directory outside the repository. MLServer's `parallel_workers` was set to `0` to avoid its optional process-worker path in this test environment.
 

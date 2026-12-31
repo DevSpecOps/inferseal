@@ -13,6 +13,7 @@ from inferseal.domain import (
     Policy,
     TensorMetadata,
     TensorPayload,
+    UnsupportedCapabilityError,
     ValidationError,
     calculate_coverage,
 )
@@ -126,6 +127,35 @@ class TensorTests(unittest.TestCase):
             TensorPayload("x", "FP32", (1,), [math.nan])
         with self.assertRaises(ValidationError):
             TensorPayload("x", "FP32", (1,), [{"bad": "object"}])
+
+    def test_supported_json_datatypes_enforce_exact_value_kinds_and_ranges(
+        self,
+    ) -> None:
+        self.assertEqual(
+            TensorPayload("flag", "BOOL", (2,), [True, False]).data, (True, False)
+        )
+        self.assertEqual(
+            TensorPayload("text", "BYTES", (1,), ["hello"]).data, ("hello",)
+        )
+        self.assertEqual(
+            TensorPayload("u64", "UINT64", (1,), [2**64 - 1]).data, (2**64 - 1,)
+        )
+        for datatype, values in (
+            ("BOOL", [1]),
+            ("FP32", [True]),
+            ("INT8", [128]),
+            ("UINT8", [-1]),
+            ("BYTES", [b"not-json-text"]),
+        ):
+            with self.subTest(datatype=datatype, values=values):
+                with self.assertRaises(ValidationError):
+                    TensorPayload("x", datatype, (1,), values)
+
+    def test_fp16_and_unknown_tensor_types_fail_as_unsupported(self) -> None:
+        for datatype in ("FP16", "BF16", "CUSTOM_TYPE"):
+            with self.subTest(datatype=datatype):
+                with self.assertRaises(UnsupportedCapabilityError):
+                    TensorPayload("x", datatype, (1,), [1.0])
 
     def test_signature_requires_unique_named_inputs_and_outputs(self) -> None:
         metadata = TensorMetadata("x", "FP32", (1,))

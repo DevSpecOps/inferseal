@@ -4,7 +4,7 @@
 
 InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deployed ML inference endpoints. It is designed to inspect serving health and model metadata, lock input/output contracts, run golden inference cases, compare baseline and candidate endpoints, measure sequential latency, and produce auditable release-gate evidence.
 
-> **Project status (2026-12-31):** Phase 1 and Phase 2 are merged (PRs #2 and #3). Phase 2 adds read-only KServe V2 REST transport, five-check discovery and explicit signature-only contract drafts. Contract locking, inference-suite execution, gate receipts and differential comparison remain in later phases; the full supported OS/CPU matrix and public `X.0.0` release gate are also outstanding. The current development package is not production-ready.
+> **Project status (2026-12-31):** Phases 1–2 are merged (PRs #2–#4). Phase 3 (Contract Lock and golden inference verification) is implemented on an active feature branch and pending full validation/review. Benchmarking, differential comparison, policy-driven gate receipts and replay capsules remain subsequent milestones. The current development package is not production-ready.
 
 ## Unified project identity
 
@@ -19,7 +19,7 @@ The public GitHub repository is [DevSpecOps/inferseal](https://github.com/DevSpe
 
 ## Publication status
 
-No PyPI package has been published yet. Public patch releases are planned at every fifth patch milestone (`X.Y.5`, `X.Y.10`, and so on) after the single-platform regression, quality/security and packaging gates pass. Major releases (`X.0.0`) require the full supported OS/CPU/Python matrix before publication.
+No PyPI package has been published yet. The initial public release target is `0.5.0`; its release exception will be narrowly added to the validator and workflow when the complete planned MVP and all single-platform regression, quality/security and packaging gates are closed. Thereafter, public patch releases follow every fifth patch milestone (`X.Y.5`, `X.Y.10`, and so on). Major releases (`X.0.0`) require the full supported OS/CPU/Python matrix before publication.
 
 ## Why InferSeal?
 
@@ -59,6 +59,23 @@ Start with [the documentation index](docs/README.md), then review:
 - [Architecture](docs/architecture/ARCHITECTURE.md)
 - [Threat model](docs/security/THREAT_MODEL.md)
 - [Roadmap](docs/specifications/ROADMAP.md)
+
+## Contract lock and golden tests
+
+After discovery, explicitly freeze a reviewed model interface:
+
+```console
+inferseal contract freeze --target target.json --out contract.lock.json
+inferseal contract diff --target target.json --lock contract.lock.json
+```
+
+The lock is never silently modified; `freeze` refuses to overwrite an existing lock. Run an explicit JSONL suite with:
+
+```console
+inferseal test --target target.json --suite golden.jsonl
+```
+
+Tests run sequentially, each inference POST is sent exactly once, and POST redirects/retries are not followed. Numeric comparison is performed only where expected outputs are present. See [the Phase 3 foundation/API contract](docs/specifications/FOUNDATION_API.md), [ADR-0010](docs/adr/ADR-0010-contract-lock.md) and [ADR-0016](docs/adr/ADR-0016-kserve-json-tensor-profile.md).
 
 ## Read-only discovery
 

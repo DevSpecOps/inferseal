@@ -56,3 +56,14 @@ The exact return types and method names will be finalized with implementation. A
 ## 5. Compatibility
 
 Before 1.0, signatures may evolve with release notes. At 1.0, the supported public API will be declared. Breaking changes after 1.0 require a major version; deprecations require a documented transition period.
+
+
+## Phase 3 Python API
+
+The supported Phase 3 surface is exported from `inferseal.public_api`:
+
+- Contract locks: `build_contract_lock`, `contract_fingerprint`, `diff_contract`, `load_contract_lock`, `write_contract_lock`, `ContractLock`, `ContractDiff`, `ContractDifference`, `ChangeClass`.
+- Golden execution: `run_golden_suite`, `GoldenSuiteReport`, `GoldenCaseResult`.
+- Explicit unsupported JSON datatype signals: `UnsupportedCapabilityError`.
+
+Lock output uses exclusive-create semantics and `diff_contract` never mutates the lock. Golden execution is sequential, performs one POST per case with no automatic retry, and returns case-level PASS/FAIL/ERROR values. The supported JSON datatype allowlist and numeric tolerance semantics are defined in ADR-0016 and `FOUNDATION_API.md`.
