@@ -66,6 +66,11 @@ class ContractLock:
 class ContractDifference:
     """One observable signature change; values contain metadata, not payloads."""
 
+    # The open-ended baseline/candidate values may contain mutable JSON objects.
+    # Expose an honest unhashable value-object contract instead of a generated
+    # hash method that can fail unpredictably at runtime.
+    __hash__ = None  # type: ignore[assignment]
+
     path: str
     change: str
     classification: ChangeClass
@@ -85,6 +90,9 @@ class ContractDifference:
 @dataclass(frozen=True, slots=True)
 class ContractDiff:
     """Complete deterministic comparison between a saved lock and live metadata."""
+
+    # ContractDifference may carry non-hashable JSON metadata values.
+    __hash__ = None  # type: ignore[assignment]
 
     baseline_fingerprint: str
     candidate_fingerprint: str

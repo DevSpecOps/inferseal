@@ -1,0 +1,9 @@
+{
+  "schema_version": "inferseal.contract-diff.v1",
+  "outcome": "PASS",
+  "classification": "compatible",
+  "baseline_fingerprint": "0000000000000000000000000000000000000000000000000000000000000000",
+  "candidate_fingerprint": "0000000000000000000000000000000000000000000000000000000000000000",
+  "change_count": 0,
+  "changes": []
+}

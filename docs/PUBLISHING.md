@@ -4,7 +4,7 @@ InferSeal uses PyPI Trusted Publishing (GitHub Actions OIDC). No PyPI API token 
 
 ## Trusted Publisher configuration
 
-The pending publisher configured on PyPI must match these values exactly:
+The publisher identity was exercised successfully during the first upload and now applies to the created PyPI project. Its exact values are:
 
 | Field | Value |
 |---|---|
@@ -65,13 +65,29 @@ The runner labels are pinned to explicit OS/architecture variants rather than `*
 1. Complete implementation and review the release notes, public API/schema changes, upstream protocol compatibility, security findings and migration notes.
 2. For a fifth-patch milestone, confirm the patch number is a positive multiple of five. For a major release, use `X.0.0` and add the `major-release` label to its PR.
 3. Ensure `[project].version` in `pyproject.toml` exactly matches the planned tag without its leading `v`.
-4. Ensure `[project].name = "inferseal"`, `requires-python = ">=3.11"`, and `dependencies = []`.
+4. Ensure `[project].name = "inferseal"`, `dependencies = []`, and that `requires-python` exactly matches the tested release support range. For the current `1.0.0` candidate this is `>=3.11,<3.16`; recheck the supported interpreter list before RC.
 5. Confirm the appropriate release-channel gates have passed. Do not waive failures in required jobs. Apple Silicon is optional and non-blocking for the first-public and fifth-patch channels; it is mandatory for major releases.
-6. Create and publish a non-prerelease GitHub Release with the eligible tag. The publish workflow rejects tags outside the two supported patterns.
+6. Create and publish a non-prerelease GitHub Release with the eligible tag. The publish workflow rejects tags outside the three supported release channels.
 7. Review the `Publish to PyPI` Actions run. Its OIDC publish job starts only after the Linux build/quality/package gate and, for major releases, the entire mandatory matrix have succeeded.
 8. Verify the uploaded files and metadata on PyPI after publication.
 
-Do not create a release tag merely to test Trusted Publishing. The `0.5.0` candidate is publishable only as the exact first-public channel and only after its release PR is merged and all local/hosted gates pass. No other `0.x` tag is eligible. Major release `1.0.0` remains subject to full cross-platform closure.
+Do not create a release tag merely to test Trusted Publishing. The exact `v0.5.0` first-public release is complete and immutable. No other `0.x` tag is eligible. Future major release `1.0.0` remains subject to full cross-platform closure.
+
+## First public release record — 2026-12-31
+
+The first public release completed successfully through the exact `v0.5.0` tag and GitHub Release.
+
+- GitHub Release: https://github.com/DevSpecOps/inferseal/releases/tag/v0.5.0
+- Merge/tag commit: `d64c9b8839495787180a5712b3d6cb879ab5cea2`
+- Publish workflow: https://github.com/DevSpecOps/inferseal/actions/runs/52996464535 (all applicable jobs successful)
+- PyPI package: https://pypi.org/project/inferseal/0.5.0/
+- Wheel: `inferseal-0.5.0-py3-none-any.whl`, SHA-256 `90f8442963482a20978704c11ceb92400c57aea6159a7a0a0128654d86ae3a9e`
+- Source distribution: `inferseal-0.5.0.tar.gz`, SHA-256 `17d5aaef6231c3d104aecbed503d679e61758b88a3e100fb77c5c8977c8212fb`
+- PyPI Integrity API identifies publisher `GitHub`, repository `DevSpecOps/inferseal`, workflow `publish.yml`, environment `pypi`; one transparency entry is present for each distribution.
+- The PyPI publish attestation for both files was cryptographically verified using `pypi-attestations verify pypi --repository https://github.com/DevSpecOps/inferseal`.
+- A fresh virtual environment installed `inferseal==0.5.0` from PyPI; CLI version, 13 packaged schemas, zero runtime dependencies and `pip check` were verified.
+
+PyPI's [Integrity API](https://docs.pypi.org/api/integrity/) exposes per-file provenance. See also the official [attestation consumption guide](https://docs.pypi.org/attestations/consuming-attestations/).
 
 ## GitHub Environment
 

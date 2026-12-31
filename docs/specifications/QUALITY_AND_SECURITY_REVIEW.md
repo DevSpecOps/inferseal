@@ -2,7 +2,7 @@
 
 - Document ID: IG-QA-SEC-001
 - Version: 0.1.0
-- Status: PHASE 7 LOCAL AND HOSTED BASELINE GATES PASS; PHASE 8 PRE-RC REVIEW COMPLETE
+- Status: PHASE 7/8 BASELINE AND FIRST-PUBLIC RELEASE PASS; PHASE 9 API/SCHEMA FREEZE REVIEW OPEN
 - Review date: 2026-12-31
 
 ## Product security boundaries
@@ -65,7 +65,7 @@ The following fields must be completed from the final local/hosted run before th
 | Doctor | `project-doctor` 8/8 | PASS |
 | Hosted PR | PR #10: Linux baseline, static/security and packaging all success | PASS |
 
-No release tag or PyPI upload is permitted as part of this phase.
+Phase 7 closure is historical; Phases 8 and 9 are recorded separately below.
 
 ## Phase 7 local closure result
 
@@ -73,4 +73,17 @@ The full local acceptance script completed with exit 0 on 2026-12-31. Results: 2
 
 Trivy 0.77.0 completed with exit 0 and no secret findings reported. It detected zero language-specific dependency manifests and zero configuration/IaC files, so no dependency or misconfiguration targets were available. This is a scope limitation; it is not represented as a dependency-lock or infrastructure-as-code audit.
 
-Phase 7 PR #10 was merged on 2026-12-31 as `b8f4e258be217212fbf006da225b3ce68b6af4b3`. Hosted Linux x86_64 / CPython 3.11 tests, static quality/security, and packaging/clean-install jobs all passed. The 30-leg major matrix remains configured but was correctly skipped for this non-major PR; it is not represented as completed evidence. The Phase 8 forward-compatibility review is recorded in `PRE_RC_COMPATIBILITY_REVIEW.md`.
+Phase 7 PR #10 and Phase 8 PR #11 were merged on 2026-12-31. Phase 8's local release gate passed (250 tests, 108 subtests) and all three mandatory hosted baseline jobs passed. GitHub Release `v0.5.0` was published and the PyPI OIDC workflow completed successfully. Both uploaded distributions have publisher attestations that were verified against the `DevSpecOps/inferseal` repository identity. The 30-leg major matrix remains configured but has not yet been run; it is mandatory for `1.0.0`. The forward-compatibility review and release proof are recorded in `PRE_RC_COMPATIBILITY_REVIEW.md` and `PUBLISHING.md`.
+
+
+## Phase 9 — 1.0.0 contract and schema closure (opening review)
+
+- Actual Python API exports, 22 complete public function signatures, 23 dataclass constructor signatures/fields/types/equality/frozen/hashability semantics and shallow root-mapping immutability, enum/error relationships, CLI root help and leaf paths/options/defaults/exit codes are inventory-tested in `tests/test_public_contract.py`.
+- Candidate CPython metadata is now `>=3.11,<3.16` and CPython-only; the published 0.5.0 metadata remains historically `>=3.11`.
+- The Phase 9 branch packages 19 Draft 2020-12 schema resources (13 shipped in 0.5.0 plus six versioned JSON result schemas newly documented). `scripts/validate_schemas.py` and full pytest meta-validate every schema, six output fixtures and three public input examples.
+- `jsonschema==4.26.0` is a pinned development/CI validation dependency only; runtime `dependencies=[]` remains mandatory.
+- The 1.0 compatibility contract and schema evolution are documented in `V1_COMPATIBILITY_AND_FREEZE_PLAN.md`, `SCHEMA_COMPATIBILITY.md`, `PHASE9_FORWARD_COMPATIBILITY_REVIEW.md`, ADR-0018 and ADR-0019. The threat model/residual-risk register and competitive matrix have also been refreshed. No API/schema freeze or 30-job matrix PASS is claimed yet.
+- Development and matrix-test tooling now uses universal SHA-256 hash-locked `requirements-dev.lock` and `requirements-test.lock`; all CI/release installs use `--require-hashes`. `pip-audit` found 3 advisories in the old setuptools 79.0.1 backend pin. The backend was upgraded to 84.2.1, both lockfiles regenerated, and full-graph hash-mode `pip-audit` reports **No known vulnerabilities found** for both the 73-package dev lock and the 39-package test/matrix lock. `pip check` is clean; wheel/sdist are built with `--no-isolation` so the hash-verified build backend is the one actually used.
+- Phase 9 full local acceptance against the exact `1.0.0` candidate on 2026-12-31: **289 passed, 409 subtests in 76.28s**; Ruff (67 files), strict mypy (38 source/script files), Bandit, actionlint, compileall, 19 schemas/6 output fixtures/3 input examples/13 published-schema SHA baselines, 1.0.0 wheel/sdist, distribution metadata, Twine, clean `inferseal==1.0.0` wheel install, PEP 561, `pip check`, 111 Markdown relative links, and project-doctor 8/8 PASS.
+- Trivy 0.77.0 clean scoped run exited 0 with zero vulnerability/misconfiguration/secret findings; it detected zero language-specific dependency manifests and zero IaC/config targets. This is a scanner scope limitation, not an external security audit or dependency/IaC inventory.
+- The 30-job major matrix remains **NOT RUN**; it is still mandatory before `1.0.0` publication.

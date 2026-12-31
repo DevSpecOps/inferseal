@@ -11,6 +11,7 @@ from pathlib import Path
 
 from inferseal.cli import main
 from tests.helpers.kserve_server import LocalKServeFixture
+from tests.schema_assertions import assert_schema_valid
 from tests.test_gate_receipt import (
     routes_for_gate,
     write_policy,
@@ -71,8 +72,14 @@ class Phase5CliTests(unittest.TestCase):
                 request_count_after_verify = len(server.requests)
             self.assertEqual(gate_code, 0)
             self.assertEqual(gate_result["outcome"], "PASS")
+            receipt_document = json.loads(receipt_path.read_text(encoding="utf-8"))
+            assert_schema_valid(self, "gate-receipt.v1.schema.json", receipt_document)
+            assert_schema_valid(self, "gate-command-result.v1.schema.json", gate_result)
             self.assertEqual(verify_code, 0)
             self.assertEqual(verify_result["outcome"], "PASS")
+            assert_schema_valid(
+                self, "receipt-verification.v1.schema.json", verify_result
+            )
             self.assertFalse(verify_result["endpoint_contacted"])
             # Offline verification must not add another request to the server.
             self.assertEqual(request_count_after_verify, requests_before_verify)
@@ -180,6 +187,8 @@ class Phase5CliTests(unittest.TestCase):
                 )
         self.assertEqual(exit_code, 4)
         self.assertIn("SHA-256", stderr.getvalue())
+        error = json.loads(stderr.getvalue())
+        assert_schema_valid(self, "cli-error.v1.schema.json", error)
 
     def test_gate_refuses_to_overwrite_an_existing_receipt_before_network(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

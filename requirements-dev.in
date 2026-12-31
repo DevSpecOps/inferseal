@@ -1,0 +1,11 @@
+# Direct, exact development/CI tools. This file is compiled to a universal,
+# hash-pinned lock; none of these packages are InferSeal runtime dependencies.
+pytest==9.2.0
+jsonschema==4.26.0
+ruff==0.17.8
+mypy==2.5.0
+bandit==1.9.4
+build==1.6.1
+twine==7.0.0
+pip-audit==2.10.1
+setuptools==84.2.1

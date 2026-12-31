@@ -1,0 +1,12 @@
+{
+  "schema_version": "inferseal.receipt-verification.v1",
+  "outcome": "PASS",
+  "receipt_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "receipt_outcome": "PASS",
+  "verified_artifacts": [
+    "policy_sha256",
+    "target_config_sha256"
+  ],
+  "endpoint_contacted": false,
+  "model_correctness_or_accuracy_attested": false
+}

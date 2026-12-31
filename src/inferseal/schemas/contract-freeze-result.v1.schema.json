@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inferseal:schema:contract-freeze-result:v1",
+  "title": "InferSeal Contract Freeze Command Result v1",
+  "description": "CLI result after a model signature has been discovered and a contract lock is created.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "outcome",
+    "status",
+    "path",
+    "fingerprint",
+    "model_signature"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "inferseal.contract-freeze-result.v1"
+    },
+    "outcome": {
+      "const": "PASS"
+    },
+    "status": {
+      "const": "LOCKED"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "model_signature": {
+      "$ref": "#/$defs/model_signature"
+    }
+  },
+  "$defs": {
+    "tensor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "datatype",
+        "shape"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "datatype": {
+          "type": "string",
+          "minLength": 1
+        },
+        "shape": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": -1
+          },
+          "maxItems": 64
+        }
+      }
+    },
+    "model_signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model_name",
+        "model_version",
+        "platform",
+        "inputs",
+        "outputs"
+      ],
+      "properties": {
+        "model_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "platform": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "inputs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/tensor"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/tensor"
+          }
+        }
+      }
+    }
+  }
+}

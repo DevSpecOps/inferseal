@@ -22,6 +22,7 @@ from tests.helpers.kserve_server import (
     LocalKServeFixture,
     RecordedRequest,
 )
+from tests.schema_assertions import assert_schema_valid
 
 SERVER_METADATA: dict[str, object] = {
     "name": "fixture-inference-server",
@@ -129,6 +130,9 @@ class ReplayTests(unittest.TestCase):
                 report = replay_capsule(capsule, target(server.base_url))
                 requests = tuple(server.requests)
         self.assertEqual(report.outcome, GateOutcome.PASS)
+        assert_schema_valid(
+            self, "capsule-replay-report.v1.schema.json", report.to_dict()
+        )
         self.assertEqual(
             report.golden_report.passed if report.golden_report is not None else -1,
             1,

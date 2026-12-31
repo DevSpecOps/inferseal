@@ -1,6 +1,6 @@
 # ADR-0014: Unified InferSeal Product and Package Identity
 
-- Status: ACCEPTED IN PRINCIPLE
+- Status: ACCEPTED AND IMPLEMENTED
 - Decision date: 2026-12-31
 
 ## Context
@@ -21,10 +21,10 @@ Adopt the product brand **InferSeal** with one consistent technical identity:
 
 Brand line: **Seal every inference. Trust every release.**
 
-Local preflight on 2026-12-31 returned HTTP 404 for PyPI `inferseal`, and GitHub repository lookup plus global exact-name repository search found no `inferseal` repository. These are point-in-time checks, not reservations. Availability must be rechecked immediately before creating the repository and before publishing to PyPI.
+The repository `DevSpecOps/inferseal` was created and the first PyPI release `inferseal==0.5.0` was successfully published on 2026-12-31. The PyPI project is now created and its Trusted Publisher is verified against the repository, `publish.yml` workflow and `pypi` environment. The earlier HTTP 404 and name-availability checks below are historical pre-creation observations only.
 
 ## Consequences
 
 - All current product documentation, examples, schema identifiers and package paths use the unified InferSeal identity.
 - Historical notes about rejected candidates remain in the engineering work log/checkpoint history and do not define current naming.
-- The GitHub repository has not yet been created, and no PyPI project has been registered.
+- The GitHub repository and PyPI project now exist. The first public release and Trusted Publisher verification are recorded in `docs/PUBLISHING.md`.

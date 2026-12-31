@@ -1,0 +1,18 @@
+{
+  "schema_version": "inferseal.capsule-export-result.v1",
+  "outcome": "PASS",
+  "path": "failure.iscapsule",
+  "capsule_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "capsule_bytes": 4096,
+  "case_ids": [
+    "golden-001"
+  ],
+  "member_names": [
+    "contract.lock.json",
+    "manifest.json",
+    "policy.json",
+    "suite.jsonl"
+  ],
+  "contract_fingerprint": "0000000000000000000000000000000000000000000000000000000000000000",
+  "policy_id": "release-gate"
+}

@@ -1,9 +1,9 @@
-# InferSeal 0.5.0 Pre-RC Architecture, Protocol and Supply-Chain Review
+# InferSeal 0.5.0 Pre-RC Architecture, Protocol and Supply-Chain Review (Historical Snapshot)
 
 - Review date: 2026-12-31
 - Scope: first public release candidate `0.5.0`
 - Branch: `feature/phase-8-first-public-release`
-- Status: REVIEW COMPLETE — implementation and release-channel validation still required
+- Status: HISTORICAL REVIEW COMPLETE — 0.5.0 was subsequently published through OIDC; this document records the pre-publication snapshot and is superseded for 1.0.0 by `PHASE9_FORWARD_COMPATIBILITY_REVIEW.md`
 - Review posture: current sources checked; no blanket claim of complete platform matrix or external security audit
 
 ## Executive findings
@@ -12,7 +12,7 @@ No blocking upstream protocol/schema change was found for the current MVP bounda
 
 A material supply-chain update was identified: newer immutable releases exist for `actions/checkout`, `actions/setup-python`, `actions/upload-artifact` and `actions/download-artifact`. The workflows are updated to those exact reviewed release commits. The PyPI publisher action was already pinned to the current reviewed `v1.14.3` commit, which includes upstream security tightening and dependency hash-checking.
 
-The PyPI `inferseal` JSON API returned HTTP 404 on this review date. The user-configured pending Trusted Publisher remains necessary: PyPI documentation explicitly states that pending publishers do not reserve a project name until first successful publication. The first OIDC publish will create the project and convert the pending publisher; a name-ownership race remains an external precondition and must not be bypassed with an API token.
+At the time of this pre-publication review, the PyPI `inferseal` JSON API returned HTTP 404 and the Trusted Publisher was pending. This was resolved after review: `0.5.0` was successfully published through GitHub OIDC, the project now exists on PyPI, and both publisher attestations were independently verified. See `PUBLISHING.md` for the post-publication proof.
 
 ## 1. Open Inference Protocol V2 / KServe REST
 
@@ -44,7 +44,7 @@ The Python Developer's Guide reports the following lifecycle states as of this r
 | 3.14 | bugfix | 2030-10 |
 | 3.15 | bugfix | 2031-10 |
 
-The 3.11–3.15 range in `SUPPORT_CONTRACT.md` and the 30-job major matrix is consistent with the currently published lifecycle. Dates may change upstream and must be reconfirmed before the 1.0.0 RC. The package still declares `Requires-Python >=3.11`; the upper tested boundary is constrained by the explicit compatibility contract, not by a maximum metadata bound.
+The 3.11–3.15 range in `SUPPORT_CONTRACT.md` and the 30-job major matrix was consistent with the lifecycle at review time. The published `0.5.0` package intentionally retains `Requires-Python >=3.11`; Phase 9 now adds an upper bound to the `1.0.0` candidate (`>=3.11,<3.16`) so the metadata matches the tested interpreter set. The final bound and lifecycle must be reconfirmed before 1.0.0 RC.
 
 Source: https://devguide.python.org/versions/
 
@@ -75,7 +75,7 @@ Sources:
 
 ## 4. JSON Schema
 
-The official JSON Schema specification page still identifies Draft 2020-12 as the current specification and latest meta-schema. InferSeal's schemas use the 2020-12 dialect. No draft migration is indicated. The local Phase 7 checks validated all 13 packaged schemas against their declared meta-schema; the Phase 8 release gate must repeat schema resource and installed-wheel checks.
+The official JSON Schema specification page still identifies Draft 2020-12 as the current specification and latest meta-schema. InferSeal's schemas use the 2020-12 dialect. No draft migration is indicated. At the 0.5.0 release, 13 schemas were packaged and validated. Phase 9 adds six result-envelope schemas in the 1.0 candidate while retaining SHA-256 baselines for the original 13; see `SCHEMA_COMPATIBILITY.md`.
 
 Source: https://json-schema.org/specification
 
@@ -111,4 +111,14 @@ Regression tests must prove the exact accepted/rejected tag table and the GitHub
 
 ## 8. Review conclusion
 
-No protocol, Python lifecycle, JSON Schema or PyPI OIDC issue blocks preparing `0.5.0`. The first-public channel, regression tests and current immutable CI action pins are implemented. The full Phase 8 local release gate passed on 2026-12-31: 250 tests, 108 subtests, quality/security, schema, packaging and clean-install checks. Hosted Phase 8 PR checks remain the next release blocker. This review does not certify the 30-job matrix, third-party multi-server interoperability, an external audit, or publication success. Those are separate release and `1.0.0` gates.
+No protocol, Python lifecycle, JSON Schema or PyPI OIDC issue blocked preparing `0.5.0`. The first-public channel, regression tests and current immutable CI action pins were implemented. The full local gate passed (250 tests, 108 subtests), hosted PR #11 baseline checks passed, and the release was successfully published through OIDC. This review still does not certify the 30-job matrix, third-party multi-server interoperability or an external security audit; those remain separate `1.0.0` gates.
+
+## 9. Post-publication verification — 2026-12-31
+
+- GitHub Release `v0.5.0` was published from merge commit `d64c9b8839495787180a5712b3d6cb879ab5cea2`.
+- Publish workflow run `52996464535` completed successfully.
+- PyPI JSON reports `inferseal==0.5.0`, `Requires-Python >=3.11`, no `Requires-Dist` entries, and both wheel and source distribution.
+- PyPI Integrity API provenance for each file identifies the trusted publisher as GitHub repository `DevSpecOps/inferseal`, workflow `publish.yml`, environment `pypi`; both attestations have transparency log entries.
+- `pypi-attestations verify pypi --repository https://github.com/DevSpecOps/inferseal` returned `OK` for the wheel and sdist.
+- Fresh external pip install from `https://pypi.org/simple` succeeded; CLI version, 13 packaged schemas, zero runtime dependencies and `pip check` were verified.
+- Artifact SHA-256 values are recorded in `docs/PUBLISHING.md`.

@@ -1,0 +1,57 @@
+{
+  "schema_version": "inferseal.golden-test-report.v1",
+  "outcome": "PASS",
+  "target": {
+    "protocol": "kserve-v2-rest",
+    "base_url": "https://example.test/v2",
+    "model_name": "credit-model",
+    "model_version": "1"
+  },
+  "model_signature": {
+    "model_name": "credit-model",
+    "model_version": "1",
+    "platform": null,
+    "inputs": [
+      {
+        "name": "features",
+        "datatype": "FP32",
+        "shape": [
+          20
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "score",
+        "datatype": "FP32",
+        "shape": [
+          1
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "total": 1,
+    "passed": 1,
+    "failed": 0,
+    "errored": 0,
+    "comparison_performed": 1
+  },
+  "cases": [
+    {
+      "case_id": "golden-001",
+      "state": "PASS",
+      "summary": "Output matched expected values",
+      "elapsed_seconds": 0.01,
+      "comparison_performed": true,
+      "mismatch_count": 0
+    }
+  ],
+  "elapsed_seconds": 0.02,
+  "semantics": {
+    "execution_order": "sequential",
+    "automatic_post_retries": false,
+    "represents_model_accuracy": false,
+    "cases_without_expected_outputs": "protocol-response-validation-only"
+  }
+}

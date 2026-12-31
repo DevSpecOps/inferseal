@@ -9,7 +9,7 @@ The project must remain portable and maintainable while avoiding a compatibility
 
 ## Decision
 
-Set `requires-python = ">=3.11"`. CI must test Python 3.11 and every newer stable CPython version declared supported for a release. Newly released stable versions are added after a compatibility review.
+Set the minimum supported interpreter to CPython 3.11. The upper bound in `Requires-Python` must match the release's explicitly tested supported minors; CI must test every declared minor across the full platform matrix. The published 0.5.0 uses `>=3.11`; the 1.0.0 candidate uses `>=3.11,<3.16` for CPython 3.11–3.15. Future stable minors are added only after compatibility review and a complete matrix pass.
 
 ## Consequences
 

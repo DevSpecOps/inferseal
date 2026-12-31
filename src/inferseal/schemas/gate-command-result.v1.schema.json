@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inferseal:schema:gate-command-result:v1",
+  "title": "InferSeal Gate Command Result v1",
+  "description": "Compact CLI result pointing to the separately persisted proof-carrying gate receipt.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "outcome",
+    "receipt",
+    "receipt_sha256",
+    "coverage"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "inferseal.gate-command-result.v1"
+    },
+    "outcome": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "ERROR"
+      ]
+    },
+    "receipt": {
+      "type": "string",
+      "minLength": 1
+    },
+    "receipt_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required_total",
+        "passed",
+        "failed",
+        "errored",
+        "skipped",
+        "not_run"
+      ],
+      "properties": {
+        "required_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "errored": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skipped": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "not_run": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

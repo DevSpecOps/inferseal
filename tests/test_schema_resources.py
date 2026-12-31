@@ -2,11 +2,42 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import unittest
 from pathlib import Path
 
+from jsonschema import Draft202012Validator, FormatChecker
+from jsonschema.exceptions import ValidationError  # type: ignore[import-untyped]
+
 PACKAGE_SCHEMAS = Path(__file__).resolve().parents[1] / "src" / "inferseal" / "schemas"
+EXPECTED_SCHEMA_VERSIONS = {
+    "target.v1.schema.json": "inferseal.target.v1",
+    "contract-draft.v1.schema.json": "inferseal.contract-draft.v1",
+    "contract-lock.v1.schema.json": "inferseal.contract-lock.v1",
+    "benchmark-report.v1.schema.json": "inferseal.benchmark-report.v1",
+    "comparison-report.v1.schema.json": "inferseal.comparison-report.v1",
+    "gate-receipt.v1.schema.json": "inferseal.gate-receipt.v1",
+    "discovery.v1.schema.json": "inferseal.discovery.v1",
+    "policy.v1.schema.json": "inferseal.policy.v1",
+    "suite.v1.schema.json": "inferseal.suite.v1",
+    "capsule-manifest.v1.schema.json": "inferseal.capsule.v1",
+    "capsule-verification.v1.schema.json": "inferseal.capsule-verification.v1",
+    "capsule-replay-report.v1.schema.json": "inferseal.capsule-replay-report.v1",
+    "cli-error.v1.schema.json": "inferseal.cli-error.v1",
+    "contract-diff.v1.schema.json": "inferseal.contract-diff.v1",
+    "golden-test-report.v1.schema.json": "inferseal.golden-test-report.v1",
+    "contract-freeze-result.v1.schema.json": "inferseal.contract-freeze-result.v1",
+    "gate-command-result.v1.schema.json": "inferseal.gate-command-result.v1",
+    "receipt-verification.v1.schema.json": "inferseal.receipt-verification.v1",
+    "capsule-export-result.v1.schema.json": "inferseal.capsule-export-result.v1",
+}
+NON_DOCUMENT_SCHEMA_VERSION_IDS = {
+    "inferseal.canonical-json.v1",
+    "inferseal.target-fingerprint.v1",
+}
+
 EXPECTED_SCHEMAS = {
     "target.v1.schema.json": "urn:inferseal:schema:target:v1",
     "contract-draft.v1.schema.json": "urn:inferseal:schema:contract-draft:v1",
@@ -21,6 +52,12 @@ EXPECTED_SCHEMAS = {
     "capsule-verification.v1.schema.json": "urn:inferseal:schema:capsule-verification:v1",
     "capsule-replay-report.v1.schema.json": "urn:inferseal:schema:capsule-replay-report:v1",
     "cli-error.v1.schema.json": "urn:inferseal:schema:cli-error:v1",
+    "contract-diff.v1.schema.json": "urn:inferseal:schema:contract-diff:v1",
+    "golden-test-report.v1.schema.json": "urn:inferseal:schema:golden-test-report:v1",
+    "contract-freeze-result.v1.schema.json": "urn:inferseal:schema:contract-freeze-result:v1",
+    "gate-command-result.v1.schema.json": "urn:inferseal:schema:gate-command-result:v1",
+    "receipt-verification.v1.schema.json": "urn:inferseal:schema:receipt-verification:v1",
+    "capsule-export-result.v1.schema.json": "urn:inferseal:schema:capsule-export-result:v1",
 }
 
 
@@ -41,6 +78,63 @@ class SchemaResourceTests(unittest.TestCase):
                 self.assertEqual(document["$id"], expected_id)
                 self.assertIn("title", document)
 
+    def test_original_thirteen_v1_schemas_are_identical_to_the_published_0_5_0_wheel(
+        self,
+    ) -> None:
+        baseline_path = (
+            Path(__file__).resolve().parent
+            / "fixtures"
+            / "schema_baselines"
+            / "inferseal-0.5.0-schemas.json"
+        )
+        baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+        expected = baseline["schemas_sha256"]
+        self.assertEqual(len(expected), 13)
+        for filename, expected_digest in expected.items():
+            with self.subTest(schema=filename):
+                actual = hashlib.sha256(
+                    (PACKAGE_SCHEMAS / filename).read_bytes()
+                ).hexdigest()
+                self.assertEqual(actual, expected_digest)
+
+    def test_every_schema_resource_declares_its_expected_versioned_document_id(
+        self,
+    ) -> None:
+        self.assertEqual(set(EXPECTED_SCHEMA_VERSIONS), set(EXPECTED_SCHEMAS))
+        for filename, expected_version in EXPECTED_SCHEMA_VERSIONS.items():
+            with self.subTest(schema=filename):
+                schema = json.loads(
+                    (PACKAGE_SCHEMAS / filename).read_text(encoding="utf-8")
+                )
+                if filename == "suite.v1.schema.json":
+                    actual = schema["$defs"]["header"]["properties"]["schema_version"][
+                        "const"
+                    ]
+                else:
+                    actual = schema["properties"]["schema_version"]["const"]
+                self.assertEqual(actual, expected_version)
+
+    def test_every_source_schema_version_constant_has_a_resource_or_explicit_non_document_role(
+        self,
+    ) -> None:
+        source_root = PACKAGE_SCHEMAS.parent
+        source_ids: set[str] = set()
+        pattern = re.compile(r"[\"'](inferseal\.[a-z0-9.-]+\.v1)[\"']")
+        for source_path in source_root.rglob("*.py"):
+            source = source_path.read_text(encoding="utf-8")
+            source_ids.update(pattern.findall(source))
+        registered = set(EXPECTED_SCHEMA_VERSIONS.values())
+        self.assertEqual(
+            source_ids,
+            registered | NON_DOCUMENT_SCHEMA_VERSION_IDS,
+            {
+                "unregistered": sorted(
+                    source_ids - registered - NON_DOCUMENT_SCHEMA_VERSION_IDS
+                ),
+                "unused_registry_ids": sorted(registered - source_ids),
+            },
+        )
+
     def test_cli_error_envelope_matches_its_versioned_schema(self) -> None:
         document = json.loads(
             (PACKAGE_SCHEMAS / "cli-error.v1.schema.json").read_text(encoding="utf-8")
@@ -56,6 +150,119 @@ class SchemaResourceTests(unittest.TestCase):
             document["properties"]["schema_version"]["const"], example["schema_version"]
         )
         self.assertEqual(set(example), set(document["required"]))
+
+    def test_versioned_json_output_examples_match_schema_root_contracts(self) -> None:
+        examples = Path(__file__).resolve().parent / "fixtures" / "schema_outputs"
+        for example_path in sorted(examples.glob("*.json")):
+            with self.subTest(example=example_path.name):
+                example = json.loads(example_path.read_text(encoding="utf-8"))
+                schema_path = PACKAGE_SCHEMAS / example_path.name.replace(
+                    ".json", ".v1.schema.json"
+                )
+                schema = json.loads(schema_path.read_text(encoding="utf-8"))
+                self.assertEqual(
+                    example["schema_version"],
+                    schema["properties"]["schema_version"]["const"],
+                )
+                self.assertEqual(set(example), set(schema["required"]))
+                self.assertFalse(schema["additionalProperties"])
+
+    def test_every_packaged_schema_passes_draft_2020_12_meta_validation(self) -> None:
+        for path in sorted(PACKAGE_SCHEMAS.glob("*.json")):
+            with self.subTest(schema=path.name):
+                document = json.loads(path.read_text(encoding="utf-8"))
+                Draft202012Validator.check_schema(document)
+
+    def test_output_fixtures_validate_against_complete_schemas(self) -> None:
+        fixture_dir = Path(__file__).resolve().parent / "fixtures" / "schema_outputs"
+        for example_path in sorted(fixture_dir.glob("*.json")):
+            schema_path = PACKAGE_SCHEMAS / f"{example_path.stem}.v1.schema.json"
+            with self.subTest(fixture=example_path.name):
+                example = json.loads(example_path.read_text(encoding="utf-8"))
+                schema = json.loads(schema_path.read_text(encoding="utf-8"))
+                Draft202012Validator(schema, format_checker=FormatChecker()).validate(
+                    example
+                )
+
+    def test_target_and_policy_examples_validate_against_input_schemas(self) -> None:
+        examples = Path(__file__).resolve().parents[1] / "docs" / "examples"
+        for filename, schema_name in (
+            ("target.json", "target.v1.schema.json"),
+            ("policy.json", "policy.v1.schema.json"),
+        ):
+            with self.subTest(example=filename):
+                example = json.loads((examples / filename).read_text(encoding="utf-8"))
+                schema = json.loads(
+                    (PACKAGE_SCHEMAS / schema_name).read_text(encoding="utf-8")
+                )
+                Draft202012Validator(schema, format_checker=FormatChecker()).validate(
+                    example
+                )
+
+    def test_every_jsonl_example_line_matches_header_or_case_schema(self) -> None:
+        examples = Path(__file__).resolve().parents[1] / "docs" / "examples"
+        suite_schema = json.loads(
+            (PACKAGE_SCHEMAS / "suite.v1.schema.json").read_text(encoding="utf-8")
+        )
+        validator = Draft202012Validator(suite_schema)
+        lines = (examples / "golden.jsonl").read_text(encoding="utf-8").splitlines()
+        non_empty = [line for line in lines if line]
+        self.assertGreaterEqual(len(non_empty), 2)
+        for index, line in enumerate(non_empty):
+            with self.subTest(line=index + 1):
+                document = json.loads(line)
+                validator.validate(document)
+                is_header = document.get("schema_version") == "inferseal.suite.v1"
+                self.assertEqual(is_header, index == 0)
+
+    def test_v1_examples_reject_future_schema_versions_and_unknown_root_fields(
+        self,
+    ) -> None:
+        examples: list[tuple[str, dict[str, object], dict[str, object]]] = []
+        schema_examples = (
+            Path(__file__).resolve().parent / "fixtures" / "schema_outputs"
+        )
+        for example_path in sorted(schema_examples.glob("*.json")):
+            document = json.loads(example_path.read_text(encoding="utf-8"))
+            schema_path = PACKAGE_SCHEMAS / f"{example_path.stem}.v1.schema.json"
+            schema = json.loads(schema_path.read_text(encoding="utf-8"))
+            examples.append((example_path.name, document, schema))
+        input_dir = Path(__file__).resolve().parents[1] / "docs" / "examples"
+        for file_name, schema_name in (
+            ("target.json", "target.v1.schema.json"),
+            ("policy.json", "policy.v1.schema.json"),
+        ):
+            document = json.loads((input_dir / file_name).read_text(encoding="utf-8"))
+            schema = json.loads(
+                (PACKAGE_SCHEMAS / schema_name).read_text(encoding="utf-8")
+            )
+            examples.append((file_name, document, schema))
+        for name, document, schema in examples:
+            with self.subTest(example=name, mutation="future-version"):
+                future = dict(document)
+                future["schema_version"] = (
+                    str(future["schema_version"]).rsplit(".v", 1)[0] + ".v2"
+                )
+                with self.assertRaises(ValidationError):
+                    Draft202012Validator(
+                        schema, format_checker=FormatChecker()
+                    ).validate(future)
+            with self.subTest(example=name, mutation="unknown-field"):
+                extended = dict(document)
+                extended["unexpected_v1_extension"] = True
+                with self.assertRaises(ValidationError):
+                    Draft202012Validator(
+                        schema, format_checker=FormatChecker()
+                    ).validate(extended)
+
+    def test_jsonl_header_schema_v2_is_rejected_without_fallback(self) -> None:
+        suite_schema = json.loads(
+            (PACKAGE_SCHEMAS / "suite.v1.schema.json").read_text(encoding="utf-8")
+        )
+        with self.assertRaises(ValidationError):
+            Draft202012Validator(suite_schema).validate(
+                {"schema_version": "inferseal.suite.v2"}
+            )
 
     def test_package_declares_pep561_type_information(self) -> None:
         self.assertTrue((PACKAGE_SCHEMAS.parent / "py.typed").is_file())

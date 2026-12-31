@@ -1,0 +1,4 @@
+# Minimal test-only toolchain for every supported platform/interpreter matrix leg.
+pytest==9.2.0
+jsonschema==4.26.0
+pip-audit==2.10.1

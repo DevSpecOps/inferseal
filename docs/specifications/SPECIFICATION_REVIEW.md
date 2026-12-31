@@ -8,7 +8,7 @@ This register separates decisions already accepted at the product-direction leve
 
 ## Accepted direction
 
-- Python >=3.11.
+- CPython floor >=3.11; the 1.0.0 candidate support range is `>=3.11,<3.16` (3.11–3.15).
 - Zero runtime dependencies / Python Standard Library only.
 - KServe / Open Inference Protocol V2 HTTP/REST first.
 - JSON configuration, policy and reports; JSONL golden suites.
@@ -30,7 +30,7 @@ This register separates decisions already accepted at the product-direction leve
 | SR-07 | Receipt integrity | Hash canonical inputs and report sections; explicitly no signature/authorship claim in MVP. | Offline verify tests and security documentation. |
 | SR-08 | Capsule determinism | ZIP_STORED, sorted member paths, fixed timestamp, normalized permissions and canonical JSON/JSONL members. | Byte-for-byte repeatability tests. |
 | SR-09 | Resource limits | Define conservative defaults and hard ceilings for input file, JSONL line, case count, tensor elements, request/response bytes, archive expansion and benchmark requests. | Implemented: JSONL 16 MiB/1 MiB/10k cases, target HTTP body ceilings, bounded tensor elements, benchmark bounds and 32 MiB/16 MiB capsule limits; boundary tests. |
-| SR-10 | Public API stability | API is provisional in 0.x; freeze named public objects and compatibility policy before 1.0. | Provisional `inferseal.public_api`; public API freeze remains a Phase8/1.0 task. |
+| SR-10 | Public API stability | API is provisional in 0.x; freeze named public objects and compatibility policy before 1.0. | Provisional `inferseal.public_api`; public API freeze is a Phase 9 task. |
 
 ## User scope approval gate
 
@@ -43,9 +43,14 @@ Before implementation, approve or amend:
 
 After approval, detailed resolutions SR-01 through SR-10 can be closed through implementation design and tests without reopening the product scope unless a material trade-off is discovered.
 
+## Published release and Phase 9 addendum (2026-12-31)
+
+- `0.5.0` is published on PyPI. Its wheel and sdist PEP 740 publisher attestations were verified; details are in [PUBLISHING.md](../PUBLISHING.md).
+- The first Phase 9 inventory is in [API_SPECIFICATION.md](API_SPECIFICATION.md) and [V1_COMPATIBILITY_AND_FREEZE_PLAN.md](V1_COMPATIBILITY_AND_FREEZE_PLAN.md). The API/schema freeze is open and must not be mistaken for an approved 1.0 contract.
+
 ## Implementation review addendum (2026-12-31)
 
-- SR-01–SR-09 have versioned parser/protocol implementations and regression evidence across Phases 1–7. SR-10 remains intentionally provisional for `0.x`; public API compatibility guarantees must be frozen before `1.0` and are not claimed for `0.5.0`.
+- SR-01–SR-09 have versioned parser/protocol implementations and regression evidence across Phases 1–7. SR-10 remains intentionally provisional for `0.x`; Phase 9 is responsible for approving and testing the `1.0.0` public API compatibility contract. No such guarantee is claimed for `0.5.0`.
 - NFR-053's streaming interpretation is bounded line-by-line file parsing with at most 10,000 validated case objects held for deterministic execution; raw source file/text is not duplicated in memory.
 - NFR-061's machine contract is explicit `--format json`, including `cli-error.v1` JSON on stderr. Human-readable output remains the default.
 - The 30-leg matrix is configured in CI. It is not marked passed in this review unless a major-release matrix run has actually completed. See [SUPPORT_CONTRACT.md](SUPPORT_CONTRACT.md).
@@ -54,6 +59,6 @@ After approval, detailed resolutions SR-01 through SR-10 can be closed through i
 
 - NFR-053 bounded streaming input is implemented: one JSONL line is read at a time, with declared/observed total-file limits, per-line limit and max-case cap; no full-file `read_bytes()` or `splitlines()` path is used by the suite loader.
 - NFR-061 is implemented: human-readable output by default, `--format json` for command output, and a stable `cli-error.v1` machine-readable envelope on stderr for both argparse and application errors. `inspect` aliases `discover`.
-- CI tool front-ends are pinned to pytest 9.2.0, Ruff 0.17.8, mypy 2.5.0, Bandit 1.9.4, build 1.6.1 and Twine 7.0.0; isolated setuptools backend is pinned to 79.0.1. These are build/test tools only, not runtime dependencies.
+- CI tool front-ends are pinned to pytest 9.2.0, Ruff 0.17.8, mypy 2.5.0, Bandit 1.9.4, build 1.6.1 and Twine 7.0.0; isolated setuptools backend is pinned to 84.2.1. Dev/test transitive packages are hash-locked in `requirements-dev.lock` and `requirements-test.lock`; the complete dev lock is checked with `pip-audit`. These are build/test tools only, not runtime dependencies.
 - The 30-leg runner matrix is configured but remains a major-release blocking run, not a Phase 7 result. Current ordinary PR/hosted evidence is the single-platform baseline plus static/security and packaging gates.
 - Trivy 0.77.0 filesystem run completed exit 0. Secret scan reported no issues. Trivy detected no language-specific package manifests and no infrastructure/config files; therefore its vulnerability and misconfiguration scanners had no dependency or IaC targets in this zero-runtime-dependency source repository. This is recorded as a scope limitation, not a full dependency/IaC audit.

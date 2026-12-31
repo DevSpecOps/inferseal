@@ -137,6 +137,9 @@ class CaseComparison:
 class ComparisonReport:
     """Two-endpoint comparison with signature drift and per-case evidence."""
 
+    # ContractDiff may contain open-ended JSON metadata and is unhashable.
+    __hash__ = None  # type: ignore[assignment]
+
     baseline_discovery: DiscoveryReport
     candidate_discovery: DiscoveryReport
     contract_diff: ContractDiff | None

@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inferseal:schema:contract-diff:v1",
+  "title": "InferSeal Contract Diff v1",
+  "description": "Deterministic comparison of a saved contract lock and live model metadata.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "outcome",
+    "classification",
+    "baseline_fingerprint",
+    "candidate_fingerprint",
+    "change_count",
+    "changes"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "inferseal.contract-diff.v1"
+    },
+    "outcome": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "ERROR"
+      ]
+    },
+    "classification": {
+      "enum": [
+        "compatible",
+        "additive",
+        "breaking",
+        "unclassified"
+      ]
+    },
+    "baseline_fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "candidate_fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "change_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "change",
+          "classification",
+          "baseline",
+          "candidate"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "change": {
+            "type": "string",
+            "minLength": 1
+          },
+          "classification": {
+            "enum": [
+              "compatible",
+              "additive",
+              "breaking",
+              "unclassified"
+            ]
+          },
+          "baseline": {},
+          "candidate": {}
+        }
+      }
+    }
+  }
+}

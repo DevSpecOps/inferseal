@@ -16,6 +16,7 @@ from tests.helpers.kserve_server import (
     LocalKServeFixture,
     RecordedRequest,
 )
+from tests.schema_assertions import assert_schema_valid
 from tests.test_kserve_v2_rest import MODEL_METADATA, routes_with_defaults
 
 
@@ -120,6 +121,7 @@ class Phase4CliTests(unittest.TestCase):
         self.assertEqual(report["outcome"], "PASS")
         self.assertEqual(report["requests"]["warmup_completed"], 1)
         self.assertEqual(report["requests"]["samples_completed"], 2)
+        assert_schema_valid(self, "benchmark-report.v1.schema.json", report)
         self.assertEqual(post_count, 3)
 
     def test_benchmark_command_maps_invalid_budget_to_exit_code_two(self) -> None:
@@ -214,6 +216,7 @@ class Phase4CliTests(unittest.TestCase):
         self.assertEqual(
             complete_report["cases"][0]["differences"][0]["mismatch_count"], 1
         )
+        assert_schema_valid(self, "comparison-report.v1.schema.json", complete_report)
 
     def test_mismatch_limit_requires_full_report_path(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

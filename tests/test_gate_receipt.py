@@ -25,6 +25,7 @@ from inferseal.domain.policy import Policy
 from inferseal.evidence.receipt_verifier import verify_gate_receipt
 from inferseal.evidence.report_writer import write_json_report
 from tests.helpers.kserve_server import FixtureResponse, LocalKServeFixture
+from tests.schema_assertions import assert_schema_valid
 from tests.test_benchmarking import benchmark_case, benchmark_routes
 from tests.test_kserve_v2_rest import routes_with_defaults
 
@@ -283,6 +284,8 @@ class ReceiptTests(unittest.TestCase):
             set(verification["verified_artifacts"]),
             {"policy_sha256", "target_config_sha256", "suite_sha256"},
         )
+        assert_schema_valid(self, "gate-receipt.v1.schema.json", receipt)
+        assert_schema_valid(self, "receipt-verification.v1.schema.json", verification)
 
     def test_receipt_has_required_coverage_and_no_secret_values(self) -> None:
         config = target(
@@ -302,6 +305,18 @@ class ReceiptTests(unittest.TestCase):
         self.assertNotIn("INFERSEAL_SECRET_TOKEN", serialized)
         self.assertNotIn("do-not-store-this-secret", serialized)
         self.assertNotIn("/etc/secrets/ca.pem", serialized)
+
+    def test_verifier_rejects_unknown_receipt_schema_major_version(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            receipt_path, _, _, _, _ = self._create_receipt(root)
+            receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+            receipt["schema_version"] = "inferseal.gate-receipt.v2"
+            receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+            with self.assertRaisesRegex(
+                IntegrityError, "schema_version is not supported"
+            ):
+                verify_gate_receipt(receipt_path)
 
     def test_receipt_self_hash_detects_any_content_tampering(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

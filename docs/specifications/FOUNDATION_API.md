@@ -8,7 +8,7 @@ This document records the concrete package/domain contracts introduced in Phases
 ## Runtime and package
 
 - Distribution and import namespace: `inferseal`.
-- Runtime: CPython 3.11+.
+- Runtime floor: CPython 3.11+. The current 1.0.0 candidate support range is CPython 3.11–3.15 (`>=3.11,<3.16`); the published 0.5.0 metadata remains `>=3.11`.
 - Runtime dependencies: none; Standard Library only.
 - Source layout: `src/inferseal/`.
 - Entry point: `inferseal = inferseal.cli:main`.

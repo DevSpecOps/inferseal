@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inferseal:schema:golden-test-report:v1",
+  "title": "InferSeal Golden Test Report v1",
+  "description": "Sequential execution results for an explicit golden test suite.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "outcome",
+    "target",
+    "model_signature",
+    "summary",
+    "cases",
+    "elapsed_seconds",
+    "semantics"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "inferseal.golden-test-report.v1"
+    },
+    "outcome": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "ERROR"
+      ]
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol",
+        "base_url",
+        "model_name",
+        "model_version"
+      ],
+      "properties": {
+        "protocol": {
+          "const": "kserve-v2-rest"
+        },
+        "base_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "model_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "model_signature": {
+      "$ref": "#/$defs/model_signature"
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "total",
+        "passed",
+        "failed",
+        "errored",
+        "comparison_performed"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "errored": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "comparison_performed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "case_id",
+          "state",
+          "summary",
+          "elapsed_seconds",
+          "comparison_performed",
+          "mismatch_count"
+        ],
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "state": {
+            "enum": [
+              "PASS",
+              "FAIL",
+              "ERROR"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "diagnostic_code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "elapsed_seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "comparison_performed": {
+            "type": "boolean"
+          },
+          "mismatch_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "elapsed_seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "semantics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "execution_order",
+        "automatic_post_retries",
+        "represents_model_accuracy",
+        "cases_without_expected_outputs"
+      ],
+      "properties": {
+        "execution_order": {
+          "const": "sequential"
+        },
+        "automatic_post_retries": {
+          "const": false
+        },
+        "represents_model_accuracy": {
+          "const": false
+        },
+        "cases_without_expected_outputs": {
+          "const": "protocol-response-validation-only"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "tensor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "datatype",
+        "shape"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "datatype": {
+          "type": "string",
+          "minLength": 1
+        },
+        "shape": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": -1
+          },
+          "maxItems": 64
+        }
+      }
+    },
+    "model_signature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model_name",
+        "model_version",
+        "platform",
+        "inputs",
+        "outputs"
+      ],
+      "properties": {
+        "model_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "platform": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "inputs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/tensor"
+          }
+        },
+        "outputs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/tensor"
+          }
+        }
+      }
+    }
+  }
+}

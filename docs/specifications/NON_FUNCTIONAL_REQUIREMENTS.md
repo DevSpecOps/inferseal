@@ -2,7 +2,7 @@
 
 - Document ID: IG-NFR-001
 - Version: 0.3.0
-- Status: REVIEWED FOR 0.5.0 RELEASE PREPARATION
+- Status: 0.5.0 BASELINE REVIEWED; 1.0.0 COMPATIBILITY FREEZE IN PROGRESS
 
 ## 1. Runtime and packaging
 
@@ -10,7 +10,7 @@
 |---|---|
 | NFR-001 | Runtime implementation MUST use Python Standard Library only. |
 | NFR-002 | `[project].dependencies` MUST be an empty array in the published distribution. |
-| NFR-003 | The package MUST declare `requires-python = ">=3.11"`. |
+| NFR-003 | The package MUST declare a `requires-python` range matching only tested supported interpreter minors. The 1.0.0 candidate is `>=3.11,<3.16` and CPython-only. |
 | NFR-004 | Build, test, typing, lint and security tools MAY be third-party development dependencies but MUST NOT be imported at runtime. |
 | NFR-005 | The package MUST use a `src/` layout and publish a console command named `inferseal`. |
 | NFR-006 | Wheels and source distributions MUST be reproducible to the extent supported by the selected build backend; release artifacts MUST be validated before publication. |
@@ -24,7 +24,8 @@
 | NFR-012 | The major-release Python test matrix MUST include Python 3.11 and every newer stable CPython version declared supported for that release. Newly released stable versions are added after compatibility review. |
 | NFR-013 | Runtime behavior MUST NOT depend on shell utilities, Docker, Kubernetes, GPU drivers or an ML framework. |
 | NFR-014 | Filesystem and path handling MUST be cross-platform and must not assume POSIX-only path semantics. |
-| NFR-015 | Every fifth-patch milestone (`X.Y.5`, `X.Y.10`, ...) MUST pass the single-platform full regression, static/security and packaging gates before publication; Apple Silicon is optional and non-blocking for this channel. |
+| NFR-015 | From `1.x` onward, every fifth-patch milestone (`vX.Y.5`, `vX.Y.10`, ... with X >= 1) MUST pass the single-platform full regression, static/security and packaging gates before publication; Apple Silicon is optional and non-blocking for this channel. |
+| NFR-016 | The only publishable `0.x` tag is the exact first-public release `v0.5.0`; its complete single-platform regression, static/security and packaging gates are mandatory. All other `0.x` tags MUST be rejected. |
 
 ## 3. Security and privacy
 
@@ -87,6 +88,8 @@
 | NFR-073 | No test may require a public internet endpoint; deterministic local test servers and fixtures MUST cover protocol behavior. |
 | NFR-074 | Architecture decisions, public contracts, limitations and compatibility policy MUST be documented. |
 | NFR-075 | Every public report/config/policy/capsule schema change MUST include migration or compatibility tests. |
+| NFR-076 | Before a 1.0.0 release, `Requires-Python` MUST not admit stable interpreter minors outside the explicitly tested support matrix; either add the interpreter to the matrix or set an upper bound. |
+| NFR-077 | The 1.x line MUST preserve the approved Python API, CLI semantics, exit-code meanings and existing versioned schema contracts; incompatible data formats MUST use new schema identifiers. |
 
 ## 8. Accessibility and output clarity
 

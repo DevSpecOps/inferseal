@@ -1,13 +1,13 @@
 [build-system]
-requires = ["setuptools==79.0.1"]
+requires = ["setuptools==84.2.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "inferseal"
-version = "0.5.0"
+version = "1.0.0"
 description = "Zero-dependency verification and release gates for ML inference endpoints"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.16"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "DevSpecOps" }]
@@ -21,11 +21,13 @@ keywords = [
   "kserve",
 ]
 classifiers = [
-  "Development Status :: 4 - Beta",
+  "Development Status :: 5 - Production/Stable",
   "Intended Audience :: Developers",
   "Intended Audience :: Information Technology",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: Implementation :: CPython",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inferseal:schema:receipt-verification:v1",
+  "title": "InferSeal Offline Receipt Verification Result v1",
+  "description": "Successful offline verification of a proof-carrying gate receipt and optionally supplied source artifacts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "outcome",
+    "receipt_sha256",
+    "receipt_outcome",
+    "verified_artifacts",
+    "endpoint_contacted",
+    "model_correctness_or_accuracy_attested"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "inferseal.receipt-verification.v1"
+    },
+    "outcome": {
+      "const": "PASS"
+    },
+    "receipt_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "receipt_outcome": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "ERROR"
+      ]
+    },
+    "verified_artifacts": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "policy_sha256",
+          "target_config_sha256",
+          "suite_sha256",
+          "contract_lock_sha256",
+          "baseline_target_config_sha256"
+        ]
+      }
+    },
+    "endpoint_contacted": {
+      "const": false
+    },
+    "model_correctness_or_accuracy_attested": {
+      "const": false
+    }
+  }
+}

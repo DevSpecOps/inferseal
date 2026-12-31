@@ -6,6 +6,12 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 
 - [PyPI publishing and Trusted Publisher](PUBLISHING.md)
 - [Changelog](../CHANGELOG.md)
+- [Python API specification](specifications/API_SPECIFICATION.md)
+- [1.0.0 compatibility and freeze plan](specifications/V1_COMPATIBILITY_AND_FREEZE_PLAN.md)
+- [JSON/JSONL schema compatibility catalogue](specifications/SCHEMA_COMPATIBILITY.md)
+- [Phase 9 forward-compatibility review](specifications/PHASE9_FORWARD_COMPATIBILITY_REVIEW.md)
+- [Threat model and residual risk register](security/THREAT_MODEL.md)
+- [Competitive context matrix](competitive/COMPETITIVE_MATRIX.md)
 - [0.5.0 pre-RC compatibility and security review](specifications/PRE_RC_COMPATIBILITY_REVIEW.md)
 - [Phase 1 foundation API and input contracts](specifications/FOUNDATION_API.md)
 - [Discovery report schema](../src/inferseal/schemas/discovery.v1.schema.json)
@@ -53,4 +59,4 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 - [Differentiation and competitive scan](competitive/DIFFERENTIATION.md)
 - [Competitive context matrix](competitive/COMPETITIVE_MATRIX.md)
 
-Most documents in this tree are implementation specifications and compatibility contracts. Phases 1–7 are merged: foundation and strict configuration parsing; read-only KServe V2 discovery; canonical contract locks and golden verification; sequential benchmarking and differential diagnosis; policy-driven gate receipts and offline verification; deterministic replay capsules; and Phase 7 CLI/NFR/support-contract/quality closure. Phase 8 first-public `0.5.0` implementation and local release gates pass; hosted PR validation and OIDC publication remain pending. `1.0.0` remains gated on a separate API/schema freeze and the complete 30-job OS/CPU/CPython matrix.
+Phases 1–8 are merged, and the first public `0.5.0` release is published on PyPI. Its GitHub OIDC publisher attestations were verified for both wheel and source distribution. Phase 9 is now active: reconcile and freeze the public Python API, CLI and schema compatibility contracts, then pass the complete 30-job OS/CPU/CPython matrix at the exact `1.0.0` release boundary.

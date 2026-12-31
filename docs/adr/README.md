@@ -2,7 +2,7 @@
 
 | ADR | Decision | Status |
 |---|---|---|
-| [0001](ADR-0001-python-floor.md) | Python >=3.11 | Accepted |
+| [0001](ADR-0001-python-floor.md) | CPython 3.11 floor; 3.11–3.15 candidate matrix | Accepted |
 | [0002](ADR-0002-kserve-v2-rest.md) | KServe V2 HTTP/REST first | Accepted |
 | [0003](ADR-0003-zero-runtime-dependencies.md) | Zero runtime dependencies | Accepted |
 | [0004](ADR-0004-json-and-jsonl.md) | JSON config/policy and JSONL suites | Accepted |
@@ -16,9 +16,11 @@
 | [0012](ADR-0012-differential-failure-atlas.md) | Differential Failure Atlas | Accepted |
 | [0013](ADR-0013-proof-carrying-gate-receipt.md) | Policy gate, coverage ledger and offline-verifiable receipt | Accepted |
 | [0013](ADR-0013-pypi-package-name.md) | Previous InferGate namespace proposal | Superseded |
-| [0014](ADR-0014-unified-inferseal-identity.md) | Unified InferSeal product/package identity | Accepted in principle |
+| [0014](ADR-0014-unified-inferseal-identity.md) | Unified InferSeal product/package identity | Accepted |
 | [0015](ADR-0015-tiered-release-cadence.md) | Fifth-patch milestone and mandatory major-release matrix | Accepted |
 | [0016](ADR-0016-kserve-json-tensor-profile.md) | Strict KServe V2 JSON tensor datatype profile | Accepted |
 | [0017](ADR-0017-sequential-benchmarking.md) | Sequential, budgeted client-observed benchmarking | Accepted |
+| [0018](ADR-0018-bounded-cpython-support.md) | Bound CPython support to tested minors | Accepted for 1.0.0 candidate |
+| [0019](ADR-0019-python-cli-public-contract.md) | Freeze Python and CLI public contract for 1.x | Accepted for 1.0.0 candidate |
 
 Accepted in principle means the product direction is approved; the exact public schema/command contract remains subject to specification review and implementation tests. ADR-0010, ADR-0011 and ADR-0016 are fully accepted with Phase 3; ADR-0012 and ADR-0017 are fully accepted with Phase 4; ADR-0013 is accepted with Phase 5.
