@@ -4,7 +4,7 @@
 - Opened: 2026-12-31
 - Baseline release: `0.5.0` (published)
 - Branch: `feature/phase-9-stabilization-1.0.0`
-- Candidate package metadata: `1.0.0`, `Development Status :: 5 - Production/Stable` (not released)
+- Candidate package metadata: `1.0.0`, `Development Status :: 5 - Production/Stable` (not released). The wheel/sdist candidate passes metadata validation and is built locally, but the exact 30-job CI matrix remains pending.
 - Status: `1.0.0` CANDIDATE VERSION SET; LOCAL ACCEPTANCE AND API/SCHEMA TESTS IN PLACE — OWNER REVIEW AND 30-JOB MATRIX OPEN
 
 ## 1. Objective

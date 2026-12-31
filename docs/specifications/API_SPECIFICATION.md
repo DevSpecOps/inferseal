@@ -1,15 +1,16 @@
 # InferSeal Python API Specification
 
 - Document ID: IG-API-001
-- Implementation baseline: `0.5.0`
+- Published implementation baseline: `0.5.0`
+- Current source candidate: `1.0.0` (not published)
 - Review date: 2026-12-31
 - Status: IMPLEMENTATION INVENTORY — PRE-1.0; candidate compatibility surface under Phase 9 review
 
 ## 1. Scope and compatibility status
 
-This document describes the Python API that actually exists in the `0.5.0` package. It replaces the earlier illustrative facade proposal. **There is no `InferSeal` class, `InferSeal.from_config`, or `client.inspect()/client.run()` facade in `0.5.0`.** The supported programmatic interface is currently expressed through exported domain types and explicit application functions.
+This document starts from the published `0.5.0` API baseline and documents the current `1.0.0` candidate contract. It replaces the earlier illustrative facade proposal. **There is no `InferSeal` class, `InferSeal.from_config`, or `client.inspect()/client.run()` facade in `0.5.0`.** The supported programmatic interface is currently expressed through exported domain types and explicit application functions.
 
-The `0.x` Python API is pre-1.0 and may change incompatibly. The exact public surface to be guaranteed in `1.0.0` is being reviewed in [the V1 compatibility and freeze plan](V1_COMPATIBILITY_AND_FREEZE_PLAN.md). This document is an inventory, not yet the final 1.0 compatibility promise.
+The published `0.5.0` Python API was pre-1.0 and could change incompatibly. The current `1.0.0` source candidate is the intended stable contract, but the freeze is not effective until owner review and all release gates pass. The exact public surface to be guaranteed in `1.0.0` is being reviewed in [the V1 compatibility and freeze plan](V1_COMPATIBILITY_AND_FREEZE_PLAN.md). This document is an inventory, not yet the final 1.0 compatibility promise.
 
 ## 2. Import namespaces
 
@@ -71,7 +72,7 @@ The explicit full name list is the union of the groups above; private implementa
 
 ## 3. Current application function signatures
 
-The following signatures were inspected from the installed/source `0.5.0` implementation. They are not yet frozen for `1.0.0`.
+The following signatures are the current `1.0.0` candidate; they are snapshot-tested but are not yet an effective 1.x compatibility guarantee.
 
 ```python
 calculate_coverage(expected_required_check_ids: Sequence[str], results: Iterable[CheckResult]) -> GateCoverage
@@ -126,7 +127,7 @@ The registry covers: `inferseal.target.v1`, `inferseal.policy.v1`, `inferseal.su
 
 The schema inventory, format roles, source mapping and compatibility policy are documented in [SCHEMA_COMPATIBILITY.md](SCHEMA_COMPATIBILITY.md). The JSONL suite schema validates individual header/case lines; stream ordering, line/file limits, UTF-8 handling and unique case IDs are enforced by the loader. Object schemas reject undeclared properties unless they are explicitly extensible.
 
-The published `0.5.0` package contains the original 13 resources. Six result schemas added on the Phase 9 branch close previously undocumented, versioned JSON result envelopes. The candidate's validator checks every schema against the Draft 2020-12 meta-schema and validates representative output fixtures.
+The published `0.5.0` package contains the original 13 resources. The current `1.0.0` candidate contains all 19 resources. Six result schemas added on the Phase 9 branch close previously undocumented, versioned JSON result envelopes. The candidate's validator checks every schema against the Draft 2020-12 meta-schema and validates representative output fixtures.
 
 The `v1` suffix is the data-contract version and is independent of the package version. The intended `1.x` line freezes these v1 IDs and meanings; incompatible contract changes must use a new schema ID/version rather than silently changing the meaning of an existing v1 field.
 

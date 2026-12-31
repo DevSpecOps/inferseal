@@ -96,29 +96,29 @@ jobs:
           retention-days: 7
 
   major_matrix:
-    name: Mandatory major-release OS/CPU/Python matrix (${{ matrix.platform }}, Python ${{ matrix.python-version }})
+    name: Mandatory major-release OS/CPU/Python matrix (${{ matrix.platform.name }}, Python ${{ matrix.python-version }})
     needs: build
     if: ${{ needs.build.outputs.release_channel == 'major' }}
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.platform.runner }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       max-parallel: 12
       matrix:
-        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
-        include:
-          - platform: Linux x86_64
+        platform:
+          - name: Linux x86_64
             runner: ubuntu-24.04
-          - platform: Linux ARM64
+          - name: Linux ARM64
             runner: ubuntu-24.04-arm
-          - platform: Windows x86_64
+          - name: Windows x86_64
             runner: windows-2025
-          - platform: Windows ARM64
+          - name: Windows ARM64
             runner: windows-11-arm
-          - platform: macOS Intel x86_64
+          - name: macOS Intel x86_64
             runner: macos-26-intel
-          - platform: macOS Apple Silicon ARM64
+          - name: macOS Apple Silicon ARM64
             runner: macos-26
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
       - name: Check out release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
