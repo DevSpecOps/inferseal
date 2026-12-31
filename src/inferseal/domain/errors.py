@@ -32,6 +32,16 @@ class ProtocolError(InferSealError):
     diagnostic_code = "PROTOCOL_RESPONSE_INVALID"
 
 
+class HttpStatusError(ProtocolError):
+    """An HTTP endpoint responded with a non-success status code."""
+
+    def __init__(self, status_code: int, context: str) -> None:
+        self.status_code = status_code
+        super().__init__(f"{context} endpoint returned HTTP status {status_code}")
+
+    diagnostic_code = "HTTP_STATUS_NOT_SUCCESS"
+
+
 class TransportError(InferSealError):
     """A network operation could not be completed safely."""
 

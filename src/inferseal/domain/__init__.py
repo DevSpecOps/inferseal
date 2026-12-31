@@ -3,6 +3,7 @@
 from inferseal.domain.checks import CheckResult, calculate_coverage
 from inferseal.domain.errors import (
     ConfigurationError,
+    HttpStatusError,
     InferSealError,
     IntegrityError,
     InternalError,
@@ -24,6 +25,7 @@ __all__ = [
     "ExitCode",
     "GateCoverage",
     "GateOutcome",
+    "HttpStatusError",
     "InferSealError",
     "IntegrityError",
     "InternalError",

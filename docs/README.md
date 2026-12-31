@@ -6,6 +6,8 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 
 - [PyPI publishing and Trusted Publisher](PUBLISHING.md)
 - [Phase 1 foundation API and input contracts](specifications/FOUNDATION_API.md)
+- [Discovery report schema](../src/inferseal/schemas/discovery.v1.schema.json)
+- [KServe V2 REST implementation profile](protocols/KServe-V2-REST.md)
 - [Example target, policy and JSONL suite](examples/README.md)
 
 ## Repository policies
@@ -39,4 +41,4 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 - [Differentiation and competitive scan](competitive/DIFFERENTIATION.md)
 - [Competitive context matrix](competitive/COMPETITIVE_MATRIX.md)
 
-Most documents in this tree remain first-MVP specification drafts. The Phase 1 foundation currently implements typed domain values, strict JSON/JSONL loaders, canonical JSON primitives and a help/version-only CLI. Endpoint operations remain unavailable until their respective roadmap phases are implemented and tested.
+Most documents in this tree remain first-MVP specification drafts. The merged Phase 1 foundation provides typed domain values, strict JSON/JSONL loaders, canonical JSON primitives and packaging. Phase 2 has a local implementation of GET-only KServe V2 transport, health/metadata discovery and signature-only contract drafts. Local fixtures and a real MLServer 1.7.1 interoperability smoke test pass; the Phase 2 PR and later full cross-platform release gate remain outstanding.
