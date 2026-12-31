@@ -92,7 +92,7 @@ Before `1.0.0` RC freeze:
 - Re-run all security tests and the scoped scanner against the release tree, excluding generated `.git`, `.mycodex`, build and distribution artifacts.
 - Refresh action pins/advisories, Python security lifecycle and pinned developer-tool advisories.
 - Reconcile any new high/critical finding with an implementation fix, regression test or explicitly approved residual-risk record.
-- Complete the exact 30-job matrix; a skipped/unavailable leg is not a security or compatibility PASS.
+- Complete all 30 platform/interpreter configurations in the exact release gate; a skipped/unavailable leg is not a security or compatibility PASS.
 - Recheck package metadata and ensure `dependencies=[]`; any runtime dependency requires a separate architectural/security decision.
 
 ## 7. Out of scope

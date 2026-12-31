@@ -56,7 +56,7 @@ The `major-release` label on the release PR triggers the full matrix. The publis
 | macOS | Intel x86_64 | `macos-26-intel` |
 | macOS | Apple Silicon ARM64 | `macos-26` |
 
-Each platform/architecture combination is tested on CPython 3.11, 3.12, 3.13, 3.14 and 3.15 (30 matrix jobs). Infrastructure allocation failures, missing interpreters or unavailable runners are not passes; unresolved matrix legs block a major publication.
+Each of the six platform/architecture combinations is tested on CPython 3.11, 3.12, 3.13, 3.14 and 3.15 (30 required configurations). The 25 Linux/Windows/macOS Intel configurations run in the parallel matrix; one isolated native M1 job runs all five Apple Silicon interpreter configurations sequentially. This reduces Apple Silicon runner allocations from five to one without reducing coverage. Infrastructure allocation failures, missing interpreters or unavailable runners are not passes; unresolved configurations block a major publication.
 
 The runner labels are pinned to explicit OS/architecture variants rather than `*-latest` aliases. Review GitHub's current [hosted runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) before a major release because runner availability and labels can change.
 
@@ -68,7 +68,7 @@ The runner labels are pinned to explicit OS/architecture variants rather than `*
 4. Ensure `[project].name = "inferseal"`, `dependencies = []`, and that `requires-python` exactly matches the tested release support range. For the current `1.0.0` candidate this is `>=3.11,<3.16`; recheck the supported interpreter list before RC.
 5. Confirm the appropriate release-channel gates have passed. Do not waive failures in required jobs. Apple Silicon is optional and non-blocking for the first-public and fifth-patch channels; it is mandatory for major releases.
 6. Create and publish a non-prerelease GitHub Release with the eligible tag. The publish workflow rejects tags outside the three supported release channels.
-7. Review the `Publish to PyPI` Actions run. Its OIDC publish job starts only after the Linux build/quality/package gate and, for major releases, the entire mandatory matrix have succeeded.
+7. Review the `Publish to PyPI` Actions run. Its OIDC publish job starts only after the Linux build/quality/package gate and, for major releases, both the 25-configuration parallel matrix and the serial five-version Apple Silicon gate have succeeded.
 8. Verify the uploaded files and metadata on PyPI after publication.
 
 Do not create a release tag merely to test Trusted Publishing. The exact `v0.5.0` first-public release is complete and immutable. No other `0.x` tag is eligible. Future major release `1.0.0` remains subject to full cross-platform closure.

@@ -22,5 +22,6 @@
 | [0017](ADR-0017-sequential-benchmarking.md) | Sequential, budgeted client-observed benchmarking | Accepted |
 | [0018](ADR-0018-bounded-cpython-support.md) | Bound CPython support to tested minors | Accepted for 1.0.0 candidate |
 | [0019](ADR-0019-python-cli-public-contract.md) | Freeze Python and CLI public contract for 1.x | Accepted for 1.0.0 candidate |
+| [0020](ADR-0020-serial-apple-silicon-major-gate.md) | Keep all Apple Silicon coverage while serializing M1 runner allocation | Proposed; implementation staged on PR #12 |
 
 Accepted in principle means the product direction is approved; the exact public schema/command contract remains subject to specification review and implementation tests. ADR-0010, ADR-0011 and ADR-0016 are fully accepted with Phase 3; ADR-0012 and ADR-0017 are fully accepted with Phase 4; ADR-0013 is accepted with Phase 5.

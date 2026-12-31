@@ -1,4 +1,4 @@
-"""Validate the exact supported-platform × CPython major-release matrix."""
+"""Validate complete major-release platform × CPython coverage and CI gates."""
 
 from __future__ import annotations
 
@@ -9,21 +9,27 @@ import sys
 from pathlib import Path
 
 EXPECTED_PYTHON_VERSIONS = ("3.11", "3.12", "3.13", "3.14", "3.15")
-EXPECTED_PLATFORMS = (
+EXPECTED_MATRIX_PLATFORMS = (
     ("Linux x86_64", "ubuntu-24.04"),
     ("Linux ARM64", "ubuntu-24.04-arm"),
     ("Windows x86_64", "windows-2025"),
     ("Windows ARM64", "windows-11-arm"),
     ("macOS Intel x86_64", "macos-26-intel"),
-    ("macOS Apple Silicon ARM64", "macos-26"),
 )
-EXPECTED_JOB_COUNT = len(EXPECTED_PYTHON_VERSIONS) * len(EXPECTED_PLATFORMS)
+EXPECTED_MATRIX_JOB_COUNT = len(EXPECTED_PYTHON_VERSIONS) * len(
+    EXPECTED_MATRIX_PLATFORMS
+)
+EXPECTED_APPLE_SILICON_RUN_COUNT = len(EXPECTED_PYTHON_VERSIONS)
+EXPECTED_TOTAL_CONFIGURATIONS = (
+    EXPECTED_MATRIX_JOB_COUNT + EXPECTED_APPLE_SILICON_RUN_COUNT
+)
 
 
-def _major_job_lines(source: str) -> list[str] | None:
+def _job_lines(source: str, job_id: str) -> list[str] | None:
+    """Return one top-level GitHub Actions job section without the next job."""
     lines = source.splitlines()
     start = next(
-        (index for index, line in enumerate(lines) if line == "  major_matrix:"),
+        (index for index, line in enumerate(lines) if line == f"  {job_id}:"),
         None,
     )
     if start is None:
@@ -37,6 +43,108 @@ def _major_job_lines(source: str) -> list[str] | None:
         len(lines),
     )
     return lines[start:end]
+
+
+def _major_job_lines(source: str) -> list[str] | None:
+    return _job_lines(source, "major_matrix")
+
+
+def _validate_apple_silicon_job(source: str, workflow_name: str) -> list[str]:
+    """Require one independent native ARM64 runner to test all supported minors."""
+    errors: list[str] = []
+    lines = _job_lines(source, "apple_silicon")
+    if lines is None:
+        return [f"{workflow_name}: missing mandatory apple_silicon job"]
+    job_text = "\n".join(lines)
+
+    if not any(line.strip() == "runs-on: macos-26" for line in lines):
+        errors.append(
+            f"{workflow_name}: apple_silicon must use the native macOS 26 ARM64 runner"
+        )
+    if any(line.strip() in {"strategy:", "matrix:"} for line in lines):
+        errors.append(
+            f"{workflow_name}: apple_silicon must use one runner allocation, not a job matrix"
+        )
+    if not any(line.strip() == "timeout-minutes: 90" for line in lines):
+        errors.append(f"{workflow_name}: apple_silicon timeout must be 90 minutes")
+
+    setup_action_count = job_text.count("uses: actions/setup-python@")
+    if setup_action_count != EXPECTED_APPLE_SILICON_RUN_COUNT:
+        errors.append(
+            f"{workflow_name}: apple_silicon must set up Python exactly "
+            f"{EXPECTED_APPLE_SILICON_RUN_COUNT} times; got {setup_action_count}"
+        )
+
+    setup_versions = tuple(
+        re.findall(r'^\s*python-version:\s*"([0-9]+\.[0-9]+)"\s*$', job_text, re.M)
+    )
+    if setup_versions != EXPECTED_PYTHON_VERSIONS:
+        errors.append(
+            f"{workflow_name}: serial Apple Silicon job must test CPython "
+            f"{EXPECTED_PYTHON_VERSIONS} in order; got {setup_versions}"
+        )
+
+    command_checks = (
+        (
+            "python -m pip install --require-hashes -r requirements-test.lock",
+            "locked test dependency install",
+        ),
+        (
+            "pip-audit --requirement requirements-test.lock --require-hashes",
+            "hash-locked pip-audit",
+        ),
+        ("python -m pytest -q", "complete pytest suite"),
+    )
+    for command, label in command_checks:
+        count = job_text.count(command)
+        if count != EXPECTED_APPLE_SILICON_RUN_COUNT:
+            errors.append(
+                f"{workflow_name}: apple_silicon must perform {label} once for "
+                f"each Python minor ({EXPECTED_APPLE_SILICON_RUN_COUNT}); got {count}"
+            )
+
+    if "platform.system()" not in job_text or "platform.machine()" not in job_text:
+        errors.append(
+            f"{workflow_name}: apple_silicon must assert native Darwin/ARM64 execution"
+        )
+    if any("continue-on-error:" in line for line in lines):
+        errors.append(
+            f"{workflow_name}: mandatory apple_silicon job must not continue on error"
+        )
+
+    if workflow_name == "ci.yml":
+        if any(line.startswith("    needs:") for line in lines):
+            errors.append(
+                "ci.yml: apple_silicon must have no job dependencies so it can be "
+                "re-run without re-running other platform jobs"
+            )
+        if not any(
+            "contains(github.event.pull_request.labels.*.name, 'major-release')" in line
+            for line in lines
+        ):
+            errors.append(
+                "ci.yml: apple_silicon must require the major-release PR label"
+            )
+        if not any("concurrency:" == line.strip() for line in lines):
+            errors.append(
+                "ci.yml: apple_silicon must declare an isolated concurrency group"
+            )
+        if not any("cancel-in-progress: true" in line for line in lines):
+            errors.append(
+                "ci.yml: superseded Apple Silicon runs must not accumulate in the runner queue"
+            )
+    elif workflow_name == "publish.yml":
+        if "    needs: build" not in lines:
+            errors.append(
+                "publish.yml: apple_silicon may depend on build metadata only, "
+                "not on the 25-platform matrix"
+            )
+        if not any(
+            "needs.build.outputs.release_channel == 'major'" in line for line in lines
+        ):
+            errors.append("publish.yml: apple_silicon must run only for major releases")
+
+    return errors
 
 
 def validate_workflow_text(source: str, workflow_name: str) -> list[str]:
@@ -134,10 +242,10 @@ def validate_workflow_text(source: str, workflow_name: str) -> list[str]:
                 entries.append((current_name, current_runner))
         platform_values = tuple(entries)
 
-    if platform_values != EXPECTED_PLATFORMS:
+    if platform_values != EXPECTED_MATRIX_PLATFORMS:
         errors.append(
-            f"{workflow_name}: platform axis must be the six supported name/runner "
-            f"pairs in order; got {platform_values}"
+            f"{workflow_name}: parallel platform axis must contain exactly the five "
+            f"non-Apple-Silicon name/runner pairs in order; got {platform_values}"
         )
 
     if any(line.strip() == "include:" for line in matrix_lines):
@@ -159,24 +267,26 @@ def validate_workflow_text(source: str, workflow_name: str) -> list[str]:
         not in job_text
     ):
         errors.append(
-            f"{workflow_name}: each matrix leg must audit its hash-locked test set"
+            f"{workflow_name}: every parallel matrix leg must audit its hash-locked test set"
         )
     if "python -m pytest -q" not in job_text:
         errors.append(
-            f"{workflow_name}: each matrix leg must run the full pytest suite"
+            f"{workflow_name}: every parallel matrix leg must run the full pytest suite"
         )
 
     if not errors:
         count = len(platform_values) * len(python_values or ())
-        if count != EXPECTED_JOB_COUNT:
+        if count != EXPECTED_MATRIX_JOB_COUNT:
             errors.append(
-                f"{workflow_name}: expected {EXPECTED_JOB_COUNT} matrix jobs, got {count}"
+                f"{workflow_name}: expected {EXPECTED_MATRIX_JOB_COUNT} parallel jobs, got {count}"
             )
+
+    errors.extend(_validate_apple_silicon_job(source, workflow_name))
     return errors
 
 
 def validate_pull_request_trigger(source: str) -> list[str]:
-    """Ensure adding the major-release label triggers a fresh CI matrix run."""
+    """Ensure adding the major-release label triggers both required ARM and x86 CI."""
     errors: list[str] = []
     lines = source.splitlines()
     try:
@@ -208,7 +318,7 @@ def validate_pull_request_trigger(source: str) -> list[str]:
 
 
 def validate_major_publish_gate(source: str) -> list[str]:
-    """Ensure PyPI publication for a major tag requires every matrix leg to succeed."""
+    """Require both the 25-job matrix and serial Apple Silicon job for major publish."""
     errors: list[str] = []
     lines = source.splitlines()
     try:
@@ -224,9 +334,9 @@ def validate_major_publish_gate(source: str) -> list[str]:
         len(lines),
     )
     publish_text = "\n".join(lines[publish_index:end])
-    if "needs: [build, major_matrix]" not in publish_text:
+    if "needs: [build, major_matrix, apple_silicon]" not in publish_text:
         errors.append(
-            "publish.yml: publish job must depend on both build and major_matrix"
+            "publish.yml: publish job must depend on build, major_matrix and apple_silicon"
         )
     if "needs.build.result == 'success'" not in publish_text:
         errors.append("publish.yml: publish job must require successful build result")
@@ -234,9 +344,17 @@ def validate_major_publish_gate(source: str) -> list[str]:
         errors.append(
             "publish.yml: major channel must require major_matrix.result == success"
         )
+    if "needs.apple_silicon.result == 'success'" not in publish_text:
+        errors.append(
+            "publish.yml: major channel must require apple_silicon.result == success"
+        )
     if "needs.build.outputs.release_channel == 'major'" not in publish_text:
         errors.append(
             "publish.yml: major channel must be explicitly classified before matrix-gated publish"
+        )
+    if "needs.apple_silicon.result == 'skipped'" not in publish_text:
+        errors.append(
+            "publish.yml: non-major channels must skip Apple Silicon and keep their existing release policy"
         )
     return errors
 
@@ -286,9 +404,10 @@ def main() -> int:
             print(f"ERROR: {error}", file=sys.stderr)
         return 1
     print(
-        f"Release matrix validation PASS: {len(EXPECTED_PLATFORMS)} platform/architecture "
-        f"pairs × {len(EXPECTED_PYTHON_VERSIONS)} CPython minors = "
-        f"{EXPECTED_JOB_COUNT} jobs in each workflow"
+        "Release matrix validation PASS: five parallel platforms × five CPython versions "
+        f"= {EXPECTED_MATRIX_JOB_COUNT} matrix jobs; the serial native Apple Silicon job "
+        f"covers {EXPECTED_APPLE_SILICON_RUN_COUNT} Python versions; total "
+        f"{EXPECTED_TOTAL_CONFIGURATIONS} platform/interpreter configurations in each workflow"
     )
     return 0
 

@@ -4,12 +4,12 @@
 - Opened: 2026-12-31
 - Baseline release: `0.5.0` (published)
 - Branch: `feature/phase-9-stabilization-1.0.0`
-- Candidate package metadata: `1.0.0`, `Development Status :: 5 - Production/Stable` (not released). The wheel/sdist candidate passes metadata validation and is built locally, but the exact 30-job CI matrix remains pending.
-- Status: `1.0.0` CANDIDATE VERSION SET; LOCAL ACCEPTANCE AND API/SCHEMA TESTS IN PLACE — OWNER REVIEW AND 30-JOB MATRIX OPEN
+- Candidate package metadata: `1.0.0`, `Development Status :: 5 - Production/Stable` (not released). The wheel/sdist candidate passes metadata validation and is built locally, but the exact 30-configuration CI gate remains pending.
+- Status: `1.0.0` CANDIDATE VERSION SET; LOCAL ACCEPTANCE AND API/SCHEMA TESTS IN PLACE — OWNER REVIEW AND 30-CONFIGURATION HOSTED GATE OPEN
 
 ## 1. Objective
 
-Prepare a defensible `1.0.0` public contract rather than merely changing the version number. Freeze the Python import surface, CLI behavior, versioned JSON/JSONL formats, security/side-effect guarantees and supported runtime matrix. The exact `v1.0.0` release tag may be published only after the full 30-job matrix and all other mandatory release checks pass.
+Prepare a defensible `1.0.0` public contract rather than merely changing the version number. Freeze the Python import surface, CLI behavior, versioned JSON/JSONL formats, security/side-effect guarantees and supported runtime matrix. The exact `v1.0.0` release tag may be published only after the full 30-configuration gate and all other mandatory release checks pass.
 
 `0.5.0` is the first public release and is now verified on PyPI. Its current API and schemas remain pre-1.0. Phase 9 does not retroactively claim that 0.5 was a stable 1.x API.
 
@@ -21,9 +21,9 @@ Prepare a defensible `1.0.0` public contract rather than merely changing the ver
 - All three required hosted PR #11 jobs passed. The release workflow `52996464535` completed successfully.
 - PyPI Integrity API and `pypi-attestations` verified publish attestations for both files. Publisher identity: GitHub repository `DevSpecOps/inferseal`, workflow `publish.yml`, environment `pypi`.
 - Release files and SHA-256 values are recorded in `../PUBLISHING.md`.
-- Latest Phase 9 full local acceptance on 2026-12-31 using version `1.0.0`: **298 passed, 424 subtests in 73.25s**; Ruff, strict mypy, Bandit, actionlint, compileall, 19 schemas/6 output fixtures/3 input examples/13 published-schema SHA baselines with CRLF normalization, exact 30-job matrix config validator, 1.0.0 wheel/sdist, distribution metadata, Twine, clean 1.0.0 install, 19 packaged schemas, PEP 561, `pip check`, 111 docs links and project-doctor 8/8 all passed. Clean Trivy 0.77.0 scoped scan reported 0 vulnerability/misconfiguration/secret findings but found no dependency manifests or IaC/config targets; this remains a documented scope limitation.
+- Latest Phase 9 full local acceptance on 2026-12-31 using version `1.0.0`: **298 passed, 424 subtests in 73.25s**; Ruff, strict mypy, Bandit, actionlint, compileall, 19 schemas/6 output fixtures/3 input examples/13 published-schema SHA baselines with CRLF normalization, exact 30-configuration gate validator, 1.0.0 wheel/sdist, distribution metadata, Twine, clean 1.0.0 install, 19 packaged schemas, PEP 561, `pip check`, 111 docs links and project-doctor 8/8 all passed. Clean Trivy 0.77.0 scoped scan reported 0 vulnerability/misconfiguration/secret findings but found no dependency manifests or IaC/config targets; this remains a documented scope limitation.
 
-The six-platform × five-CPython (30-job) matrix is configured but has **not** been run for this non-major release. It remains mandatory for `1.0.0`.
+The six-platform × five-CPython (30-configuration) gate is configured but has **not** been run for this non-major release. It remains mandatory for `1.0.0`.
 
 ## 3. Opening implementation inventory and findings
 
@@ -64,7 +64,7 @@ The 1.0 candidate now includes 19 Draft 2020-12 schema resources: the 13 files s
 
 ### 3.4 Runtime and support metadata
 
-The declared major matrix currently includes CPython 3.11–3.15 across Linux x86_64/ARM64, Windows x86_64/ARM64, macOS Intel x86_64 and macOS Apple Silicon ARM64. That is 30 jobs.
+The declared major gate includes CPython 3.11–3.15 across Linux x86_64/ARM64, Windows x86_64/ARM64, macOS Intel x86_64 and macOS Apple Silicon ARM64. That is 30 platform/interpreter combinations, executed as 25 parallel matrix jobs and one serial Apple Silicon job.
 
 **Finding RUNTIME-01 — unbounded published metadata:** PyPI 0.5.0 metadata states `>=3.11`, while the tested support contract is CPython 3.11–3.15. That historic public metadata admits future Python minors not in the current matrix. The Phase 9 source branch now uses `>=3.11,<3.16` and adds CPython-only classifiers for the 1.0.0 candidate. This decision must be reconfirmed against Python lifecycle and matrix availability immediately before RC; the already-published 0.5.0 metadata cannot be retroactively changed.
 
@@ -116,9 +116,9 @@ Deprecation policy: no removal or behavior-breaking change within 1.x. Any depre
 - Complete API/CLI/schema compatibility freeze and migration notes.
 - Re-run protocol, schema, CPython lifecycle, GitHub runner/action, dependency/security advisory and PyPI Trusted Publisher forward-compatibility review immediately before RC freeze.
 - Refresh exact supported Python/runtime metadata in `pyproject.toml`, `SUPPORT_CONTRACT.md` and CI matrix consistently.
-- Add `major-release` label to the release PR; all 30 CI matrix legs must pass before merge.
+- Add `major-release` label to the release PR; all 30 CI platform/interpreter configurations must pass before merge.
 - Create the exact `v1.0.0` tag only from merged `main`; publish a non-prerelease GitHub Release.
-- The release workflow repeats all 30 matrix legs against the exact tag and separately runs static/security, build, metadata, Twine and clean-install checks. Publish job may run only when every required result is successful.
+- The release workflow repeats all 30 platform/interpreter combinations against the exact tag and separately runs static/security, build, metadata, Twine and clean-install checks. Publish job may run only when every required result is successful.
 - Publish through PyPI OIDC only; verify wheel/sdist digests and attestations and install `inferseal==1.0.0` from PyPI in a fresh environment.
 - Any failed, skipped or unavailable required matrix leg blocks publication. Infrastructure failures must be diagnosed/retried without dropping coverage.
 
@@ -133,6 +133,6 @@ Deprecation policy: no removal or behavior-breaking change within 1.x. Any depre
 | P9.5 — Schema v1 freeze/migration contract | IMPLEMENTED CANDIDATE; REVIEW PENDING | 19 schema resources meta-valid; six output fixtures, three input examples, source-ID registry and negative v2/unknown-field tests are in place; all 13 original 0.5.0 schema digests are pinned; migration/forward-reader review remains |
 | P9.6 — Python metadata and platform contract | IMPLEMENTED ON PHASE 9 BRANCH; REVIEW PENDING | `>=3.11,<3.16`, CPython-only classifiers; lifecycle recheck required before RC |
 | P9.7 — Security/protocol/standards and competitive review | INITIAL REVIEW COMPLETE; FINAL REVIEW REQUIRED BEFORE RC | `PHASE9_FORWARD_COMPATIBILITY_REVIEW.md`, updated threat model/residual-risk register and competitive matrix; owner review of residual risks and repeat action/advisory/standards check before freeze |
-| P9.8 — Full major-release matrix and exact-tag gate | 30-JOB MATRIX CONFIG FIXED; HOSTED RERUN PENDING | Six explicit platform objects × five CPython versions; `scripts/validate_release_matrix.py` guards the cross-product, PR label trigger and fail-closed publish condition. `.gitattributes` fixes JSON/JSONL LF; baseline hashes normalize CRLF. Local 298/424 full gate passes; the prior hosted run remains failed and cannot be counted. |
+| P9.8 — Full major-release matrix and exact-tag gate | 30-CONFIGURATION GATE REFACTORED; HOSTED VALIDATION PENDING | Five parallel platform objects × five CPython versions, plus one serial Apple Silicon job covering all five CPython versions; `scripts/validate_release_matrix.py` guards the cross-product, PR label trigger and fail-closed publish condition. `.gitattributes` fixes JSON/JSONL LF; baseline hashes normalize CRLF. Local 298/424 full gate passes; the prior hosted run remains failed and cannot be counted. |
 
-**Phase 9 exit:** all decisions approved, the 1.0 contract and compatibility tests merged, every security/protocol blocker resolved, and all 30 exact-tag matrix legs PASS. Only then may `1.0.0` be published.
+**Phase 9 exit:** all decisions approved, the 1.0 contract and compatibility tests merged, every security/protocol blocker resolved, and all 30 exact-tag platform/interpreter configurations PASS. Only then may `1.0.0` be published.

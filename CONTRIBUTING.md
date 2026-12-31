@@ -38,7 +38,7 @@ python -m build --no-isolation --wheel --sdist
 python -m twine check dist/*
 ```
 
-These tools are not runtime dependencies. Every pull request runs the complete test suite on Linux x86_64 / CPython 3.11, static quality/security checks and wheel/sdist clean-install validation. The exact first public tag `v0.5.0` uses the full single-platform gate; no other `0.x` tag is publishable. From `1.x` onward, stable fifth-patch milestones (`X.Y.5`, `X.Y.10`, ...) may be published after the same required checks; Apple Silicon testing is optional and non-blocking for this channel. Major releases (`X.0.0`) require the full 30-combination matrix, including Apple Silicon ARM64. PyPI publication rejects tags outside these channels.
+These tools are not runtime dependencies. Every pull request runs the complete test suite on Linux x86_64 / CPython 3.11, static quality/security checks and wheel/sdist clean-install validation. The exact first public tag `v0.5.0` uses the full single-platform gate; no other `0.x` tag is publishable. From `1.x` onward, stable fifth-patch milestones (`X.Y.5`, `X.Y.10`, ...) may be published after the same required checks; Apple Silicon testing is optional and non-blocking for this channel. Major releases (`X.0.0`) require all 30 platform/CPython combinations, including Apple Silicon ARM64. The 25 non-Apple-Silicon combinations run in the parallel matrix; one isolated M1 job runs the five Apple Silicon Python versions sequentially. PyPI publication rejects tags outside these channels.
 
 ## Runtime dependency policy
 
@@ -60,4 +60,4 @@ pip-audit --requirement requirements-dev.lock --require-hashes --progress-spinne
 pip-audit --requirement requirements-test.lock --require-hashes --progress-spinner off
 ```
 
-Review the complete diff, platform/Python markers, wheel hashes and audit result before updating CI. `requirements-test.lock` is used on every OS/architecture × CPython matrix leg; `requirements-dev.lock` is used by static/security, build/metadata and publish validation. Neither file changes the published runtime dependency list (`dependencies = []`).
+Review the complete diff, platform/Python markers, wheel hashes and audit result before updating CI. `requirements-test.lock` is used independently on every OS/architecture × CPython combination, including each sequential Apple Silicon interpreter run; `requirements-dev.lock` is used by static/security, build/metadata and publish validation. Neither file changes the published runtime dependency list (`dependencies = []`).

@@ -20,7 +20,7 @@
 | ID | Requirement |
 |---|---|
 | NFR-010 | The intended support matrix is Linux, Windows and macOS on x86_64 and ARM64 where supported by the official Python interpreter. |
-| NFR-011 | CI MUST test every declared OS/architecture/interpreter combination in the major-release (`X.0.0`) gate, including macOS Apple Silicon ARM64. Infrastructure unavailability MUST be recorded as unavailable, never as PASS. |
+| NFR-011 | CI MUST test every declared OS/architecture/interpreter combination in the major-release (`X.0.0`) gate, including macOS Apple Silicon ARM64. The five Apple Silicon interpreter combinations MAY execute sequentially on one native runner but MUST remain individually auditable. Infrastructure unavailability MUST be recorded as unavailable, never as PASS. |
 | NFR-012 | The major-release Python test matrix MUST include Python 3.11 and every newer stable CPython version declared supported for that release. Newly released stable versions are added after compatibility review. |
 | NFR-013 | Runtime behavior MUST NOT depend on shell utilities, Docker, Kubernetes, GPU drivers or an ML framework. |
 | NFR-014 | Filesystem and path handling MUST be cross-platform and must not assume POSIX-only path semantics. |
@@ -103,4 +103,4 @@
 
 - NFR-053 is implemented as bounded line-by-line JSONL parsing. The loader does not retain the raw file/text or a `splitlines()` copy; it does retain the validated `TestCase` objects (hard capped at 10,000) because downstream suite execution/fingerprinting is ordered and repeatable. This is bounded eager domain materialisation, not an unbounded streaming execution engine.
 - NFR-061 is implemented with human-readable terminal output by default, per-leaf-command `--format json`, and the versioned `cli-error.v1` machine-readable error envelope, including argparse failures. The top-level `--help`/`--version` remain argparse-managed and are not JSON report commands.
-- NFR-010–NFR-012 support intent and the 30-job major matrix are documented in [SUPPORT_CONTRACT.md](SUPPORT_CONTRACT.md). An individual matrix leg is considered passing only when GitHub records that exact job as successful.
+- NFR-010–NFR-012 support intent and the 30-configuration major gate are documented in [SUPPORT_CONTRACT.md](SUPPORT_CONTRACT.md). Each platform/interpreter configuration is considered passing only when its corresponding GitHub Actions execution is successful.

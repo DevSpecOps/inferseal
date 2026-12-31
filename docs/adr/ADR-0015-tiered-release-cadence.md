@@ -17,7 +17,7 @@ InferSeal supports a narrow first-public exception and two continuing stable PyP
 
 All other tags and prereleases are rejected. The release validator enforces the exact first-public exception and the two continuing patterns, and checks that the tag, `pyproject.toml` version and package `__version__` agree.
 
-Every PR runs the single-platform full regression suite, static/security checks and packaging validation. A PR labelled `major-release` additionally runs the full matrix. The publish workflow repeats the mandatory full matrix against the exact tag for major releases, so an unavailable or failed required leg blocks publication. The first-public and fifth-patch channels are validated on one Linux x86_64 / CPython 3.11 runner. An optional Apple Silicon check can be dispatched manually and never blocks those channels.
+Every PR runs the single-platform full regression suite, static/security checks and packaging validation. A PR labelled `major-release` additionally runs the full matrix. The publish workflow repeats all 30 mandatory configurations against the exact tag for major releases, so an unavailable or failed required configuration blocks publication. The 25 non-Apple-Silicon configurations execute as independent matrix jobs; the five Apple Silicon CPython versions run sequentially on one native M1 runner to avoid five competing runner allocations. This is a scheduling change only: platform/interpreter coverage and fail-closed release policy remain unchanged. The first-public and fifth-patch channels are validated on one Linux x86_64 / CPython 3.11 runner. An optional Apple Silicon check can be dispatched manually and never blocks those channels.
 
 ## Consequences
 

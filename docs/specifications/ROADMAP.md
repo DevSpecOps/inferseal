@@ -123,10 +123,10 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 - Approve a documented 1.x deprecation and migration policy; preserve frozen contracts for the full 1.x line.
 - Refresh the competitive and threat-model reviews; resolve all critical/high findings or document explicitly approved mitigations. Initial Phase 9 refreshes are in `docs/competitive/COMPETITIVE_MATRIX.md` and `docs/security/THREAT_MODEL.md`; repeat the source/advisory review before RC.
 - Re-run the KServe/Open Inference Protocol, CPython lifecycle, GitHub runner/action, JSON Schema, dependency/security advisory and PyPI OIDC forward-compatibility review before RC freeze. The initial 2026-12-31 review is recorded in `PHASE9_FORWARD_COMPATIBILITY_REVIEW.md`; it is not the final RC review.
-- Run all 30 mandatory OS/architecture × CPython 3.11–3.15 legs against the exact `v1.0.0` candidate/tag. Every leg, including macOS Intel and Apple Silicon, must pass.
+- Run all 30 mandatory OS/architecture × CPython 3.11–3.15 configurations against the exact `v1.0.0` candidate/tag; five Apple Silicon versions execute sequentially on one native M1 runner. Every leg, including macOS Intel and Apple Silicon, must pass.
 - Publish `1.0.0` only after the full exact-tag matrix, baseline tests, static/security and packaging gates pass.
 
-**Exit gate:** documented API/schema compatibility freeze, migration/deprecation policy, full 30-job exact-tag matrix PASS, and successful OIDC PyPI publication of `1.0.0`.
+**Exit gate:** documented API/schema compatibility freeze, migration/deprecation policy, full 30-configuration exact-tag gate PASS, and successful OIDC PyPI publication of `1.0.0`.
 
 ## Post-MVP candidates
 

@@ -26,4 +26,4 @@ The initial API document contained an illustrative `InferSeal` facade that is no
 - `API_SPECIFICATION.md` describes the implementation, not a fictional client.
 - `tests/test_public_contract.py` locks the two export lists, 22 full public function signatures, 23 dataclass constructor signatures/field names/order/types/equality/frozen/hashability status, error relationships, CLI command paths/options/defaults and schema IDs.
 - `SCHEMA_COMPATIBILITY.md` and `scripts/validate_schemas.py` define and validate the JSON contracts.
-- The 1.0 RC must pass all compatibility tests and full 30-job OS/architecture × CPython matrix. This ADR does not certify that matrix or authorize publication on its own.
+- The 1.0 RC must pass all compatibility tests and all 30 OS/architecture × CPython configurations, including the serial five-version Apple Silicon job. This ADR does not certify that matrix or authorize publication on its own.

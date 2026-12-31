@@ -89,8 +89,8 @@ Before merging the 1.0 release candidate:
 - Validate target/policy examples and every JSONL suite line against the corresponding schema; separately run the application loaders.
 - Build wheel and sdist and verify the full 19-resource registry is present in the clean-installed wheel.
 - Preserve the original 13 schemas from 0.5.0 unless a versioned migration explicitly justifies a change.
-- Run all Python API/CLI/schema compatibility tests on the full 30-job matrix at the `1.0.0` boundary.
+- Run all Python API/CLI/schema compatibility tests on the full 30-configuration platform/interpreter gate at the `1.0.0` boundary.
 
 ## 8. Outstanding decision
 
-The schema IDs and field definitions in this branch are the 1.0 candidate. Final freeze requires explicit review of the registry, sample fixtures, compatibility policy and any generated output not yet represented by a fixture. The `1.x` compatibility policy becomes effective only when the 1.0 release candidate is approved and published; this document does not claim that the 30-job matrix has passed.
+The schema IDs and field definitions in this branch are the 1.0 candidate. Final freeze requires explicit review of the registry, sample fixtures, compatibility policy and any generated output not yet represented by a fixture. The `1.x` compatibility policy becomes effective only when the 1.0 release candidate is approved and published; this document does not claim that the 30-configuration major-release gate has passed.

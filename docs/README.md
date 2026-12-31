@@ -59,4 +59,4 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 - [Differentiation and competitive scan](competitive/DIFFERENTIATION.md)
 - [Competitive context matrix](competitive/COMPETITIVE_MATRIX.md)
 
-Phases 1–8 are merged, and the first public `0.5.0` release is published on PyPI. Its GitHub OIDC publisher attestations were verified for both wheel and source distribution. Phase 9 is now active: reconcile and freeze the public Python API, CLI and schema compatibility contracts, then pass the complete 30-job OS/CPU/CPython matrix at the exact `1.0.0` release boundary.
+Phases 1–8 are merged, and the first public `0.5.0` release is published on PyPI. Its GitHub OIDC publisher attestations were verified for both wheel and source distribution. Phase 9 is now active: reconcile and freeze the public Python API, CLI and schema compatibility contracts, then pass the complete 30-configuration OS/CPU/CPython gate at the exact `1.0.0` release boundary (25 parallel jobs plus one serial Apple Silicon job covering five interpreters).

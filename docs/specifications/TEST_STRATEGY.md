@@ -40,7 +40,7 @@ Tests must use fixed request sequences and synthetic outputs. No public external
 
 ## 5. Quality gates
 
-Required PR/release checks are the complete pytest suite on the baseline Linux x86_64 / CPython 3.11 runner, Ruff lint/format, strict mypy, Bandit, compileall, wheel/sdist build, distribution metadata validation, Twine and clean wheel installation. Trivy is used where relevant for repository/artifact scanning; no runtime dependency is introduced. Major releases additionally run the complete six-platform/architecture by five-interpreter matrix. Apple Silicon is optional and non-blocking only for fifth-patch milestone releases.
+Required PR/release checks are the complete pytest suite on the baseline Linux x86_64 / CPython 3.11 runner, Ruff lint/format, strict mypy, Bandit, compileall, wheel/sdist build, distribution metadata validation, Twine and clean wheel installation. Trivy is used where relevant for repository/artifact scanning; no runtime dependency is introduced. Major releases additionally run all 30 six-platform/architecture × five-interpreter combinations: 25 independent matrix jobs and one native Apple Silicon job that sequentially sets up, audits and tests CPython 3.11–3.15. Apple Silicon is optional and non-blocking only for fifth-patch milestone releases.
 
 ## 6. End-to-end acceptance fixture
 

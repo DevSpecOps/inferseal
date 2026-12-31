@@ -28,7 +28,7 @@ The major-release matrix declares six combinations:
 | macOS 26 | Intel x86_64 | `macos-26-intel` | 3.11–3.15 |
 | macOS 26 | Apple Silicon ARM64 | `macos-26` | 3.11–3.15 |
 
-This is 30 OS/architecture/interpreter jobs in the major-release gate. The matrix is declarative CI coverage; it must not be described as having passed until the corresponding workflow run has actually completed successfully.
+This is 30 OS/architecture/interpreter configurations in the major-release gate: 25 parallel matrix jobs plus one serial native Apple Silicon job that tests all five supported Python minors. The matrix is declarative CI coverage; it must not be described as having passed until the corresponding workflow run has actually completed successfully.
 
 GitHub-hosted runner label availability is checked against the official runner documentation before a major release. Public runner inventory and hardware are service-managed and can change. If a runner is unavailable, record the leg as unavailable/infrastructure-blocked and keep the release gate closed; never convert an unavailable leg into PASS or silently remove it.
 
@@ -43,7 +43,7 @@ The hosted workflows pin the first-party test/quality/build front-end tools to t
 - Every pull request runs the full regression suite on Linux x86_64 / CPython 3.11, plus static quality/security and distribution/clean-install checks.
 - Fifth-patch milestones from `1.x` onward (`X.Y.5`, `X.Y.10`, ...) use the same mandatory single-platform full regression, quality/security and packaging gates. Apple Silicon may be manually dispatched as additional evidence but is optional/non-blocking for this release channel.
 - Major releases (`X.0.0`) require every declared OS/architecture/interpreter matrix leg, including macOS Apple Silicon ARM64, against the exact release candidate/tag before publication.
-- The first public release `0.5.0` was published through the narrowly scoped Phase 8 exception; no other `0.x` tag is eligible. From `1.x` onward, fifth-patch milestones use the single-platform gate and major releases use all 30 mandatory matrix legs.
+- The first public release `0.5.0` was published through the narrowly scoped Phase 8 exception; no other `0.x` tag is eligible. From `1.x` onward, fifth-patch milestones use the single-platform gate and major releases require all 30 mandatory platform/interpreter configurations.
 
 ## Runtime and protocol boundaries
 
