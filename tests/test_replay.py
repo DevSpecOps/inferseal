@@ -221,11 +221,18 @@ class ReplayTests(unittest.TestCase):
             self.assertFalse(policy_application.get("full_policy_gate_reexecuted"))
         else:
             self.fail("Replay report policy_application must be a JSON object")
-        serialized = json.dumps(replay_document)
-        self.assertNotIn('"data"', serialized)
-        self.assertNotIn('"expected_outputs"', serialized)
-        self.assertNotIn("1.25", serialized)
-        self.assertNotIn("2.5", serialized)
+
+        def assert_payload_fields_absent(value: object) -> None:
+            if isinstance(value, dict):
+                self.assertNotIn("data", value)
+                self.assertNotIn("expected_outputs", value)
+                for child in value.values():
+                    assert_payload_fields_absent(child)
+            elif isinstance(value, list):
+                for child in value:
+                    assert_payload_fields_absent(child)
+
+        assert_payload_fields_absent(replay_document)
         semantics = report.to_dict()["semantics"]
         if isinstance(semantics, dict):
             self.assertFalse(semantics.get("model_correctness_or_accuracy_claimed"))

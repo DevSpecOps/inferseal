@@ -17,14 +17,15 @@ The workflow path in the repository is `.github/workflows/publish.yml`; PyPI's w
 
 ## Release cadence and eligible tags
 
-InferSeal uses two public release channels:
+InferSeal uses three narrowly defined public release channels:
 
 | Channel | Eligible tag pattern | Required validation |
 |---|---|---|
-| Fifth-patch milestone | `vX.Y.5`, `vX.Y.10`, `vX.Y.15`, ... (third SemVer component is a positive multiple of five) | Complete test suite on Linux x86_64 / Python 3.11, static quality and security checks, wheel/sdist build, metadata validation, Twine, and clean wheel installation. The full OS/CPU matrix is not required. |
+| First public release | Exact tag `v0.5.0` only | Complete test suite on Linux x86_64 / CPython 3.11, static quality and security checks, wheel/sdist build, metadata validation, Twine and clean wheel installation. The full OS/CPU matrix is not required. |
+| Fifth-patch milestone | `vX.Y.5`, `vX.Y.10`, `vX.Y.15`, ... with X >= 1 and a positive patch multiple of five | Same complete single-platform regression, quality/security and packaging gate. The full OS/CPU matrix is not required. |
 | Major release | `vX.0.0` where X >= 1 | Full mandatory OS/CPU/Python matrix, plus static quality/security and packaging gates. Apple Silicon is mandatory. |
 
-Examples accepted by the publisher include `v0.1.5`, `v1.0.5`, `v1.2.10` and `v2.0.0`. Tags such as `v1.0.1`, `v1.2.0`, `v1.2.4`, `v1.0.5rc1` and other non-milestone versions are rejected. Only stable semantic versions are published.
+Examples accepted by the publisher include `v0.5.0`, `v1.0.5`, `v1.2.10` and `v2.0.0`. No other `0.x` tag is eligible, including `v0.1.5`, `v0.5.1` and `v0.5.5`. Tags such as `v1.0.1`, `v1.2.0`, `v1.2.4`, `v1.0.5rc1` and other non-milestone versions are rejected. Only stable semantic versions are published.
 
 Intermediate patch milestones are intentional user-facing deliveries, not disposable development tags. This cadence preserves an Agile feedback loop while keeping the complete cross-platform gate at major compatibility boundaries.
 
@@ -34,9 +35,11 @@ Intermediate patch milestones are intentional user-facing deliveries, not dispos
 
 The standard PR gate runs on Linux x86_64 / CPython 3.11 and includes the complete pytest suite, Ruff lint/format, strict mypy, Bandit, compileall, wheel/sdist build, distribution metadata validation, Twine and clean-install checks. It is not the full cross-platform matrix.
 
-### Fifth-patch milestone releases
+### First public release (`0.5.0`) and subsequent fifth-patch milestones
 
-The release workflow repeats the complete pytest suite on Linux x86_64 / CPython 3.11, runs static/security checks and verifies the built artifacts before publishing. It does not run the full OS/CPU/Python matrix.
+The first public release is permitted only for the exact tag `v0.5.0`. The release workflow repeats the complete pytest suite on Linux x86_64 / CPython 3.11, runs static/security checks and verifies the built artifacts before publishing. It does not run the full OS/CPU/Python matrix. The exception is not a blanket permission for other `0.x` versions.
+
+After the first public release, fifth-patch milestones use `X >= 1` and a positive patch multiple of five. They use the same complete single-platform gate and do not run the full OS/CPU/Python matrix.
 
 Apple Silicon testing is optional for this channel. To request it, manually dispatch `.github/workflows/ci.yml` against the milestone tag with `run_apple_silicon_optional=true` and `run_full_gate=false`. The Apple Silicon job is informational/non-blocking and does not delay or prevent a milestone publication.
 
@@ -63,13 +66,13 @@ The runner labels are pinned to explicit OS/architecture variants rather than `*
 2. For a fifth-patch milestone, confirm the patch number is a positive multiple of five. For a major release, use `X.0.0` and add the `major-release` label to its PR.
 3. Ensure `[project].version` in `pyproject.toml` exactly matches the planned tag without its leading `v`.
 4. Ensure `[project].name = "inferseal"`, `requires-python = ">=3.11"`, and `dependencies = []`.
-5. Confirm the appropriate release-channel gates have passed. Do not waive failures in required jobs. Apple Silicon is optional only for fifth-patch milestones; it is mandatory for major releases.
+5. Confirm the appropriate release-channel gates have passed. Do not waive failures in required jobs. Apple Silicon is optional and non-blocking for the first-public and fifth-patch channels; it is mandatory for major releases.
 6. Create and publish a non-prerelease GitHub Release with the eligible tag. The publish workflow rejects tags outside the two supported patterns.
 7. Review the `Publish to PyPI` Actions run. Its OIDC publish job starts only after the Linux build/quality/package gate and, for major releases, the entire mandatory matrix have succeeded.
 8. Verify the uploaded files and metadata on PyPI after publication.
 
-Do not create a release tag merely to test Trusted Publishing. The current `0.1.0` package version is development metadata, not permission to publish that version. A first public release may be a fifth-patch milestone once its single-platform gates pass; a major release still requires full cross-platform closure.
+Do not create a release tag merely to test Trusted Publishing. The `0.5.0` candidate is publishable only as the exact first-public channel and only after its release PR is merged and all local/hosted gates pass. No other `0.x` tag is eligible. Major release `1.0.0` remains subject to full cross-platform closure.
 
 ## GitHub Environment
 
-The GitHub Environment named exactly `pypi` is created in the repository. Its deployment branch policy is restricted to tags matching `v*`; branch deployments are not allowed. The publish workflow is also limited to published, non-prerelease GitHub Releases and to the eligible milestone tag patterns above.
+The GitHub Environment named exactly `pypi` is created in the repository. Its deployment branch policy is restricted to tags matching `v*`; branch deployments are not allowed. The publish workflow is also limited to published, non-prerelease GitHub Releases and to the exact first-public, fifth-patch or major tag patterns above.

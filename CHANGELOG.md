@@ -1,0 +1,33 @@
+# Changelog
+
+All notable user-facing changes to InferSeal are recorded here.
+
+## 0.5.0 — First public release
+
+This is the first planned public PyPI release. It packages the completed Phases 1–7 and preserves the pre-1.0 compatibility boundary: public Python APIs, CLI details and versioned schemas may still evolve incompatibly before `1.0.0`.
+
+### Added
+
+- Read-only KServe / Open Inference Protocol V2 REST discovery with health and model metadata checks.
+- Canonical model contract locks, drift classification and golden test suites.
+- Sequential latency benchmarking and baseline/candidate differential tensor diagnostics.
+- Policy-driven PASS / FAIL / ERROR release gates with explicit required-check coverage and offline-verifiable receipts.
+- Deterministic replay capsules with bounded parsing, integrity verification and explicit-target replay.
+- Human-readable CLI defaults, machine-readable JSON output and versioned CLI error envelopes.
+- Bounded line-by-line JSONL suite parsing and a published CPython/platform support contract.
+
+### Security and compatibility
+
+- Python Standard Library only at runtime; zero runtime dependencies.
+- HTTPS verification for remote targets; loopback-only cleartext mode; credential redaction; bounded requests/responses and explicit timeouts.
+- No model artifact loading or deserialization; discovery issues GET requests only. Inference POSTs are explicit, sequential and never retried automatically.
+- Release artifacts are validated for matching metadata, empty runtime dependency declarations, schema resources and clean installation.
+- PyPI publication uses GitHub OIDC Trusted Publishing; no long-lived PyPI API token is required.
+
+### Known limitations
+
+- Initial protocol support is KServe / Open Inference Protocol V2 JSON over HTTP/REST. gRPC, binary tensor transport and server-specific extensions are not included.
+- FP16 and BF16 JSON tensor payloads are unsupported; unsupported datatypes return an explicit capability error.
+- The package does not load or execute model artifacts and does not claim model accuracy, fairness, safety or fitness for purpose from supplied test vectors.
+- Receipt and capsule hashes establish content integrity, not a digital signature or producer identity.
+- The `0.x` API/schema contract is not yet frozen for `1.0.0`.

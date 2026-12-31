@@ -2,7 +2,7 @@
 
 - Document ID: IG-PROT-001
 - Version: 0.1.0-draft
-- Status: IMPLEMENTATION PROFILE — upstream cross-check recorded 2026-12-31
+- Status: IMPLEMENTATION PROFILE — pre-RC upstream review reconfirmed 2026-12-31
 - Upstream profile: https://kserve.github.io/website/latest/modelserving/data_plane/v2_protocol/
 - REST schema: https://github.com/kserve/open-inference-protocol/blob/main/specification/protocol/inference_rest.md
 
@@ -128,4 +128,4 @@ References:
 - <https://github.com/kserve/open-inference-protocol/blob/main/specification/protocol/inference_rest.md>
 - <https://kserve.github.io/website/latest/modelserving/data_plane/v2_protocol/>
 
-Re-run this upstream review before each major release candidate, and record protocol changes, deprecations, security advisories and compatibility gaps in the major-release checkpoint.
+Re-run this upstream review before each major release candidate, and record protocol changes, deprecations, security advisories and compatibility gaps in the major-release checkpoint. The Phase 8 pre-RC review on 2026-12-31 reconfirmed the same six REST endpoint patterns, optional model-version path behavior, JSON tensor array representation and health-response compatibility notes. No endpoint removal, breaking route change or newly required field was identified in the current upstream prose/OpenAPI profile; the existing bounded JSON implementation profile remains applicable.
