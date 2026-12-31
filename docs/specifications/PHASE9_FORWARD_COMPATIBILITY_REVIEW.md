@@ -3,12 +3,12 @@
 - Review date: 2026-12-31
 - Scope: opening compatibility review for the `1.0.0` candidate branch
 - Branch: `feature/phase-9-stabilization-1.0.0`
-- Status: INITIAL REVIEW COMPLETE — MUST BE REPEATED IMMEDIATELY BEFORE 1.0.0 RC FREEZE
+- Status: INITIAL REVIEW AND 2027-01-01 PRE-RC RECHECK COMPLETE — OWNER RISK APPROVAL AND EXACT-TAG RELEASE GATE REMAIN
 - Baseline release: `0.5.0` (published)
 
 ## 1. Executive outcome
 
-No blocking upstream protocol, JSON Schema, CPython lifecycle or GitHub-hosted runner change was identified for the current candidate. The declared 30-job matrix still maps to published hosted runner labels. The candidate's CPython range `>=3.11,<3.16` matches the stable CPython versions listed by the Python Developer's Guide on this review date. JSON Schema Draft 2020-12 remains the current specification. The KServe/Open Inference Protocol V2 REST profile continues to describe the implemented health, metadata and inference route families; model-version path segments remain optional in the protocol prose.
+No blocking upstream protocol, JSON Schema, CPython lifecycle or GitHub-hosted runner change was identified for the current candidate. The declared 30 platform/interpreter combinations map to published hosted runner labels. At this initial-review snapshot they were represented as 30 independent jobs; the subsequent serial Apple Silicon scheduling change is recorded in ADR-0020 and revalidated in section 11. The candidate's CPython range `>=3.11,<3.16` matches the stable CPython versions listed by the Python Developer's Guide on this review date. JSON Schema Draft 2020-12 remains the current specification. The KServe/Open Inference Protocol V2 REST profile continues to describe the implemented health, metadata and inference route families; model-version path segments remain optional in the protocol prose.
 
 One infrastructure lifecycle change is material: GitHub Actions no longer provides the Node 20 runtime as of 2026-09-23. The workflow's four JavaScript actions are already on currently released Node 24 versions, pinned by full immutable commit SHA. `actions/checkout`, `actions/setup-python`, `actions/upload-artifact` and `actions/download-artifact` action descriptors were inspected directly and each declares `runs.using: node24`. The PyPA publishing action remains pinned to v1.14.3 and is a composite/Docker action, not an inline Node action.
 
@@ -134,7 +134,7 @@ The GitHub Actions release tags and their official release notes were checked at
 | P9-FC-07 | PyPI publish attestations verify upload identity but do not claim SLSA source-build provenance. | Document the assurance boundary; use OIDC-only publishing and verify both artifacts at every release. | Implemented |
 | P9-FC-08 | No runtime dependency manifests or IaC files exist for Trivy to inventory. | Record the scan limitation; retain Bandit/Ruff/mypy/actionlint and add dependency manifests only if dependencies are introduced. | Accepted with scope limitation |
 | P9-FC-09 | `setuptools==79.0.1` had three advisories in the original candidate build lock. | Upgrade to `84.2.1`; hash-lock both tool sets, audit all package graphs, and build with `--no-isolation`. | Implemented; audit clean |
-| P9-FC-10 | The 30 matrix runners may select different test dependencies through platform/Python markers. | Include `pip-audit` in the test lock and run it inside every CI and exact-tag major matrix leg. | Implemented; hosted matrix validation pending |
+| P9-FC-10 | Platform/Python combinations may select different test dependencies through environment markers. | Include `pip-audit` in the test lock and run it in every CI and exact-tag major configuration. | Implemented; all hosted configurations passed in run 53037621584 |
 
 ## 10. Mandatory re-review before 1.0.0 RC
 
@@ -149,4 +149,67 @@ Immediately before RC freeze, re-run this review against current official source
 7. Refresh vulnerability/advisory sources for all pinned development/build tools and the GitHub Actions supply chain.
 8. Record findings, severity, code/docs fixes, regression tests and unresolved risks; any critical/high blocker must be closed or explicitly approved before freeze.
 
-**This is an initial Phase 9 review, not the final RC review. No `1.0.0` compatibility freeze or 30-job matrix PASS is claimed.**
+**At the 2026-12-31 opening-review snapshot, this was not the final RC review and the hosted major gate had not yet passed. The 2027-01-01 recheck and subsequent hosted PASS are recorded in section 11; owner risk approval and the exact-tag release gate remain outstanding.**
+
+
+## 11. Pre-RC recheck — 2027-01-01
+
+Review execution date: 2027-01-01 (Europe/Riga). This section is a fresh point-in-time recheck, not a claim that the release is approved or published.
+
+### 11.1 CPython lifecycle and metadata
+
+- The official Python Developer's Guide lists CPython 3.11–3.15 as supported; 3.16 remains the development branch (`main`), not a stable supported interpreter.
+- CPython 3.11 is in security-fix-only support and is scheduled to reach end of life in 2027-10. The candidate's tested support set remains 3.11–3.15 and `Requires-Python >=3.11,<3.16`; no metadata change is justified for this candidate. The owner should schedule a 3.11 support decision before its upstream EOL and avoid implying support for 3.16 until the full matrix passes.
+- The 3.16 schedule lists alpha 1–3 as actual events through 2026-12-15; alpha 4 is expected 2027-01-12. The candidate does not opt into an alpha/nightly runtime.
+
+Sources: https://devguide.python.org/versions/ and https://peps.python.org/pep-0826/.
+
+### 11.2 JSON Schema standards status
+
+- The official JSON Schema specification page continues to identify 2020-12 as the current specification and latest meta-schema. All 19 packaged InferSeal schemas remain on that dialect; no migration is warranted.
+- A new work item was found: `draft-ietf-jsonschema-json-schema-04`, an active JSON Schema Working Group Internet-Draft last updated 2026-10-13, with intended RFC status Proposed Standard and an expiry date of 2027-04-17. It is not yet a published RFC or the current JSON Schema meta-schema. This is a forward-compatibility watch item only; do not silently migrate the frozen v1 resource IDs or validator behavior to an in-progress draft.
+- Recheck this draft's disposition and any successor before a future schema-major decision or the next major release.
+
+Sources: https://json-schema.org/specification and https://datatracker.ietf.org/doc/draft-ietf-jsonschema-json-schema/.
+
+### 11.3 KServe / Open Inference Protocol V2 REST
+
+The current KServe V2 documentation still describes the same implemented HTTP/REST route families: server metadata, server liveness/readiness, model metadata, model readiness and inference. Model-version path segments remain optional. No incompatible route/method change or newly required field was identified for InferSeal's documented HTTP/JSON subset. gRPC, binary tensor transport and server-specific extensions remain outside the support contract.
+
+Source: https://kserve.github.io/website/latest/modelserving/data_plane/v2_protocol/.
+
+### 11.4 GitHub Actions runners, action runtimes and immutable pins
+
+- The current major-release workflow run `53037621584` completed successfully for all 25 parallel platform/interpreter jobs, the single native Apple Silicon job that sequentially exercised CPython 3.11–3.15, and all three baseline jobs. This supplies execution evidence for the 30 logical configurations; the separate optional Apple Silicon check was skipped by design and is not required.
+- The five configured action releases were checked against the upstream latest-release APIs on 2027-01-01. The currently latest stable releases still match the exact immutable pins in CI and publish workflows: `actions/checkout` v7.0.1 (`3d3c42e5aac5ba805825da76410c181273ba90b1`), `actions/setup-python` v7.1.0 (`6d4fd22b20465ccc0f7354476588e8df7c9ca0e0`), `actions/upload-artifact` v7.0.2 (`cf430e030ddbb5b0abf93d22962f4752f3646cd9`), `actions/download-artifact` v8.0.2 (`9000827ccba6bdab643e8b6fd33ac0654aef8333`) and `pypa/gh-action-pypi-publish` v1.14.3 (`7245906fb61fa33a13554f9d5fb856fe61758086`). The workflow's four JavaScript actions use Node 24; setup-python documents runner minimum v2.327.1. GitHub-hosted runners manage that runtime.
+- Security advisory GHSA-5xjx-3w67-w9x9 affects `pypa/gh-action-pypi-publish` versions up to 1.14.2 and is fixed in 1.14.3. The exact current pin is therefore patched. The older GHSA-vxmw-7h4f-hqxh affected versions below 1.13.0 and is also outside the selected version.
+- The repository's Dependabot alerts API reports alerts are disabled. Therefore no claim is made that Dependabot reports zero findings; upstream action releases/advisories were checked directly instead.
+
+Sources:
+
+- https://github.com/actions/checkout/releases
+- https://github.com/actions/setup-python/releases
+- https://github.com/actions/upload-artifact/releases
+- https://github.com/actions/download-artifact/releases
+- https://github.com/pypa/gh-action-pypi-publish/releases
+- https://github.com/advisories/GHSA-5xjx-3w67-w9x9
+- https://github.com/advisories/GHSA-vxmw-7h4f-hqxh
+- https://github.com/marketplace/actions/setup-python
+
+### 11.5 Dependency and security-tool review
+
+- Fresh hash-mode audits of `requirements-dev.lock` (73 locked package entries) and `requirements-test.lock` (39 locked package entries) both completed with `No known vulnerabilities found` using pip-audit 2.10.1.
+- The latest hosted PR run's static/security job passed; its exact steps included Ruff lint/format, strict mypy, Bandit and both hash-locked pip-audit graphs. Each of the 30 logical platform/interpreter configurations also ran its test-lock audit before the full pytest suite.
+- Trivy's earlier scoped scan still has the recorded limitation: it found no language dependency manifests and no IaC/config targets. This does not constitute a full dependency or infrastructure inventory. No independent penetration test or external security audit has been performed.
+- The PyPI OIDC publisher configuration and publish attestations remain as previously documented. The v1.14.3 action pin includes the upstream security fix and dependency hash-checking; no token fallback is permitted.
+
+### 11.6 CI and merge-control observations
+
+- PR #12 is still open at commit `d5a83273e93eaf16db340def20580e8e8a4dc27e`. Its status rollup has 29 successful jobs and one skipped optional job; there are no failed or pending required jobs.
+- The repository currently has no branch rulesets or classic branch protection. The green checks are real execution evidence, but GitHub does not enforce them as a repository-level merge rule. Manual release discipline remains necessary; adding a required-check ruleset is a separate repository-administration hardening action and has not been applied in this review.
+
+### 11.7 Recheck conclusion
+
+No new blocking Python lifecycle, JSON Schema publication-status, KServe REST, GitHub-hosted runner, action-pin or locked-dependency finding requires a code or schema change for this 1.0.0 candidate. The IETF JSON Schema draft and CPython 3.11's 2027-10 EOL are explicit watch items. The current supported Python range, v1 schema dialect, KServe HTTP/JSON scope and immutable action pins remain unchanged.
+
+This completes the fresh compatibility/advisory recheck. It does **not** close the separate owner-approval requirement for the residual risks in `docs/security/THREAT_MODEL.md`, ratify ADR-0020, provide an external audit, merge PR #12, or run the exact-tag `v1.0.0` publication workflow. Those gates remain separate.

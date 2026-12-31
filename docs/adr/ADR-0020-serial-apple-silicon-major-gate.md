@@ -1,6 +1,6 @@
 # ADR-0020: Serialize the Mandatory Apple Silicon Major-Release Gate
 
-- Status: PROPOSED — implementation staged on PR #12; hosted validation pending
+- Status: PROPOSED — implementation and hosted acceptance criteria PASS; owner ratification pending
 - Decision date: 2026-12-31
 - Scope: major-release CI and exact-tag PyPI publication workflows
 
@@ -42,4 +42,17 @@ Preserve all 30 platform/interpreter combinations but change their scheduling to
 - The new PR workflow run completes the serial M1 job for all five CPython versions and all 25 matrix legs successfully.
 - Exact-tag release workflow repeats both gates and cannot publish unless both succeed.
 
-This ADR remains proposed until the owner reviews the operational trade-off and the hosted CI run provides end-to-end evidence.
+This ADR remains proposed until the owner reviews the operational trade-off and explicitly ratifies the serial scheduling topology. Hosted end-to-end evidence is now recorded in the validation section below.
+
+
+## Validation evidence — 2027-01-01
+
+PR #12 commit `d5a83273e93eaf16db340def20580e8e8a4dc27e`, workflow run `53037621584`:
+
+- All 25 non-Apple-Silicon platform/interpreter jobs succeeded.
+- The mandatory native Apple Silicon ARM64 job on `macos-26` succeeded, sequentially installing, auditing and running the full test suite on CPython 3.11, 3.12, 3.13, 3.14 and 3.15.
+- All three baseline jobs succeeded.
+- The only skipped check is the explicitly optional/non-blocking Apple Silicon dispatch job.
+- PR check rollup: 29 `SUCCESS`, one `SKIPPED`, zero failed and zero pending required jobs.
+
+The hosted acceptance criteria in this ADR are now satisfied. The ADR remains PROPOSED until the project owner explicitly ratifies the serial scheduling topology and accepts its longer single-runner wall-clock trade-off. This evidence does not waive any platform/interpreter configuration or the exact-tag release gate.
