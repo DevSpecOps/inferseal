@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inferseal:schema:comparison-report:v1",
+  "title": "InferSeal Differential Failure Atlas Report v1",
+  "description": "Observed differences between two KServe V2 endpoints for the same ordered golden requests. This report does not infer root cause.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "inferseal_version", "outcome", "baseline", "candidate", "tolerances", "summary", "cases", "semantics", "elapsed_seconds"],
+  "properties": {
+    "schema_version": {"const": "inferseal.comparison-report.v1"},
+    "inferseal_version": {"type": "string", "minLength": 1},
+    "outcome": {"enum": ["PASS", "FAIL", "ERROR"]},
+    "baseline": {"$ref": "#/$defs/discovery"},
+    "candidate": {"$ref": "#/$defs/discovery"},
+    "tolerances": {"type": "object", "additionalProperties": false, "required": ["atol", "rtol"], "properties": {"atol": {"type": "number", "minimum": 0}, "rtol": {"type": "number", "minimum": 0}}},
+    "summary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["case_count", "passed", "failed", "errored", "classification_counts"],
+      "properties": {
+        "case_count": {"type": "integer", "minimum": 0},
+        "passed": {"type": "integer", "minimum": 0},
+        "failed": {"type": "integer", "minimum": 0},
+        "errored": {"type": "integer", "minimum": 0},
+        "classification_counts": {
+          "type": "object", "additionalProperties": false,
+          "required": ["contract-breaking", "request-transport-error", "output-structure-change", "numeric-divergence", "within-tolerance-change", "unclassified", "identical"],
+          "properties": {
+            "contract-breaking": {"type": "integer", "minimum": 0},
+            "request-transport-error": {"type": "integer", "minimum": 0},
+            "output-structure-change": {"type": "integer", "minimum": 0},
+            "numeric-divergence": {"type": "integer", "minimum": 0},
+            "within-tolerance-change": {"type": "integer", "minimum": 0},
+            "unclassified": {"type": "integer", "minimum": 0},
+            "identical": {"type": "integer", "minimum": 0}
+          }
+        }
+      }
+    },
+    "cases": {"type": "array", "items": {"$ref": "#/$defs/case"}},
+    "semantics": {
+      "type": "object", "additionalProperties": false,
+      "required": ["request_order", "same_request_id_and_input_serialization", "automatic_post_retries", "concurrency", "causal_root_cause_claimed"],
+      "properties": {
+        "request_order": {"const": "baseline-then-candidate-per-case"},
+        "same_request_id_and_input_serialization": {"const": true},
+        "automatic_post_retries": {"const": false},
+        "concurrency": {"const": 1},
+        "causal_root_cause_claimed": {"const": false}
+      }
+    },
+    "elapsed_seconds": {"type": "number", "minimum": 0},
+    "contract_diff": {"type": "object"},
+    "diagnostic_code": {"type": "string", "minLength": 1},
+    "error": {"type": "string", "minLength": 1}
+  },
+  "$defs": {
+    "discovery": {
+      "type": "object",
+      "required": ["schema_version", "outcome", "target", "checks", "coverage", "elapsed_seconds"],
+      "properties": {
+        "schema_version": {"const": "inferseal.discovery.v1"},
+        "outcome": {"enum": ["PASS", "FAIL", "ERROR"]},
+        "target": {"type": "object"},
+        "checks": {"type": "array", "minItems": 5, "maxItems": 5},
+        "coverage": {"type": "object"},
+        "elapsed_seconds": {"type": "number", "minimum": 0},
+        "server_metadata": {"type": "object"},
+        "model_signature": {"type": "object"}
+      }
+    },
+    "difference": {
+      "type": "object", "additionalProperties": false,
+      "required": ["tensor_name", "classification", "summary", "mismatch_count", "changed_count", "atol", "rtol"],
+      "properties": {
+        "tensor_name": {"type": "string", "minLength": 1},
+        "classification": {"enum": ["contract-breaking", "request-transport-error", "output-structure-change", "numeric-divergence", "within-tolerance-change", "unclassified", "identical"]},
+        "summary": {"type": "string", "minLength": 1},
+        "mismatch_count": {"type": "integer", "minimum": 0},
+        "changed_count": {"type": "integer", "minimum": 0},
+        "baseline_datatype": {"type": "string"},
+        "candidate_datatype": {"type": "string"},
+        "baseline_shape": {"type": "array", "items": {"type": "integer"}},
+        "candidate_shape": {"type": "array", "items": {"type": "integer"}},
+        "atol": {"type": "number", "minimum": 0},
+        "rtol": {"type": "number", "minimum": 0},
+        "max_absolute_difference": {"type": "number", "minimum": 0},
+        "max_relative_difference": {"type": "number", "minimum": 0},
+        "max_absolute_index": {"type": "string", "minLength": 1}
+      }
+    },
+    "case": {
+      "type": "object", "additionalProperties": false,
+      "required": ["case_id", "state", "classification", "summary", "differences"],
+      "properties": {
+        "case_id": {"type": "string", "minLength": 1},
+        "state": {"enum": ["PASS", "FAIL", "ERROR"]},
+        "classification": {"enum": ["contract-breaking", "request-transport-error", "output-structure-change", "numeric-divergence", "within-tolerance-change", "unclassified", "identical"]},
+        "summary": {"type": "string", "minLength": 1},
+        "baseline_status_code": {"type": "integer", "minimum": 100, "maximum": 599},
+        "candidate_status_code": {"type": "integer", "minimum": 100, "maximum": 599},
+        "baseline_diagnostic_code": {"type": "string"},
+        "candidate_diagnostic_code": {"type": "string"},
+        "baseline_model_name": {"type": "string", "minLength": 1},
+        "candidate_model_name": {"type": "string", "minLength": 1},
+        "baseline_model_version": {"type": "string", "minLength": 1},
+        "candidate_model_version": {"type": "string", "minLength": 1},
+        "differences": {"type": "array", "items": {"$ref": "#/$defs/difference"}}
+      }
+    }
+  }
+}

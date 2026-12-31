@@ -16,6 +16,18 @@ from inferseal import (
     TestCase,
     calculate_coverage,
 )
+from inferseal.application.benchmarking import (
+    BenchmarkReport,
+    nearest_rank_percentile,
+    run_benchmark,
+)
+from inferseal.application.comparison import (
+    CaseComparison,
+    ComparisonReport,
+    DifferenceClass,
+    TensorDifference,
+    compare_suite,
+)
 from inferseal.application.contract_lock import (
     ChangeClass,
     ContractDiff,
@@ -43,6 +55,11 @@ from inferseal.configuration import load_policy, load_target_config, load_test_s
 from inferseal.domain.errors import UnsupportedCapabilityError
 
 __all__ = [
+    "BenchmarkReport",
+    "CaseComparison",
+    "ComparisonReport",
+    "DifferenceClass",
+    "TensorDifference",
     "ChangeClass",
     "ContractDiff",
     "ContractDifference",
@@ -67,6 +84,9 @@ __all__ = [
     "UnsupportedCapabilityError",
     "calculate_coverage",
     "build_contract_lock",
+    "compare_suite",
+    "nearest_rank_percentile",
+    "run_benchmark",
     "contract_fingerprint",
     "diff_contract",
     "load_contract_lock",

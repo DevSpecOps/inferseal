@@ -53,6 +53,8 @@ At least one mock KServe endpoint must implement:
 - deterministic numeric mismatch and tolerance boundaries;
 - structural output mismatch, unsupported datatype, and malformed tensor values;
 - POST redirect and disconnect paths proving no retry or redirect-follow;
+- baseline/candidate same-request body equality, request-ID preservation, endpoint failure isolation and output-difference classification;
+- known-sample benchmark statistics (median and nearest-rank p95/p99), sequential warm-up order, request/duration budgets and low-sample warnings;
 - timeout and malformed response paths.
 
 A second mock endpoint must support baseline/candidate comparison. Tests prove that the same serialized case is sent to both endpoints in identical order.

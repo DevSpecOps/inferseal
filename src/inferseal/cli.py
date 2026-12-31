@@ -9,6 +9,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from inferseal import __version__
+from inferseal.application.benchmarking import run_benchmark
+from inferseal.application.comparison import compare_suite
 from inferseal.application.contract_lock import (
     diff_contract,
     load_contract_lock,
@@ -17,8 +19,9 @@ from inferseal.application.contract_lock import (
 from inferseal.application.discovery import discover_target, write_contract_draft
 from inferseal.application.golden_testing import run_golden_suite
 from inferseal.configuration import load_target_config, load_test_suite
-from inferseal.domain.errors import ConfigurationError, InferSealError
+from inferseal.domain.errors import ConfigurationError, InferSealError, ValidationError
 from inferseal.domain.outcomes import ExitCode, GateOutcome
+from inferseal.evidence.report_writer import write_json_report
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -28,7 +31,8 @@ def build_parser() -> argparse.ArgumentParser:
         description="Framework-independent verification for deployed ML inference endpoints.",
         epilog=(
             "'discover' is read-only and uses KServe V2 GET endpoints only. "
-            "'test' sends one explicit inference POST per golden case, without retries. "
+            "'test', 'benchmark' and 'compare' send explicit inference POSTs "
+            "without retries; benchmark and comparison runs are sequential. "
             "Run 'inferseal --version' for package information."
         ),
     )
@@ -76,6 +80,32 @@ def build_parser() -> argparse.ArgumentParser:
     )
     test.add_argument("--target", type=Path, required=True)
     test.add_argument("--suite", type=Path, required=True)
+
+    benchmark = commands.add_parser(
+        "benchmark", help="measure sequential client-observed inference latency"
+    )
+    benchmark.add_argument("--target", type=Path, required=True)
+    benchmark.add_argument("--suite", type=Path, required=True)
+    benchmark.add_argument("--case-id")
+    benchmark.add_argument("--requests", type=int, default=100)
+    benchmark.add_argument("--warmup", type=int, default=10)
+    benchmark.add_argument("--max-duration-seconds", type=float, default=300.0)
+
+    compare = commands.add_parser(
+        "compare",
+        help="compare one golden suite against baseline and candidate endpoints",
+    )
+    compare.add_argument("--baseline-target", type=Path, required=True)
+    compare.add_argument("--candidate-target", type=Path, required=True)
+    compare.add_argument("--suite", type=Path, required=True)
+    compare.add_argument("--atol", type=float, default=0.0)
+    compare.add_argument("--rtol", type=float, default=0.0)
+    compare.add_argument("--report", type=Path)
+    compare.add_argument(
+        "--max-mismatch-examples",
+        type=int,
+        help="limit per-tensor details in terminal output when --report stores the full JSON evidence",
+    )
     return parser
 
 
@@ -174,6 +204,117 @@ def _run_test(target_path: Path, suite_path: Path) -> int:
     return int(ExitCode.EXECUTION_ERROR)
 
 
+def _run_benchmark(
+    target_path: Path,
+    suite_path: Path,
+    case_id: str | None,
+    request_count: int,
+    warmup_count: int,
+    max_duration_seconds: float,
+) -> int:
+    target = load_target_config(target_path)
+    suite = load_test_suite(suite_path)
+    selected_case = next(
+        (case for case in suite if case_id is None or case.case_id == case_id), None
+    )
+    if selected_case is None:
+        requested = "the first suite case" if case_id is None else repr(case_id)
+        raise ConfigurationError(f"Benchmark case {requested} was not found")
+    report = run_benchmark(
+        target,
+        selected_case,
+        request_count=request_count,
+        warmup_count=warmup_count,
+        max_duration_seconds=max_duration_seconds,
+    )
+    print(json.dumps(report.to_dict(), indent=2, ensure_ascii=False, allow_nan=False))
+    return (
+        int(ExitCode.SUCCESS)
+        if report.outcome is GateOutcome.PASS
+        else int(ExitCode.EXECUTION_ERROR)
+    )
+
+
+def _run_compare(
+    baseline_path: Path,
+    candidate_path: Path,
+    suite_path: Path,
+    atol: float,
+    rtol: float,
+    report_path: Path | None,
+    max_mismatch_examples: int | None,
+) -> int:
+    if report_path is not None:
+        if not report_path.parent.exists() or not report_path.parent.is_dir():
+            raise ConfigurationError("Report parent directory must already exist")
+        if report_path.exists() or report_path.is_symlink():
+            raise ConfigurationError(
+                "Report already exists; refusing to overwrite evidence"
+            )
+    if max_mismatch_examples is not None:
+        if report_path is None:
+            raise ConfigurationError(
+                "--max-mismatch-examples requires --report so complete JSON evidence is preserved"
+            )
+        if not 0 <= max_mismatch_examples <= 100:
+            raise ConfigurationError(
+                "--max-mismatch-examples must be between 0 and 100"
+            )
+    report = compare_suite(
+        load_target_config(baseline_path),
+        load_target_config(candidate_path),
+        load_test_suite(suite_path),
+        atol=atol,
+        rtol=rtol,
+    )
+    report_document = report.to_dict()
+    if report_path is None:
+        print(
+            json.dumps(report_document, indent=2, ensure_ascii=False, allow_nan=False)
+        )
+    else:
+        write_json_report(report_path, report_document)
+        detail_limit = 10 if max_mismatch_examples is None else max_mismatch_examples
+        summary = report_document.get("summary")
+        if not isinstance(summary, dict):
+            raise ConfigurationError("Comparison report summary is invalid")
+        lines = [
+            f"InferSeal comparison: {report.outcome.value}",
+            f"Complete JSON report: {report_path}",
+            (
+                f"Cases: {summary['case_count']}; passed: {summary['passed']}; "
+                f"failed: {summary['failed']}; errored: {summary['errored']}"
+            ),
+        ]
+        for case in report.cases:
+            lines.append(
+                f"[{case.state.value}] {case.case_id}: "
+                f"{case.classification.value} — {case.summary}"
+            )
+            for difference in case.differences[:detail_limit]:
+                detail = (
+                    f"  {difference.tensor_name}: {difference.classification.value}; "
+                    f"changed={difference.changed_count}; mismatches={difference.mismatch_count}"
+                )
+                if difference.max_absolute_difference is not None:
+                    detail += (
+                        f"; max_abs={difference.max_absolute_difference}; "
+                        f"index={difference.max_absolute_index}"
+                    )
+                lines.append(detail)
+            omitted = len(case.differences) - min(len(case.differences), detail_limit)
+            if omitted:
+                lines.append(
+                    f"  ... {omitted} additional tensor detail(s) saved in the full report"
+                )
+        print("\n".join(lines))
+    if report.outcome is GateOutcome.PASS:
+        return int(ExitCode.SUCCESS)
+    if report.outcome is GateOutcome.FAIL:
+        return int(ExitCode.VERIFICATION_FAILED)
+    return int(ExitCode.EXECUTION_ERROR)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the CLI and return a stable process exit code."""
     parser = build_parser()
@@ -192,8 +333,30 @@ def main(argv: Sequence[str] | None = None) -> int:
                 return _run_contract_diff(arguments.target, arguments.lock)
         if arguments.command == "test":
             return _run_test(arguments.target, arguments.suite)
+        if arguments.command == "benchmark":
+            return _run_benchmark(
+                arguments.target,
+                arguments.suite,
+                arguments.case_id,
+                arguments.requests,
+                arguments.warmup,
+                arguments.max_duration_seconds,
+            )
+        if arguments.command == "compare":
+            return _run_compare(
+                arguments.baseline_target,
+                arguments.candidate_target,
+                arguments.suite,
+                arguments.atol,
+                arguments.rtol,
+                arguments.report,
+                arguments.max_mismatch_examples,
+            )
         parser.error("unknown command")
     except ConfigurationError as exc:
+        print(f"inferseal: invalid input: {exc}", file=sys.stderr)
+        return int(ExitCode.INVALID_INPUT)
+    except ValidationError as exc:
         print(f"inferseal: invalid input: {exc}", file=sys.stderr)
         return int(ExitCode.INVALID_INPUT)
     except InferSealError as exc:

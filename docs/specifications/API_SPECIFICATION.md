@@ -67,3 +67,13 @@ The supported Phase 3 surface is exported from `inferseal.public_api`:
 - Explicit unsupported JSON datatype signals: `UnsupportedCapabilityError`.
 
 Lock output uses exclusive-create semantics and `diff_contract` never mutates the lock. Golden execution is sequential, performs one POST per case with no automatic retry, and returns case-level PASS/FAIL/ERROR values. The supported JSON datatype allowlist and numeric tolerance semantics are defined in ADR-0016 and `FOUNDATION_API.md`.
+
+
+## Phase 4 Python API
+
+The supported Phase 4 surface is exported from `inferseal.public_api`:
+
+- Benchmarking: `run_benchmark`, `nearest_rank_percentile`, `BenchmarkReport`. The runner is sequential and budgeted; the report distinguishes client-observed request latency from server compute time.
+- Differential comparison: `compare_suite`, `ComparisonReport`, `CaseComparison`, `TensorDifference`, `DifferenceClass`. The baseline receives each case before the candidate; both receive the same request ID and JSON input representation.
+
+`benchmark-report.v1` and `comparison-report.v1` are versioned schema resources. Comparison reports deliberately exclude raw tensor payload values and do not infer causal explanations. Numeric differences retain exact integer subtraction for INT/UINT tensors and use the explicit `atol + rtol * abs(baseline)` threshold. CLI comparison reports are written with exclusive-create semantics; a terminal detail limit does not truncate the saved JSON evidence.
