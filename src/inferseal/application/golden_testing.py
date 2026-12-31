@@ -6,8 +6,14 @@ import time
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 
+from inferseal.application.contract_lock import contract_fingerprint
 from inferseal.configuration.target import TargetConfig
-from inferseal.domain.errors import InferSealError, InternalError, ValidationError
+from inferseal.domain.errors import (
+    InferSealError,
+    InternalError,
+    ProtocolError,
+    ValidationError,
+)
 from inferseal.domain.model_signature import ModelSignature
 from inferseal.domain.outcomes import CheckState, GateOutcome
 from inferseal.domain.policy import Policy
@@ -218,6 +224,7 @@ def run_golden_suite(
     suite: tuple[TestCase, ...],
     *,
     policy: Policy | None = None,
+    expected_signature: ModelSignature | None = None,
     environ: Mapping[str, str] | None = None,
 ) -> GoldenSuiteReport:
     """Run explicit test cases sequentially, with one no-retry POST per case."""
@@ -228,6 +235,12 @@ def run_golden_suite(
     client = KServeV2RestClient(target, transport)
     metadata = client.model_metadata()
     signature = metadata.signature
+    if expected_signature is not None and contract_fingerprint(
+        signature
+    ) != contract_fingerprint(expected_signature):
+        raise ProtocolError(
+            "Model metadata changed after replay preflight; no inference requests were sent"
+        )
     results: list[GoldenCaseResult] = []
 
     for case in suite:

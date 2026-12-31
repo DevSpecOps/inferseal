@@ -17,6 +17,9 @@ EXPECTED_SCHEMAS = {
     "discovery.v1.schema.json": "urn:inferseal:schema:discovery:v1",
     "policy.v1.schema.json": "urn:inferseal:schema:policy:v1",
     "suite.v1.schema.json": "urn:inferseal:schema:suite:v1",
+    "capsule-manifest.v1.schema.json": "urn:inferseal:schema:capsule-manifest:v1",
+    "capsule-verification.v1.schema.json": "urn:inferseal:schema:capsule-verification:v1",
+    "capsule-replay-report.v1.schema.json": "urn:inferseal:schema:capsule-replay-report:v1",
 }
 
 

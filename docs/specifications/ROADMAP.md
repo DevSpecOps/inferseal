@@ -74,12 +74,15 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 ## Phase 6 — Replay Capsules
 
-- Deterministic `.iscapsule` archive.
-- Manifest, file sizes and hashes.
-- Safe archive validation and offline verify.
-- Replay against a selected target endpoint.
+**Implementation status:** implemented on `feature/phase-6-replay-capsules`; pending full validation and PR review.
 
-**Exit gate:** reproducible archive tests, malicious archive tests and end-to-end replay pass.
+- Deterministic `.iscapsule` ZIP archive with a strict four-member allowlist, fixed metadata and byte-for-byte reproducibility.
+- Manifest v1 with per-member sizes/SHA-256, contract/policy identity, ordered case IDs and a manifest self-hash.
+- Strict offline verifier with bounded parsing and rejection of traversal, absolute/drive/backslash paths, duplicate/unexpected members, symlinks, encryption/compression, oversized contents, unsupported versions, CRC/hash mismatch and noncanonical ZIP structure. No archive member path is extracted.
+- CLI `capsule export`, `capsule verify` and `replay`; typed Python API and manifest/verification/replay schemas.
+- Replay is against a separately selected target, checks discovery and contract compatibility before sending POST, and runs sequential golden cases without retries.
+
+**Exit gate:** byte-for-byte reproducibility, malicious archive rejection, offline verification and deterministic local end-to-end replay all pass.
 
 ## Phase 7 — Quality and security closure
 

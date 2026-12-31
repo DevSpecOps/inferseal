@@ -84,3 +84,10 @@ The supported Phase 4 surface is exported from `inferseal.public_api`:
 The Phase 5 application surface is exported from `inferseal.public_api`: `run_gate`, `GateReport` and `verify_gate_receipt`. A gate uses the versioned `Policy`, emits one `CheckResult` per required check plus a deterministic coverage ledger, and creates `inferseal.gate-receipt.v1`. `GateReport.to_receipt()` returns the self-hashed canonical receipt document; persist it with the exclusive-create report writer.
 
 `verify_gate_receipt(path, policy_path=..., target_path=..., suite_path=..., contract_lock_path=..., baseline_target_path=...)` is strictly offline. It always validates structure, coverage semantics and receipt self-hash; any supplied original file is normalized/redacted and fingerprinted again. It does not attest to model accuracy or correctness.
+
+
+## Phase 6 Python API
+
+The Phase 6 public surface is exported from `inferseal.public_api`: `export_capsule`, `load_capsule`, `verify_capsule`, `ReplayCapsule`, `CapsuleVerification`, `replay_capsule` and `ReplayReport`. Capsule creation consumes explicit suite cases, a validated policy and a reviewed contract lock. Verification is offline and returns `endpoint_contacted=false`; replay takes a separate explicit `TargetConfig`, verifies discovery and contract compatibility before any inference POST, and then uses the existing sequential golden runner. No target or credential configuration is loaded from the capsule.
+
+The versioned schema resources are `capsule-manifest.v1`, `capsule-verification.v1` and `capsule-replay-report.v1`. ZIP integrity hashes do not authenticate the creator.

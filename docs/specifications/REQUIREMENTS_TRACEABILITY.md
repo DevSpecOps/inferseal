@@ -16,7 +16,7 @@ This matrix connects requirements to implementation areas and the tests required
 | FR-039–FR-044 | `application/benchmarking.py` | Warm-up, monotonic clock, known-sample percentile tests, budget limits, sequential behavior |
 | FR-045–FR-050 | `domain/policy.py`, `application/gate.py`, `cli.py` | Policy validation, truth table, no vacuous PASS, stable CLI exit codes |
 | FR-051–FR-056 | `evidence/report.py`, `evidence/receipt.py` | JSON schema, coverage arithmetic, hash consistency, offline verification, privacy checks |
-| FR-057–FR-061 | `evidence/capsule.py`, `evidence/archive_safety.py`, `application/replay.py` | Deterministic archive, round trip, traversal/duplicate/oversize/hash rejection, replay |
+| FR-057–FR-061 | `evidence/capsule.py`, `application/replay.py` | Deterministic four-member ZIP, canonical manifest/self-hash, round trip, traversal/absolute/duplicate/symlink/oversize/unsupported-version/hash rejection, offline verify, contract-gated replay |
 | FR-062–FR-065 | `cli.py`, `public_api.py` | CLI command suite, API contract tests, CLI/API result parity |
 | FR-066–FR-070 | Future modules | Added only after a separate scope decision and ADR |
 

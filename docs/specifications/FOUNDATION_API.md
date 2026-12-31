@@ -3,7 +3,7 @@
 - Version: 0.1.0-draft
 - Status: Phase 1 implementation contract; subject to the 1.0 public API freeze.
 
-This document records the concrete package/domain contracts introduced in Phases 1–3. Implemented commands include `--help`, `--version`, `discover`, `contract freeze`, `contract diff` and `test`. Gate evaluation, evidence receipt and replay commands remain later roadmap work.
+This document records the concrete package/domain contracts introduced in Phases 1–6. Implemented commands include `discover`, contract lock operations, golden testing, benchmarking, differential comparison, policy gate/receipt verification and replay capsule export/verification/replay.
 
 ## Runtime and package
 
@@ -62,3 +62,8 @@ A contract draft is generated only when explicitly requested with `discover --co
 ## Canonical JSON
 
 Schema IDs use stable URNs such as `urn:inferseal:schema:target:v1`, avoiding an unowned placeholder domain. Canonicalization ID: `inferseal.canonical-json.v1`. Object keys are sorted; separators are compact; UTF-8 is used; NaN/Infinity and non-string object keys are rejected. Arrays retain order. SHA-256 helpers return lowercase hexadecimal digests. These hashes are integrity fingerprints, not digital signatures or proof of author identity.
+
+
+## Replay capsule v1
+
+The `.iscapsule` archive is a deterministic ZIP_STORED container with exactly `contract.lock.json`, `manifest.json`, `policy.json` and `suite.jsonl`. Member order, timestamp and permissions are fixed. The manifest contains the canonical case order, policy/contract identities, member lengths and SHA-256 values plus its own hash. Verification checks the complete ZIP structure and all embedded documents offline without extracting untrusted member paths. Replay is performed only against a caller-supplied target after discovery and contract compatibility checks. Capsule target/credential information is not stored.
