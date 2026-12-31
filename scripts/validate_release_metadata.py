@@ -1,4 +1,4 @@
-"""Validate InferSeal's project metadata against a GitHub release tag."""
+"""Validate InferSeal metadata and classify supported PyPI release milestones."""
 
 from __future__ import annotations
 
@@ -10,11 +10,34 @@ from pathlib import Path
 
 EXPECTED_NAME = "inferseal"
 EXPECTED_REQUIRES_PYTHON = ">=3.11"
+_STABLE_TAG = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z")
+
+
+def classify_release_tag(release_tag: str) -> str | None:
+    """Return ``major`` or ``patch-milestone`` for supported stable tags.
+
+    Major releases use ``vX.0.0`` for X >= 1. Intermediate public patch
+    releases use every fifth patch number (``vX.Y.5``, ``vX.Y.10``, ...).
+    Other stable semantic versions and prerelease tags are not publishable.
+    """
+    match = _STABLE_TAG.fullmatch(release_tag)
+    if match is None:
+        return None
+    major, minor, patch = (int(part) for part in match.groups())
+    if major >= 1 and minor == 0 and patch == 0:
+        return "major"
+    if patch > 0 and patch % 5 == 0:
+        return "patch-milestone"
+    return None
 
 
 def validate(
-    project_file: Path, release_tag: str, *, require_major_release: bool = False
+    project_file: Path,
+    release_tag: str,
+    *,
+    require_publishable_release: bool = False,
 ) -> list[str]:
+    """Check project name/version/Python floor and zero-dependency invariants."""
     errors: list[str] = []
     if not project_file.is_file():
         return [f"Project metadata file not found: {project_file}"]
@@ -34,13 +57,15 @@ def validate(
 
     version = project.get("version")
     expected_version = release_tag.removeprefix("v")
-    if not re.fullmatch(r"v[0-9][A-Za-z0-9.!+_-]*", release_tag):
+    tag_match = _STABLE_TAG.fullmatch(release_tag)
+    if tag_match is None:
         errors.append(
-            f"Release tag must begin with 'v' and contain a version: {release_tag!r}"
+            "Release tag must be a stable semantic version in vMAJOR.MINOR.PATCH form"
         )
-    if require_major_release and not re.fullmatch(r"v[1-9][0-9]*\.0\.0", release_tag):
+    elif require_publishable_release and classify_release_tag(release_tag) is None:
         errors.append(
-            "PyPI publication is restricted to stable major release tags matching vX.0.0"
+            "PyPI publication requires a major tag vX.0.0 or a fifth-patch "
+            "milestone vX.Y.Z where Z is a positive multiple of 5"
         )
     if not isinstance(version, str) or not version:
         errors.append("[project].version must be a static non-empty string")
@@ -100,26 +125,43 @@ def main() -> int:
     parser.add_argument("--project-file", type=Path, default=Path("pyproject.toml"))
     parser.add_argument("--release-tag", required=True)
     parser.add_argument(
-        "--require-major-release",
+        "--require-publishable-release",
         action="store_true",
-        help="require a stable vX.0.0 major-release tag (used by the PyPI publisher)",
+        help="require vX.0.0 or a stable fifth-patch milestone vX.Y.(5n)",
+    )
+    parser.add_argument(
+        "--github-output",
+        type=Path,
+        help="append the release_channel output to a GitHub Actions output file",
     )
     args = parser.parse_args()
 
     errors = validate(
         args.project_file,
         args.release_tag,
-        require_major_release=args.require_major_release,
+        require_publishable_release=args.require_publishable_release,
     )
     if errors:
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)
         return 1
 
+    channel = classify_release_tag(args.release_tag)
+    if args.github_output is not None:
+        try:
+            with args.github_output.open("a", encoding="utf-8") as output:
+                output.write(f"release_channel={channel or 'development'}\n")
+        except OSError as exc:
+            print(
+                f"ERROR: could not write GitHub Actions output: {exc}", file=sys.stderr
+            )
+            return 1
+
     print(
         f"Release metadata PASS: distribution={EXPECTED_NAME}, "
         f"version={args.release_tag.removeprefix('v')}, "
-        f"requires-python={EXPECTED_REQUIRES_PYTHON}, runtime-dependencies=0"
+        f"requires-python={EXPECTED_REQUIRES_PYTHON}, runtime-dependencies=0, "
+        f"release-channel={channel or 'development'}"
     )
     return 0
 

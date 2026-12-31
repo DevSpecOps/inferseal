@@ -16,5 +16,6 @@
 | [0012](ADR-0012-differential-failure-atlas.md) | Differential Failure Atlas | Accepted in principle |
 | [0013](ADR-0013-pypi-package-name.md) | Previous InferGate namespace proposal | Superseded |
 | [0014](ADR-0014-unified-inferseal-identity.md) | Unified InferSeal product/package identity | Accepted in principle |
+| [0015](ADR-0015-tiered-release-cadence.md) | Fifth-patch milestone and mandatory major-release matrix | Accepted |
 
 Accepted in principle means the product direction is approved; the exact public schema/command contract remains subject to specification review and implementation tests.

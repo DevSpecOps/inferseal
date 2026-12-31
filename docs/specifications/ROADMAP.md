@@ -26,7 +26,7 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 - JSON target/policy loaders and JSONL suite loader.
 - Initial unit-test harness and local HTTP fixture server.
 
-**Exit gate:** clean install, CLI skeleton, strict typing and initial unit test suite pass. Hosted Python-version matrix is reserved for the eventual `X.0.0` milestone PR; that gate must also add the complete supported OS/CPU matrix before public release.
+**Exit gate:** clean install, CLI skeleton, strict typing and initial unit test suite pass. Every PR runs the single-platform regression/quality/package gate. Fifth-patch milestones may publish after this gate; `X.0.0` releases additionally require the complete supported OS/CPU/CPython matrix.
 
 ## Phase 2 — Protocol and discovery
 
@@ -85,12 +85,14 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 **Exit gate:** all declared gates pass; infrastructure gaps remain explicitly unresolved and are not represented as passing.
 
-## Phase 8 — 1.0 release candidate and release
+## Phase 8 — Release candidate and release
 
 - Public API and schema compatibility review.
 - Competitive scan refresh.
 - Supply-chain and security review.
-- PyPI test/publish workflow after release approval.
+- Fifth-patch milestone releases (`X.Y.5`, `X.Y.10`, ...) after single-platform regression, quality/security and packaging gates; Apple Silicon optional/non-blocking.
+- Major releases (`X.0.0`) only after the full OS/CPU/CPython matrix passes, including Apple Silicon ARM64.
+- PyPI Trusted Publishing workflow after release approval; ineligible tags fail closed.
 
 **Exit gate:** release checklist complete and all blocking issues closed.
 

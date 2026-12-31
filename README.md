@@ -19,7 +19,7 @@ The public GitHub repository is [DevSpecOps/inferseal](https://github.com/DevSpe
 
 ## Publication status
 
-No PyPI package has been published. The first public release is blocked on implementation, the complete cross-platform quality/security gate and explicit release approval. Intermediate development versions are not released to PyPI.
+No PyPI package has been published yet. Public patch releases are planned at every fifth patch milestone (`X.Y.5`, `X.Y.10`, and so on) after the single-platform regression, quality/security and packaging gates pass. Major releases (`X.0.0`) require the full supported OS/CPU/Python matrix before publication.
 
 ## Why InferSeal?
 
@@ -73,7 +73,7 @@ Remote targets require HTTPS. Cleartext HTTP is limited to loopback targets with
 
 ## Continuous integration and publishing
 
-Major-release PRs carrying the `major-release` label run the hosted Python 3.11–3.15 matrix, static quality/security checks and a wheel/sdist clean-install packaging gate. Routine development PRs use the documented local quality gate. The complete supported OS/CPU matrix remains a mandatory precondition for the first `X.0.0` release and is not represented by the current Linux-only bootstrap workflow. Releases are published through GitHub Actions using PyPI Trusted Publishing (OIDC). See [the publishing guide](docs/PUBLISHING.md). No PyPI API token is stored in GitHub Secrets.
+Every pull request runs the full test suite on Linux x86_64 / Python 3.11, static quality/security checks and wheel/sdist clean-install validation. Fifth-patch milestone releases (`X.Y.5`, `X.Y.10`, ...) use this single-platform release gate; Apple Silicon testing is optional and non-blocking. Major releases (`X.0.0`) require the full 30-job matrix: six OS/CPU combinations (Linux x86_64/ARM64, Windows x86_64/ARM64, macOS Intel/Apple Silicon) across Python 3.11–3.15. GitHub Actions publishes verified artifacts through PyPI Trusted Publishing (OIDC). See [the publishing guide](docs/PUBLISHING.md). No PyPI API token is stored in GitHub Secrets.
 
 ## License
 

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import io
 import os
+import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -53,31 +55,104 @@ class ReleaseMetadataTests(unittest.TestCase):
             [],
         )
 
+    def test_classifies_major_and_fifth_patch_milestones(self) -> None:
+        cases = {
+            "v1.0.0": "major",
+            "v2.0.0": "major",
+            "v0.1.5": "patch-milestone",
+            "v1.0.5": "patch-milestone",
+            "v1.2.10": "patch-milestone",
+            "v3.7.25": "patch-milestone",
+            "v1.2.3": None,
+            "v1.2.0": None,
+            "v2.1.0": None,
+            "v1.0.4": None,
+            "v1.0.5rc1": None,
+            "v01.0.5": None,
+            "v1.0.05": None,
+        }
+        for tag, expected in cases.items():
+            with self.subTest(tag=tag):
+                self.assertEqual(
+                    validate_release_metadata.classify_release_tag(tag), expected
+                )
+
     def test_accepts_stable_major_release_when_required(self) -> None:
         project = VALID_PROJECT.replace('version = "1.2.3"', 'version = "2.0.0"')
         Path("pyproject.toml").write_text(project, encoding="utf-8")
         Path("src/inferseal/__init__.py").write_text('__version__ = "2.0.0"\n')
         self.assertEqual(
             validate_release_metadata.validate(
-                Path("pyproject.toml"), "v2.0.0", require_major_release=True
+                Path("pyproject.toml"),
+                "v2.0.0",
+                require_publishable_release=True,
             ),
             [],
         )
 
-    def test_rejects_intermediate_versions_for_pypi_publication(self) -> None:
-        for version in ("1.2.3", "1.0.1", "0.0.0", "2.0.0rc1"):
+    def test_accepts_fifth_patch_milestone_when_required(self) -> None:
+        project = VALID_PROJECT.replace('version = "1.2.3"', 'version = "1.2.10"')
+        Path("pyproject.toml").write_text(project, encoding="utf-8")
+        Path("src/inferseal/__init__.py").write_text('__version__ = "1.2.10"\n')
+        self.assertEqual(
+            validate_release_metadata.validate(
+                Path("pyproject.toml"),
+                "v1.2.10",
+                require_publishable_release=True,
+            ),
+            [],
+        )
+
+    def test_rejects_non_milestone_and_prerelease_versions_for_publication(
+        self,
+    ) -> None:
+        versions = ("1.2.3", "1.0.1", "1.0.4", "1.2.0", "0.0.0", "2.0.0rc1")
+        for version in versions:
             with self.subTest(version=version):
                 project = VALID_PROJECT.replace("1.2.3", version)
                 Path("pyproject.toml").write_text(project, encoding="utf-8")
-                errors = validate_release_metadata.validate(
-                    Path("pyproject.toml"), f"v{version}", require_major_release=True
+                Path("src/inferseal/__init__.py").write_text(
+                    f'__version__ = "{version}"\n', encoding="utf-8"
                 )
+                errors = validate_release_metadata.validate(
+                    Path("pyproject.toml"),
+                    f"v{version}",
+                    require_publishable_release=True,
+                )
+                self.assertTrue(errors)
                 self.assertTrue(
                     any(
-                        "restricted to stable major release" in error
+                        "fifth-patch milestone" in error
+                        or "stable semantic version" in error
                         for error in errors
                     )
                 )
+
+    def test_github_output_contains_classified_release_channel(self) -> None:
+        project = VALID_PROJECT.replace('version = "1.2.3"', 'version = "1.0.5"')
+        Path("pyproject.toml").write_text(project, encoding="utf-8")
+        Path("src/inferseal/__init__.py").write_text('__version__ = "1.0.5"\n')
+        output = Path("github-output.txt")
+        completed = subprocess.run(
+            [
+                sys.executable,
+                str(ROOT / "scripts" / "validate_release_metadata.py"),
+                "--project-file",
+                "pyproject.toml",
+                "--release-tag",
+                "v1.0.5",
+                "--require-publishable-release",
+                "--github-output",
+                str(output),
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        self.assertEqual(
+            output.read_text(encoding="utf-8"), "release_channel=patch-milestone\n"
+        )
 
     def test_rejects_tag_version_mismatch(self) -> None:
         errors = validate_release_metadata.validate(Path("pyproject.toml"), "v1.2.4")

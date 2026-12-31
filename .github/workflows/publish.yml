@@ -13,13 +13,16 @@ concurrency:
 
 jobs:
   build:
-    name: Build and verify distributions
+    name: Validate, test and build distributions
     if: ${{ !github.event.release.prerelease }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     permissions:
       contents: read
+    outputs:
+      release_channel: ${{ steps.release_metadata.outputs.release_channel }}
     steps:
-      - name: Check out source
+      - name: Check out release tag
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
       - name: Set up Python
@@ -27,16 +30,34 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Validate release metadata and project invariants
+      - name: Validate release metadata and milestone policy
+        id: release_metadata
         run: >-
           python scripts/validate_release_metadata.py
           --release-tag "${GITHUB_REF_NAME}"
-          --require-major-release
+          --require-publishable-release
+          --github-output "${GITHUB_OUTPUT}"
 
-      - name: Install build tools
-        run: python -m pip install --upgrade build twine pytest
+      - name: Install quality, test and build tools
+        run: python -m pip install --upgrade ruff mypy bandit build twine pytest
 
-      - name: Run test suite
+      - name: Ruff lint
+        run: ruff check scripts src tests
+
+      - name: Ruff format
+        run: ruff format --check scripts src tests
+
+      - name: Strict type checking
+        run: mypy --strict src/inferseal scripts/validate_release_metadata.py scripts/validate_distributions.py
+
+      - name: Bandit
+        run: bandit -q -r scripts src
+
+      - name: Compile Python sources
+        run: python -m compileall -q src scripts tests
+
+      - name: Run single-platform regression suite for fifth-patch milestone
+        if: ${{ steps.release_metadata.outputs.release_channel == 'patch-milestone' }}
         run: python -m pytest -q
 
       - name: Build wheel and source distribution
@@ -50,7 +71,15 @@ jobs:
       - name: Check distribution metadata
         run: python -m twine check dist/*
 
-      - name: Upload distributions
+      - name: Install wheel in a clean virtual environment
+        run: |
+          python -m venv "${RUNNER_TEMP}/inferseal-clean-venv"
+          "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -m pip install --no-deps dist/*.whl
+          "${RUNNER_TEMP}/inferseal-clean-venv/bin/inferseal" --version
+          "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -c 'from importlib.resources import files; package = files("inferseal"); assert package.joinpath("py.typed").is_file(); assert {item.name for item in package.joinpath("schemas").iterdir()} == {"target.v1.schema.json", "policy.v1.schema.json", "suite.v1.schema.json", "contract-draft.v1.schema.json", "discovery.v1.schema.json"}; print("PEP 561 and schema resources: PASS")'
+          "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -m pip check
+
+      - name: Upload verified distributions
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: python-distributions
@@ -58,11 +87,53 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  publish:
-    name: Publish distributions to PyPI
+  major_matrix:
+    name: Mandatory major-release OS/CPU/Python matrix (${{ matrix.platform }}, Python ${{ matrix.python-version }})
     needs: build
-    if: ${{ !github.event.release.prerelease }}
-    runs-on: ubuntu-latest
+    if: ${{ needs.build.outputs.release_channel == 'major' }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        include:
+          - platform: Linux x86_64
+            runner: ubuntu-24.04
+          - platform: Linux ARM64
+            runner: ubuntu-24.04-arm
+          - platform: Windows x86_64
+            runner: windows-2025
+          - platform: Windows ARM64
+            runner: windows-11-arm
+          - platform: macOS Intel x86_64
+            runner: macos-26-intel
+          - platform: macOS Apple Silicon ARM64
+            runner: macos-26
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install test runner
+        run: python -m pip install --upgrade pytest
+
+      - name: Run complete test suite
+        run: python -m pytest -q
+
+  publish:
+    name: Publish verified artifacts to PyPI
+    needs: [build, major_matrix]
+    if: >-
+      ${{ always() && needs.build.result == 'success' &&
+          ((needs.build.outputs.release_channel == 'patch-milestone' && needs.major_matrix.result == 'skipped') ||
+           (needs.build.outputs.release_channel == 'major' && needs.major_matrix.result == 'success')) }}
+    runs-on: ubuntu-24.04
     environment:
       name: pypi
       url: https://pypi.org/p/inferseal
