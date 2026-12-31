@@ -116,10 +116,10 @@ Priority labels: `MUST` = required for MVP acceptance; `SHOULD` = implement if i
 
 | ID | Priority | Requirement | Acceptance evidence |
 |---|---|---|---|
-| FR-062 | MUST | The CLI shall provide `discover`, `inspect`, `contract freeze`, `contract diff`, `test`, `benchmark`, `compare`, `gate`, `capsule export`, `capsule verify`, `replay` and `verify` commands or documented equivalent command grouping. | CLI command tests. |
-| FR-063 | MUST | The Python API shall expose typed entry points for inspection, suite execution, comparison and gate evaluation without shelling out to the CLI. | API tests. |
+| FR-062 | MUST | The CLI shall provide `discover`, `inspect` (as an alias), `contract freeze`, `contract diff`, `test`, `benchmark`, `compare`, `gate`, `capsule export`, `capsule verify`, `replay` and `verify` commands or documented equivalent command grouping. | CLI command tests. |
+| FR-063 | MUST | The Python API shall expose typed entry points for inspection, suite execution, comparison, gate evaluation and capsule replay without shelling out to the CLI. | API tests. |
 | FR-064 | MUST | CLI and Python API shall share the same application/domain services and outcome semantics. | Cross-interface contract tests. |
-| FR-065 | MUST | Help text, errors and diagnostics shall be suitable for non-interactive CI use. | CLI snapshot and CI integration tests. |
+| FR-065 | MUST | Help text, errors and diagnostics shall be suitable for non-interactive CI use; terminal output shall be human-readable by default and `--format json` shall provide versioned machine-readable results/errors. | CLI snapshot, output-mode, error-schema and CI integration tests. |
 
 ## K. Explicitly deferred capabilities
 

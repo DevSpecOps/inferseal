@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import sys
 from collections.abc import Sequence
@@ -33,16 +35,122 @@ from inferseal.evidence.receipt_verifier import verify_gate_receipt
 from inferseal.evidence.report_writer import write_json_report
 
 
+def _add_output_format(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--format",
+        dest="output_format",
+        choices=("human", "json"),
+        default="human",
+        help="output style: readable terminal text (default) or machine-readable JSON",
+    )
+
+
+def _emit_document(
+    document: object,
+    output_format: str,
+    human_lines: Sequence[str],
+) -> None:
+    if output_format == "json":
+        print(json.dumps(document, indent=2, ensure_ascii=False, allow_nan=False))
+        return
+    print("\n".join(human_lines))
+
+
+def _human_discovery(payload: dict[str, object]) -> list[str]:
+    target = payload.get("target")
+    target_data = target if isinstance(target, dict) else {}
+    model_name = target_data.get("model_name", "unknown")
+    base_url = target_data.get("base_url", "unknown")
+    outcome = payload.get("outcome", "ERROR")
+    lines = [
+        f"Discovery: {outcome}",
+        f"Model: {model_name}",
+        f"Endpoint: {base_url}",
+        "Checks:",
+    ]
+    checks = payload.get("checks")
+    if isinstance(checks, list):
+        for item in checks:
+            if isinstance(item, dict):
+                lines.append(
+                    f"  [{item.get('state', 'UNKNOWN')}] "
+                    f"{item.get('check_id', 'unknown')}: "
+                    f"{item.get('summary', '')}"
+                )
+    coverage = payload.get("coverage")
+    if isinstance(coverage, dict):
+        lines.append(
+            "Coverage: "
+            f"{coverage.get('passed', 0)}/{coverage.get('required_total', 0)} passed; "
+            f"failed={coverage.get('failed', 0)}, errored={coverage.get('errored', 0)}, "
+            f"skipped={coverage.get('skipped', 0)}, not_run={coverage.get('not_run', 0)}"
+        )
+    draft = payload.get("contract_draft")
+    if isinstance(draft, dict):
+        lines.append(f"Contract draft: {draft.get('path')} (DRAFT)")
+    return lines
+
+
+def _human_check_summary(
+    label: str, outcome: str, summary: object, *, detail: str | None = None
+) -> list[str]:
+    lines = [f"{label}: {outcome}"]
+    if isinstance(summary, dict):
+        for key in ("total", "case_count", "required_total"):
+            if key in summary:
+                lines.append(f"  {key.replace('_', ' ').capitalize()}: {summary[key]}")
+        counters = [
+            key
+            for key in ("passed", "failed", "errored", "skipped", "not_run")
+            if key in summary
+        ]
+        if counters:
+            lines.append("  " + ", ".join(f"{key}={summary[key]}" for key in counters))
+    elif isinstance(summary, str) and summary:
+        lines.append(f"  {summary}")
+    if detail:
+        lines.append(f"  {detail}")
+    return lines
+
+
+def _emit_cli_error(output_format: str, message: str, exit_code: ExitCode) -> None:
+    if output_format == "json":
+        category = {
+            ExitCode.INVALID_INPUT: "invalid_input",
+            ExitCode.VERIFICATION_FAILED: "verification_failure",
+            ExitCode.EXECUTION_ERROR: "execution_error",
+            ExitCode.INTEGRITY_ERROR: "integrity_error",
+            ExitCode.INTERNAL_ERROR: "internal_error",
+        }.get(exit_code, "unknown_error")
+        print(
+            json.dumps(
+                {
+                    "schema_version": "inferseal.cli-error.v1",
+                    "outcome": "ERROR",
+                    "category": category,
+                    "message": message,
+                    "exit_code": int(exit_code),
+                },
+                ensure_ascii=False,
+                allow_nan=False,
+            ),
+            file=sys.stderr,
+        )
+    else:
+        print(message, file=sys.stderr)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the currently implemented CLI surface."""
     parser = argparse.ArgumentParser(
         prog="inferseal",
         description="Framework-independent verification for deployed ML inference endpoints.",
         epilog=(
-            "'discover' is read-only and uses KServe V2 GET endpoints only. "
-            "'test', 'benchmark', 'compare' and 'gate' send only their explicit "
-            "inference POSTs, without automatic retries. Benchmark/comparison runs "
-            "are sequential; 'verify' checks receipts offline with no endpoint access. "
+            "'discover' (alias 'inspect') is read-only and uses KServe V2 GET endpoints only. "
+            "Commands default to human-readable output; use '--format json' for machine-readable output. "
+            "'test', 'benchmark', 'compare', 'gate' and 'replay' send only explicit inference POSTs, "
+            "without automatic retries. Benchmark/comparison runs are sequential; receipt/capsule "
+            "verification is offline and makes no endpoint requests. "
             "Run 'inferseal --version' for package information."
         ),
     )
@@ -52,6 +160,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command")
     discover = commands.add_parser(
         "discover",
+        aliases=["inspect"],
         help="inspect a KServe V2 endpoint and validate its model signature",
         description=(
             "Perform read-only KServe V2 health and metadata discovery. "
@@ -69,6 +178,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="create a new signature-only draft contract at this path (never overwrites)",
     )
+    _add_output_format(discover)
 
     contract = commands.add_parser(
         "contract", help="create and compare explicit model contract locks"
@@ -79,17 +189,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     freeze.add_argument("--target", type=Path, required=True)
     freeze.add_argument("--out", type=Path, required=True)
+    _add_output_format(freeze)
     contract_diff = contract_commands.add_parser(
         "diff", help="compare live model metadata to a saved contract lock (read-only)"
     )
     contract_diff.add_argument("--target", type=Path, required=True)
     contract_diff.add_argument("--lock", type=Path, required=True)
+    _add_output_format(contract_diff)
 
     test = commands.add_parser(
         "test", help="execute a sequential KServe V2 golden JSONL suite"
     )
     test.add_argument("--target", type=Path, required=True)
     test.add_argument("--suite", type=Path, required=True)
+    _add_output_format(test)
 
     benchmark = commands.add_parser(
         "benchmark", help="measure sequential client-observed inference latency"
@@ -100,6 +213,7 @@ def build_parser() -> argparse.ArgumentParser:
     benchmark.add_argument("--requests", type=int, default=100)
     benchmark.add_argument("--warmup", type=int, default=10)
     benchmark.add_argument("--max-duration-seconds", type=float, default=300.0)
+    _add_output_format(benchmark)
 
     compare = commands.add_parser(
         "compare",
@@ -116,6 +230,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         help="limit per-tensor details in terminal output when --report stores the full JSON evidence",
     )
+    _add_output_format(compare)
 
     gate = commands.add_parser(
         "gate",
@@ -131,6 +246,7 @@ def build_parser() -> argparse.ArgumentParser:
     gate.add_argument("--benchmark-warmups", type=int, default=10)
     gate.add_argument("--benchmark-max-duration-seconds", type=float, default=300.0)
     gate.add_argument("--report", type=Path, required=True)
+    _add_output_format(gate)
 
     verify = commands.add_parser(
         "verify", help="verify a gate receipt offline without contacting an endpoint"
@@ -141,6 +257,7 @@ def build_parser() -> argparse.ArgumentParser:
     verify.add_argument("--suite", type=Path)
     verify.add_argument("--contract-lock", type=Path)
     verify.add_argument("--baseline-target", type=Path)
+    _add_output_format(verify)
 
     capsule = commands.add_parser(
         "capsule", help="export and verify deterministic replay capsules"
@@ -155,10 +272,12 @@ def build_parser() -> argparse.ArgumentParser:
     capsule_export.add_argument("--policy", type=Path, required=True)
     capsule_export.add_argument("--contract-lock", type=Path, required=True)
     capsule_export.add_argument("--out", type=Path, required=True)
+    _add_output_format(capsule_export)
     capsule_verify = capsule_commands.add_parser(
         "verify", help="verify a capsule offline without contacting an endpoint"
     )
     capsule_verify.add_argument("capsule", type=Path)
+    _add_output_format(capsule_verify)
 
     replay = commands.add_parser(
         "replay", help="replay a verified capsule against an explicit target"
@@ -166,20 +285,24 @@ def build_parser() -> argparse.ArgumentParser:
     replay.add_argument("--capsule", type=Path, required=True)
     replay.add_argument("--target", type=Path, required=True)
     replay.add_argument("--report", type=Path)
+    _add_output_format(replay)
     return parser
 
 
-def _run_discover(target_path: Path, contract_output: Path | None) -> int:
+def _run_discover(
+    target_path: Path, contract_output: Path | None, output_format: str
+) -> int:
     target = load_target_config(target_path)
     report = discover_target(target)
     payload = report.to_dict()
     if contract_output is not None:
         if report.model_signature is None:
-            print(
+            _emit_cli_error(
+                output_format,
                 "inferseal: cannot create a contract draft because model metadata was not validated",
-                file=sys.stderr,
+                ExitCode.EXECUTION_ERROR,
             )
-            print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
+            _emit_document(payload, output_format, _human_discovery(payload))
             return int(ExitCode.EXECUTION_ERROR)
         created_path = write_contract_draft(contract_output, report.model_signature)
         payload["contract_draft"] = {
@@ -187,7 +310,7 @@ def _run_discover(target_path: Path, contract_output: Path | None) -> int:
             "status": "DRAFT",
         }
 
-    print(json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False))
+    _emit_document(payload, output_format, _human_discovery(payload))
     if report.outcome is GateOutcome.PASS:
         return int(ExitCode.SUCCESS)
     if report.outcome is GateOutcome.FAIL:
@@ -195,15 +318,14 @@ def _run_discover(target_path: Path, contract_output: Path | None) -> int:
     return int(ExitCode.EXECUTION_ERROR)
 
 
-def _run_contract_freeze(target_path: Path, output_path: Path) -> int:
+def _run_contract_freeze(
+    target_path: Path, output_path: Path, output_format: str
+) -> int:
     target = load_target_config(target_path)
     discovery = discover_target(target)
     if discovery.outcome is not GateOutcome.PASS or discovery.model_signature is None:
-        print(
-            json.dumps(
-                discovery.to_dict(), indent=2, ensure_ascii=False, allow_nan=False
-            )
-        )
+        payload = discovery.to_dict()
+        _emit_document(payload, output_format, _human_discovery(payload))
         return (
             int(ExitCode.VERIFICATION_FAILED)
             if discovery.outcome is GateOutcome.FAIL
@@ -211,40 +333,50 @@ def _run_contract_freeze(target_path: Path, output_path: Path) -> int:
         )
     created_path = write_contract_lock(output_path, discovery.model_signature)
     lock = load_contract_lock(created_path)
-    print(
-        json.dumps(
-            {
-                "schema_version": "inferseal.contract-freeze-result.v1",
-                "outcome": "PASS",
-                "status": "LOCKED",
-                "path": str(created_path),
-                "fingerprint": lock.fingerprint,
-                "model_signature": lock.signature.to_dict(),
-            },
-            indent=2,
-            ensure_ascii=False,
-            allow_nan=False,
-        )
+    payload = {
+        "schema_version": "inferseal.contract-freeze-result.v1",
+        "outcome": "PASS",
+        "status": "LOCKED",
+        "path": str(created_path),
+        "fingerprint": lock.fingerprint,
+        "model_signature": lock.signature.to_dict(),
+    }
+    _emit_document(
+        payload,
+        output_format,
+        [
+            "Contract lock: PASS",
+            f"Model: {lock.signature.model_name}",
+            f"Fingerprint: {lock.fingerprint}",
+            f"Created: {created_path}",
+        ],
     )
     return int(ExitCode.SUCCESS)
 
 
-def _run_contract_diff(target_path: Path, lock_path: Path) -> int:
+def _run_contract_diff(target_path: Path, lock_path: Path, output_format: str) -> int:
     lock = load_contract_lock(lock_path)
     discovery = discover_target(load_target_config(target_path))
     if discovery.outcome is not GateOutcome.PASS or discovery.model_signature is None:
-        print(
-            json.dumps(
-                discovery.to_dict(), indent=2, ensure_ascii=False, allow_nan=False
-            )
-        )
+        payload = discovery.to_dict()
+        _emit_document(payload, output_format, _human_discovery(payload))
         return (
             int(ExitCode.VERIFICATION_FAILED)
             if discovery.outcome is GateOutcome.FAIL
             else int(ExitCode.EXECUTION_ERROR)
         )
     report = diff_contract(lock, discovery.model_signature)
-    print(json.dumps(report.to_dict(), indent=2, ensure_ascii=False, allow_nan=False))
+    payload = report.to_dict()
+    human = [
+        f"Contract diff: {report.classification.value} ({report.outcome})",
+        f"Differences: {len(report.differences)}",
+    ]
+    for difference in report.differences:
+        human.append(
+            f"  [{difference.classification.value}] {difference.path}: "
+            f"{difference.change}; baseline={difference.baseline!r}; candidate={difference.candidate!r}"
+        )
+    _emit_document(payload, output_format, human)
     if report.outcome == "PASS":
         return int(ExitCode.SUCCESS)
     if report.outcome == "FAIL":
@@ -252,11 +384,24 @@ def _run_contract_diff(target_path: Path, lock_path: Path) -> int:
     return int(ExitCode.EXECUTION_ERROR)
 
 
-def _run_test(target_path: Path, suite_path: Path) -> int:
+def _run_test(target_path: Path, suite_path: Path, output_format: str) -> int:
     target = load_target_config(target_path)
     suite = load_test_suite(suite_path)
     report = run_golden_suite(target, suite)
-    print(json.dumps(report.to_dict(), indent=2, ensure_ascii=False, allow_nan=False))
+    payload = report.to_dict()
+    human = _human_check_summary(
+        "Golden suite",
+        report.outcome.value,
+        {
+            "total": len(report.cases),
+            "passed": report.passed,
+            "failed": report.failed,
+            "errored": report.errored,
+        },
+    )
+    for case in report.cases:
+        human.append(f"  [{case.state.value}] {case.case_id}: {case.summary}")
+    _emit_document(payload, output_format, human)
     if report.outcome is GateOutcome.PASS:
         return int(ExitCode.SUCCESS)
     if report.outcome is GateOutcome.FAIL:
@@ -271,6 +416,7 @@ def _run_benchmark(
     request_count: int,
     warmup_count: int,
     max_duration_seconds: float,
+    output_format: str,
 ) -> int:
     target = load_target_config(target_path)
     suite = load_test_suite(suite_path)
@@ -287,7 +433,21 @@ def _run_benchmark(
         warmup_count=warmup_count,
         max_duration_seconds=max_duration_seconds,
     )
-    print(json.dumps(report.to_dict(), indent=2, ensure_ascii=False, allow_nan=False))
+    statistics = report.statistics
+    human = [
+        f"Benchmark: {report.outcome.value}",
+        f"Case: {report.case_id}",
+        f"Warm-ups: {report.completed_warmups}/{report.requested_warmups}",
+        f"Samples: {len(report.completed_samples_ns)}/{report.requested_samples}",
+    ]
+    for key in ("min_ms", "max_ms", "mean_ms", "median_ms", "p95_ms", "p99_ms"):
+        human.append(
+            f"  {key}: {statistics[key] if statistics[key] is not None else 'n/a'}"
+        )
+    human.extend(f"Warning: {warning}" for warning in report.warnings)
+    if report.error_summary:
+        human.append(f"Error: {report.error_summary}")
+    _emit_document(report.to_dict(), output_format, human)
     return (
         int(ExitCode.SUCCESS)
         if report.outcome is GateOutcome.PASS
@@ -303,6 +463,7 @@ def _run_compare(
     rtol: float,
     report_path: Path | None,
     max_mismatch_examples: int | None,
+    output_format: str,
 ) -> int:
     if report_path is not None:
         if not report_path.parent.exists() or not report_path.parent.is_dir():
@@ -328,12 +489,29 @@ def _run_compare(
         rtol=rtol,
     )
     report_document = report.to_dict()
-    if report_path is None:
-        print(
-            json.dumps(report_document, indent=2, ensure_ascii=False, allow_nan=False)
-        )
-    else:
+    if report_path is not None:
         write_json_report(report_path, report_document)
+    if output_format == "json":
+        _emit_document(report_document, output_format, [])
+    elif report_path is None:
+        lines = [
+            f"InferSeal comparison: {report.outcome.value}",
+            f"Cases: {len(report.cases)}",
+        ]
+        for case in report.cases:
+            lines.append(
+                f"[{case.state.value}] {case.case_id}: "
+                f"{case.classification.value} - {case.summary}"
+            )
+            for difference in case.differences[
+                : 10 if max_mismatch_examples is None else max_mismatch_examples
+            ]:
+                lines.append(
+                    f"  {difference.tensor_name}: {difference.classification.value}; "
+                    f"changed={difference.changed_count}; mismatches={difference.mismatch_count}"
+                )
+        print("\n".join(lines))
+    else:
         detail_limit = 10 if max_mismatch_examples is None else max_mismatch_examples
         summary = report_document.get("summary")
         if not isinstance(summary, dict):
@@ -386,6 +564,7 @@ def _run_gate(
     benchmark_warmups: int,
     benchmark_max_duration_seconds: float,
     report_path: Path,
+    output_format: str,
 ) -> int:
     if report_path.exists() or report_path.is_symlink():
         raise ConfigurationError(
@@ -418,26 +597,47 @@ def _run_gate(
     summary = receipt["summary"]
     if not isinstance(integrity, dict) or not isinstance(summary, dict):
         raise InferSealError("Generated receipt has an invalid structure")
-    print(
-        json.dumps(
-            {
-                "schema_version": "inferseal.gate-command-result.v1",
-                "outcome": report.outcome.value,
-                "receipt": str(report_path),
-                "receipt_sha256": integrity["receipt_sha256"],
-                "coverage": {
-                    "required_total": summary["required_total"],
-                    "passed": summary["passed"],
-                    "failed": summary["failed"],
-                    "errored": summary["errored"],
-                    "skipped": summary["skipped"],
-                    "not_run": summary["not_run"],
-                },
-            },
-            indent=2,
-            ensure_ascii=False,
-            allow_nan=False,
-        )
+    payload = {
+        "schema_version": "inferseal.gate-command-result.v1",
+        "outcome": report.outcome.value,
+        "receipt": str(report_path),
+        "receipt_sha256": integrity["receipt_sha256"],
+        "coverage": {
+            "required_total": summary["required_total"],
+            "passed": summary["passed"],
+            "failed": summary["failed"],
+            "errored": summary["errored"],
+            "skipped": summary["skipped"],
+            "not_run": summary["not_run"],
+        },
+    }
+    coverage = payload["coverage"]
+    if not isinstance(coverage, dict):
+        raise InferSealError("Generated gate summary has an invalid coverage object")
+    _emit_document(
+        payload,
+        output_format,
+        [
+            f"Gate: {report.outcome.value}",
+            f"Receipt: {report_path}",
+            f"Receipt SHA-256: {integrity['receipt_sha256']}",
+            (
+                f"Coverage: {coverage['passed']}/{coverage['required_total']} passed; "
+                f"failed={coverage['failed']}, errored={coverage['errored']}, "
+                f"skipped={coverage['skipped']}, not_run={coverage['not_run']}"
+            ),
+            *[
+                (
+                    f"  [{item.state.value}] {item.check_id}: {item.summary}"
+                    + (
+                        f" (diagnostic={item.diagnostic_code})"
+                        if item.diagnostic_code is not None
+                        else ""
+                    )
+                )
+                for item in report.results
+            ],
+        ],
     )
     if report.outcome is GateOutcome.PASS:
         return int(ExitCode.SUCCESS)
@@ -453,6 +653,7 @@ def _run_verify(
     suite_path: Path | None,
     contract_lock_path: Path | None,
     baseline_target_path: Path | None,
+    output_format: str,
 ) -> int:
     result = verify_gate_receipt(
         receipt_path,
@@ -462,7 +663,22 @@ def _run_verify(
         contract_lock_path=contract_lock_path,
         baseline_target_path=baseline_target_path,
     )
-    print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
+    verified_artifacts = result.get("verified_artifacts", [])
+    if not isinstance(verified_artifacts, list) or any(
+        not isinstance(item, str) for item in verified_artifacts
+    ):
+        raise InferSealError("Receipt verification result has invalid artifact names")
+    _emit_document(
+        result,
+        output_format,
+        [
+            "Receipt integrity: PASS",
+            f"Recorded gate outcome: {result['receipt_outcome']}",
+            f"Receipt SHA-256: {result['receipt_sha256']}",
+            f"Verified artifacts: {', '.join(verified_artifacts) or 'none supplied'}",
+            "Endpoint contacted: no",
+        ],
+    )
     return int(ExitCode.SUCCESS)
 
 
@@ -472,6 +688,7 @@ def _run_capsule_export(
     policy_path: Path,
     contract_lock_path: Path,
     output_path: Path,
+    output_format: str,
 ) -> int:
     suite = load_test_suite(suite_path)
     policy = load_policy(policy_path)
@@ -483,13 +700,37 @@ def _run_capsule_export(
         policy=policy,
         contract_lock=contract_lock,
     )
-    print(json.dumps(result, indent=2, ensure_ascii=False, allow_nan=False))
+    _emit_document(
+        result,
+        output_format,
+        [
+            "Capsule export: PASS",
+            f"Path: {result['path']}",
+            f"SHA-256: {result['capsule_sha256']}",
+            f"Cases: {', '.join(case_ids)}",
+            f"Policy: {result['policy_id']}",
+            f"Contract fingerprint: {result['contract_fingerprint']}",
+        ],
+    )
     return int(ExitCode.SUCCESS)
 
 
-def _run_capsule_verify(capsule_path: Path) -> int:
+def _run_capsule_verify(capsule_path: Path, output_format: str) -> int:
     result = verify_capsule(capsule_path)
-    print(json.dumps(result.to_dict(), indent=2, ensure_ascii=False, allow_nan=False))
+    payload = result.to_dict()
+    _emit_document(
+        payload,
+        output_format,
+        [
+            "Capsule verification: PASS",
+            f"SHA-256: {result.capsule_sha256}",
+            f"Bytes: {result.archive_bytes}",
+            f"Cases: {', '.join(result.case_ids)}",
+            f"Policy: {result.policy_id}",
+            "Offline: yes; endpoint contacted: no",
+            "Creator authenticity verified: no",
+        ],
+    )
     return int(ExitCode.SUCCESS)
 
 
@@ -497,6 +738,7 @@ def _run_replay(
     capsule_path: Path,
     target_path: Path,
     report_path: Path | None,
+    output_format: str,
 ) -> int:
     if report_path is not None:
         if report_path.exists() or report_path.is_symlink():
@@ -511,22 +753,30 @@ def _run_replay(
     target = load_target_config(target_path)
     report = replay_capsule(capsule, target)
     document = report.to_dict()
-    if report_path is None:
-        print(json.dumps(document, indent=2, ensure_ascii=False, allow_nan=False))
-    else:
+    if report_path is not None:
         write_json_report(report_path, document)
+    if output_format == "json":
+        _emit_document(document, output_format, [])
+    elif report_path is None:
         print(
-            json.dumps(
-                {
-                    "schema_version": "inferseal.capsule-replay-result.v1",
-                    "outcome": report.outcome.value,
-                    "report": str(report_path),
-                    "capsule_sha256": capsule.capsule_sha256,
-                    "case_count": len(capsule.suite),
-                },
-                indent=2,
-                ensure_ascii=False,
-                allow_nan=False,
+            "\n".join(
+                [
+                    f"Capsule replay: {report.outcome.value}",
+                    f"Summary: {report.summary}",
+                    f"Capsule SHA-256: {capsule.capsule_sha256}",
+                    f"Cases: {len(capsule.suite)}",
+                ]
+            )
+        )
+    else:
+        print(
+            "\n".join(
+                [
+                    f"Capsule replay: {report.outcome.value}",
+                    f"Summary: {report.summary}",
+                    f"Report: {report_path}",
+                    f"Capsule SHA-256: {capsule.capsule_sha256}",
+                ]
             )
         )
     if report.outcome is GateOutcome.PASS:
@@ -539,21 +789,50 @@ def _run_replay(
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the CLI and return a stable process exit code."""
     parser = build_parser()
-    arguments = parser.parse_args(None if argv is None else list(argv))
+    raw_arguments = list(sys.argv[1:] if argv is None else argv)
+    json_requested = "--format=json" in raw_arguments or any(
+        raw_arguments[index] == "--format"
+        and index + 1 < len(raw_arguments)
+        and raw_arguments[index + 1] == "json"
+        for index in range(len(raw_arguments))
+    )
+    if json_requested:
+        parser_error_output = io.StringIO()
+        try:
+            with contextlib.redirect_stderr(parser_error_output):
+                arguments = parser.parse_args(raw_arguments)
+        except SystemExit as exc:
+            if exc.code == 0:
+                raise
+            _emit_cli_error(
+                "json",
+                "inferseal: invalid command arguments: "
+                + parser_error_output.getvalue().strip(),
+                ExitCode.INVALID_INPUT,
+            )
+            return int(ExitCode.INVALID_INPUT)
+    else:
+        arguments = parser.parse_args(raw_arguments)
     if arguments.command is None:
         parser.print_help()
         return int(ExitCode.SUCCESS)
 
     try:
-        if arguments.command == "discover":
-            return _run_discover(arguments.target, arguments.contract_out)
+        if arguments.command in {"discover", "inspect"}:
+            return _run_discover(
+                arguments.target, arguments.contract_out, arguments.output_format
+            )
         if arguments.command == "contract":
             if arguments.contract_command == "freeze":
-                return _run_contract_freeze(arguments.target, arguments.out)
+                return _run_contract_freeze(
+                    arguments.target, arguments.out, arguments.output_format
+                )
             if arguments.contract_command == "diff":
-                return _run_contract_diff(arguments.target, arguments.lock)
+                return _run_contract_diff(
+                    arguments.target, arguments.lock, arguments.output_format
+                )
         if arguments.command == "test":
-            return _run_test(arguments.target, arguments.suite)
+            return _run_test(arguments.target, arguments.suite, arguments.output_format)
         if arguments.command == "benchmark":
             return _run_benchmark(
                 arguments.target,
@@ -562,6 +841,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 arguments.requests,
                 arguments.warmup,
                 arguments.max_duration_seconds,
+                arguments.output_format,
             )
         if arguments.command == "compare":
             return _run_compare(
@@ -572,6 +852,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 arguments.rtol,
                 arguments.report,
                 arguments.max_mismatch_examples,
+                arguments.output_format,
             )
         if arguments.command == "gate":
             return _run_gate(
@@ -585,6 +866,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 arguments.benchmark_warmups,
                 arguments.benchmark_max_duration_seconds,
                 arguments.report,
+                arguments.output_format,
             )
         if arguments.command == "verify":
             return _run_verify(
@@ -594,6 +876,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 arguments.suite,
                 arguments.contract_lock,
                 arguments.baseline_target,
+                arguments.output_format,
             )
         if arguments.command == "capsule":
             if arguments.capsule_command == "export":
@@ -603,24 +886,50 @@ def main(argv: Sequence[str] | None = None) -> int:
                     arguments.policy,
                     arguments.contract_lock,
                     arguments.out,
+                    arguments.output_format,
                 )
             if arguments.capsule_command == "verify":
-                return _run_capsule_verify(arguments.capsule)
+                return _run_capsule_verify(arguments.capsule, arguments.output_format)
         if arguments.command == "replay":
-            return _run_replay(arguments.capsule, arguments.target, arguments.report)
+            return _run_replay(
+                arguments.capsule,
+                arguments.target,
+                arguments.report,
+                arguments.output_format,
+            )
         parser.error("unknown command")
     except ConfigurationError as exc:
-        print(f"inferseal: invalid input: {exc}", file=sys.stderr)
+        _emit_cli_error(
+            arguments.output_format,
+            f"inferseal: invalid input: {exc}",
+            ExitCode.INVALID_INPUT,
+        )
         return int(ExitCode.INVALID_INPUT)
     except IntegrityError as exc:
-        print(f"inferseal: integrity verification failed: {exc}", file=sys.stderr)
+        _emit_cli_error(
+            arguments.output_format,
+            f"inferseal: integrity verification failed: {exc}",
+            ExitCode.INTEGRITY_ERROR,
+        )
         return int(ExitCode.INTEGRITY_ERROR)
     except ValidationError as exc:
-        print(f"inferseal: invalid input: {exc}", file=sys.stderr)
+        _emit_cli_error(
+            arguments.output_format,
+            f"inferseal: invalid input: {exc}",
+            ExitCode.INVALID_INPUT,
+        )
         return int(ExitCode.INVALID_INPUT)
     except InferSealError as exc:
-        print(
+        _emit_cli_error(
+            arguments.output_format,
             f"inferseal: operation failed ({exc.diagnostic_code}): {exc}",
-            file=sys.stderr,
+            ExitCode.EXECUTION_ERROR,
         )
         return int(ExitCode.EXECUTION_ERROR)
+    except Exception:
+        _emit_cli_error(
+            arguments.output_format,
+            "inferseal: unexpected internal error (diagnostic code INTERNAL_ERROR)",
+            ExitCode.INTERNAL_ERROR,
+        )
+        return int(ExitCode.INTERNAL_ERROR)

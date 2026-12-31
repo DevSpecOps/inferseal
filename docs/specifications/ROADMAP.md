@@ -41,7 +41,7 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 ## Phase 3 — Contract Lock and golden verification
 
-**Implementation status:** implemented on `feature/phase-3-contract-lock`; pending full validation and PR review.
+**Implementation status:** merged in PR #6 (`53b07a9`). Local and hosted baseline gates passed; hosted Linux suite 156 passed / 72 subtests.
 
 - Canonical model signature and contract fingerprint (`inferseal.contract-lock.v1`).
 - Explicit `contract freeze` and read-only `contract diff` with conservative compatibility classes.
@@ -53,7 +53,7 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 ## Phase 4 — Benchmark and Differential Failure Atlas
 
-**Implementation status:** implemented on `feature/phase-4-benchmark-atlas`; pending full validation and PR review.
+**Implementation status:** merged in PR #7 (`e11f72d`). Local and hosted baseline gates passed; local suite 190 passed / 86 subtests.
 
 - Sequential warm-up and latency measurement using `perf_counter_ns`.
 - Min/max/mean/median and nearest-rank p95/p99; low-sample warnings and explicit request/duration budgets.
@@ -65,16 +65,18 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 ## Phase 5 — Release Gate and evidence receipt
 
-- Strict JSON policy.
+**Implementation status:** merged in PR #8 (`6ca249f`). Local and hosted baseline gates passed; local suite 211 passed / 91 subtests.
+
+- Strict JSON policy with skipped/unsupported behavior.
 - PASS/FAIL/ERROR semantics and required-check coverage ledger.
-- Versioned JSON report and receipt.
+- Versioned JSON report/receipt, input fingerprints and receipt self-hash.
 - Offline receipt verification.
 
-**Exit gate:** no vacuous PASS, all omissions visible, offline verification works without network.
+**Exit gate:** closed; no vacuous PASS, all omissions visible, offline verification works without network.
 
 ## Phase 6 — Replay Capsules
 
-**Implementation status:** implemented on `feature/phase-6-replay-capsules`; pending full validation and PR review.
+**Implementation status:** merged in PR #9 (`007ec2b`). Local and hosted baseline gates passed; local suite 239 passed / 97 subtests.
 
 - Deterministic `.iscapsule` ZIP archive with a strict four-member allowlist, fixed metadata and byte-for-byte reproducibility.
 - Manifest v1 with per-member sizes/SHA-256, contract/policy identity, ordered case IDs and a manifest self-hash.
@@ -86,13 +88,15 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 ## Phase 7 — Quality and security closure
 
-- Full tests, type/lint/security checks.
-- Build wheel and sdist; verify empty runtime dependency metadata.
-- Install wheel in clean environments.
-- Cross-platform/architecture/interpreter matrix.
-- Documentation, threat model, upstream protocol and compatibility review.
+**Implementation status:** local quality/security closure is PASS on `feature/phase-7-quality-security`; PR #10 hosted baseline checks are the remaining merge gate.
 
-**Exit gate:** all declared gates pass; infrastructure gaps remain explicitly unresolved and are not represented as passing.
+- Human-readable CLI default, `--format json`, `inspect` alias and versioned CLI error envelope.
+- Bounded line-by-line JSONL suite parsing; no full source-text/splitlines duplication.
+- Support contract for CPython 3.11–3.15 and six OS/architecture pairs; distinguish configured matrix from completed test evidence.
+- Full tests, type/lint/security and filesystem supply-chain scan; wheel/sdist, metadata, clean install and all schema resources.
+- Review NFR/FR traceability, threat model, KServe protocol compatibility and platform lifecycle.
+
+**Exit gate:** all declared local gates pass; required hosted PR baseline jobs succeed; findings and infrastructure gaps are documented, never converted to PASS.
 
 ## Phase 8 — Release candidate and release
 

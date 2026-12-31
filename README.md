@@ -121,6 +121,17 @@ inferseal test --target target.json --suite golden.jsonl
 
 Tests run sequentially, each inference POST is sent exactly once, and POST redirects/retries are not followed. Numeric comparison is performed only where expected outputs are present. See [the Phase 3 foundation/API contract](docs/specifications/FOUNDATION_API.md), [ADR-0010](docs/adr/ADR-0010-contract-lock.md) and [ADR-0016](docs/adr/ADR-0016-kserve-json-tensor-profile.md).
 
+## CLI output modes
+
+Commands print readable summaries by default. Add `--format json` for machine-readable results and the versioned `cli-error.v1` error envelope. `inspect` is an alias for `discover`:
+
+```console
+inferseal inspect --target target.json
+inferseal discover --target target.json --format json
+```
+
+See the [CLI specification](docs/specifications/CLI_SPECIFICATION.md) and [runtime/platform support contract](docs/specifications/SUPPORT_CONTRACT.md).
+
 ## Read-only discovery
 
 After installing the local development package (`python -m pip install -e .`), create a target configuration using the versioned format in [`docs/examples/target.json`](docs/examples/target.json), then run:

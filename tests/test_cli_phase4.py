@@ -110,6 +110,8 @@ class Phase4CliTests(unittest.TestCase):
                             "2",
                             "--warmup",
                             "1",
+                            "--format",
+                            "json",
                         ]
                     )
                 report = json.loads(stdout.getvalue())
@@ -163,6 +165,8 @@ class Phase4CliTests(unittest.TestCase):
                             str(golden_path),
                             "--case-id",
                             "does-not-exist",
+                            "--format",
+                            "json",
                         ]
                     )
         self.assertEqual(exit_code, 2)
@@ -234,6 +238,8 @@ class Phase4CliTests(unittest.TestCase):
                             str(golden_path),
                             "--max-mismatch-examples",
                             "1",
+                            "--format",
+                            "json",
                         ]
                     )
         self.assertEqual(exit_code, 2)
@@ -262,6 +268,8 @@ class Phase4CliTests(unittest.TestCase):
                             str(golden_path),
                             "--atol",
                             "nan",
+                            "--format",
+                            "json",
                         ]
                     )
         self.assertEqual(exit_code, 2)
@@ -293,6 +301,8 @@ class Phase4CliTests(unittest.TestCase):
                             str(golden_path),
                             "--report",
                             str(report_path),
+                            "--format",
+                            "json",
                         ]
                     )
                 preserved_content = report_path.read_text(encoding="utf-8")
@@ -328,6 +338,8 @@ class Phase4CliTests(unittest.TestCase):
                             str(golden_path),
                             "--atol",
                             "0.001",
+                            "--format",
+                            "json",
                         ]
                     )
                 report = json.loads(stdout.getvalue())

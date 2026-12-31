@@ -44,6 +44,40 @@ class CliFoundationTests(unittest.TestCase):
             main(["--not-a-command"])
         self.assertEqual(raised.exception.code, 2)
 
+    def test_invalid_configuration_can_emit_machine_readable_error(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            missing_target = Path(directory) / "missing-target.json"
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                exit_code = main(
+                    ["discover", "--target", str(missing_target), "--format", "json"]
+                )
+        self.assertEqual(exit_code, 2)
+        error = json.loads(stderr.getvalue())
+        self.assertEqual(error["schema_version"], "inferseal.cli-error.v1")
+        self.assertEqual(error["category"], "invalid_input")
+        self.assertEqual(error["exit_code"], 2)
+
+    def test_invalid_cli_arguments_emit_machine_readable_error_when_requested(
+        self,
+    ) -> None:
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            exit_code = main(
+                [
+                    "discover",
+                    "--target",
+                    "dummy.json",
+                    "--format",
+                    "json",
+                    "--unknown-option",
+                ]
+            )
+        self.assertEqual(exit_code, 2)
+        error = json.loads(stderr.getvalue())
+        self.assertEqual(error["category"], "invalid_input")
+        self.assertIn("unrecognized arguments", error["message"])
+
     def test_discover_subcommand_emits_json_and_succeeds(self) -> None:
         with (
             tempfile.TemporaryDirectory() as directory,
@@ -63,7 +97,63 @@ class CliFoundationTests(unittest.TestCase):
             )
             stdout = io.StringIO()
             with contextlib.redirect_stdout(stdout):
-                exit_code = main(["discover", "--target", str(target_path)])
+                exit_code = main(
+                    ["discover", "--target", str(target_path), "--format", "json"]
+                )
+        self.assertEqual(exit_code, 0)
+        report = json.loads(stdout.getvalue())
+        self.assertEqual(report["outcome"], "PASS")
+        self.assertEqual(report["coverage"]["passed"], 5)
+
+    def test_inspect_alias_uses_human_output_by_default(self) -> None:
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            LocalKServeFixture(routes_with_defaults()) as server,
+        ):
+            target_path = Path(directory) / "target.json"
+            target_path.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "inferseal.target.v1",
+                        "protocol": "kserve-v2-rest",
+                        "base_url": server.base_url,
+                        "model_name": "demo-model",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                exit_code = main(["inspect", "--target", str(target_path)])
+        output = stdout.getvalue()
+        self.assertEqual(exit_code, 0)
+        self.assertTrue(output.startswith("Discovery: PASS"))
+        self.assertIn("[PASS] server.live", output)
+        self.assertIn("Coverage: 5/5 passed", output)
+        self.assertFalse(output.lstrip().startswith("{"))
+
+    def test_discover_machine_output_is_opt_in(self) -> None:
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            LocalKServeFixture(routes_with_defaults()) as server,
+        ):
+            target_path = Path(directory) / "target.json"
+            target_path.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "inferseal.target.v1",
+                        "protocol": "kserve-v2-rest",
+                        "base_url": server.base_url,
+                        "model_name": "demo-model",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                exit_code = main(
+                    ["discover", "--target", str(target_path), "--format", "json"]
+                )
         self.assertEqual(exit_code, 0)
         report = json.loads(stdout.getvalue())
         self.assertEqual(report["outcome"], "PASS")
@@ -96,6 +186,8 @@ class CliFoundationTests(unittest.TestCase):
                         str(target_path),
                         "--contract-out",
                         str(output_path),
+                        "--format",
+                        "json",
                     ]
                 )
             report = json.loads(stdout.getvalue())
@@ -126,7 +218,9 @@ class CliFoundationTests(unittest.TestCase):
             )
             stdout = io.StringIO()
             with contextlib.redirect_stdout(stdout):
-                exit_code = main(["discover", "--target", str(target_path)])
+                exit_code = main(
+                    ["discover", "--target", str(target_path), "--format", "json"]
+                )
         self.assertEqual(exit_code, 1)
         self.assertEqual(json.loads(stdout.getvalue())["outcome"], "FAIL")
 
@@ -160,6 +254,8 @@ class CliFoundationTests(unittest.TestCase):
                         str(target_path),
                         "--contract-out",
                         str(output_path),
+                        "--format",
+                        "json",
                     ]
                 )
         self.assertEqual(exit_code, 3)
@@ -195,6 +291,8 @@ class CliFoundationTests(unittest.TestCase):
                         str(target_path),
                         "--contract-out",
                         str(output_path),
+                        "--format",
+                        "json",
                     ]
                 )
             preserved_content = output_path.read_text(encoding="utf-8")
@@ -216,7 +314,9 @@ class CliFoundationTests(unittest.TestCase):
             target_path.write_text("[]", encoding="utf-8")
             stderr = io.StringIO()
             with contextlib.redirect_stderr(stderr):
-                exit_code = main(["discover", "--target", str(target_path)])
+                exit_code = main(
+                    ["discover", "--target", str(target_path), "--format", "json"]
+                )
         self.assertEqual(exit_code, 2)
         self.assertIn("invalid input", stderr.getvalue())
 

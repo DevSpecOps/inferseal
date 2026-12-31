@@ -48,6 +48,8 @@ class Phase3CliTests(unittest.TestCase):
                             str(target_path),
                             "--out",
                             str(lock_path),
+                            "--format",
+                            "json",
                         ]
                     )
                 diff_stdout = io.StringIO()
@@ -60,6 +62,8 @@ class Phase3CliTests(unittest.TestCase):
                             str(target_path),
                             "--lock",
                             str(lock_path),
+                            "--format",
+                            "json",
                         ]
                     )
             self.assertEqual(freeze_code, 0)
@@ -89,6 +93,8 @@ class Phase3CliTests(unittest.TestCase):
                             str(target_path),
                             "--out",
                             str(lock_path),
+                            "--format",
+                            "json",
                         ]
                     )
             changed = dict(MODEL_METADATA)
@@ -111,6 +117,8 @@ class Phase3CliTests(unittest.TestCase):
                             str(target_path),
                             "--lock",
                             str(lock_path),
+                            "--format",
+                            "json",
                         ]
                     )
             diff_report = json.loads(diff_stdout.getvalue())
@@ -137,6 +145,8 @@ class Phase3CliTests(unittest.TestCase):
                             str(target_path),
                             "--out",
                             str(lock_path),
+                            "--format",
+                            "json",
                         ]
                     )
             self.assertEqual(code, 2)
@@ -207,6 +217,8 @@ class Phase3CliTests(unittest.TestCase):
                             str(target_path),
                             "--suite",
                             str(suite_path),
+                            "--format",
+                            "json",
                         ]
                     )
             report = json.loads(stdout.getvalue())

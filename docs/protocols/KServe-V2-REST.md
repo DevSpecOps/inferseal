@@ -27,7 +27,7 @@ The base URL may include a configured reverse-proxy path prefix. URL path compon
 
 ## 3. Metadata interpretation
 
-Server metadata contains server name, version and supported extensions where provided. Model metadata contains model name, optional versions, platform (informational), input tensors and output tensors. Each tensor signature contains name, datatype and shape. A shape dimension of `-1` indicates a variable-size dimension.
+Server metadata contains server name, version and supported extensions where provided. Model metadata contains model name, optional versions, platform (informational), input tensors and output tensors. Each tensor signature contains name, datatype and shape. A shape dimension of `-1` indicates a variable-size dimension. The V2 REST URL may omit the model version; in that case version selection is delegated to the serving implementation's default policy. For reproducible release verification, operators SHOULD pin `model_version` in the target where available and freeze a matching contract lock. An unversioned target does not guarantee that a later server run will select the same deployed revision.
 
 InferSeal must preserve the difference between:
 
@@ -117,3 +117,15 @@ python -m inferseal discover --target /tmp/inferseal-mlserver-target.json --cont
 Result: all five discovery checks passed (`server.live`, `server.ready`, `server.metadata`, `model.ready`, `model.metadata`); the generated artifact had `status: DRAFT`, a canonical SHA-256 fingerprint, and no expected outputs. The MLServer access log contained five GET requests and no POST request. The `predict()` sentinel file was absent. The temporary server and test virtual environment are not project dependencies and were not committed.
 
 This is one real-server interoperability smoke test, not a substitute for the complete multi-server/platform matrix planned for major-release validation.
+
+
+## 13. Upstream compatibility review — 2026-12-31
+
+The V2 REST adapter was checked against the current Open Inference Protocol REST specification and KServe V2 protocol guide on this date. The implemented HTTP routes and inference request/response field requirements are consistent with the V2 protocol profile. Health response-body variants remain intentionally tolerant only for documented server-ready spellings (`ready` and historical `live`), while HTTP status is always authoritative. Unknown model metadata extensions remain descriptive input and are never executed.
+
+References:
+
+- <https://github.com/kserve/open-inference-protocol/blob/main/specification/protocol/inference_rest.md>
+- <https://kserve.github.io/website/latest/modelserving/data_plane/v2_protocol/>
+
+Re-run this upstream review before each major release candidate, and record protocol changes, deprecations, security advisories and compatibility gaps in the major-release checkpoint.
