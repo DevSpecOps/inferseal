@@ -4,7 +4,7 @@
 
 InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deployed ML inference endpoints. It is designed to inspect serving health and model metadata, lock input/output contracts, run golden inference cases, compare baseline and candidate endpoints, measure sequential latency, and produce auditable release-gate evidence.
 
-> **Project status (2026-12-31):** Phase 1 is merged. Phase 2 read-only KServe V2 REST transport, discovery and signature-only contract drafts are implemented locally on `feature/protocol-discovery`; local fixtures and a real MLServer 1.7.1 smoke test pass. This branch is not yet merged, and later phases, the full cross-platform gate and public release remain outstanding. Do not treat the current development package as production-ready.
+> **Project status (2026-12-31):** Phase 1 and Phase 2 are merged (PRs #2 and #3). Phase 2 adds read-only KServe V2 REST transport, five-check discovery and explicit signature-only contract drafts. Contract locking, inference-suite execution, gate receipts and differential comparison remain in later phases; the full supported OS/CPU matrix and public `X.0.0` release gate are also outstanding. The current development package is not production-ready.
 
 ## Unified project identity
 
