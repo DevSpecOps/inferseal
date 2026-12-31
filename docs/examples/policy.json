@@ -1,0 +1,8 @@
+{
+  "schema_version": "inferseal.policy.v1",
+  "policy_id": "demo-release-gate",
+  "required_checks": ["server.ready", "model.ready", "model.signature", "golden.outputs"],
+  "atol": 0.000001,
+  "rtol": 0.00001,
+  "minimum_benchmark_samples": 30
+}

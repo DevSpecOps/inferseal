@@ -12,3 +12,13 @@ __pycache__/
 
 # JavaScript dependencies (if ever used by tooling)
 node_modules/
+
+# Python build, packaging and quality-tool output
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml

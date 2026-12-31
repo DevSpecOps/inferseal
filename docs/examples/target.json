@@ -1,0 +1,10 @@
+{
+  "schema_version": "inferseal.target.v1",
+  "protocol": "kserve-v2-rest",
+  "base_url": "http://127.0.0.1:8080",
+  "model_name": "demo-model",
+  "connect_timeout_seconds": 5,
+  "read_timeout_seconds": 30,
+  "max_request_bytes": 1048576,
+  "max_response_bytes": 8388608
+}

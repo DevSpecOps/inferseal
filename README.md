@@ -4,7 +4,7 @@
 
 InferSeal is a proposed Python-only, zero-runtime-dependency toolkit for verifying deployed ML inference endpoints. It is designed to inspect serving health and model metadata, lock input/output contracts, run golden inference cases, compare baseline and candidate endpoints, measure sequential latency, and produce auditable release-gate evidence.
 
-> **Project status:** specification and architecture drafting. The application implementation has not started yet.
+> **Project status (2026-12-31):** Phase 1 Foundation is under implementation on `feature/foundation`. The installable package skeleton, typed domain/configuration foundation and local test harness are being added. Endpoint operations are not implemented yet; do not treat the current development package as production-ready.
 
 ## Unified project identity
 
@@ -15,11 +15,11 @@ InferSeal is a proposed Python-only, zero-runtime-dependency toolkit for verifyi
 - GitHub: `DevSpecOps/inferseal`
 - Replay capsule: `.iscapsule`
 
-All names were checked on 2026-12-31. The PyPI project and GitHub repository were not found at that time; these names are not reserved until actually registered/created.
+The public GitHub repository is [DevSpecOps/inferseal](https://github.com/DevSpecOps/inferseal). The PyPI Trusted Publisher is configured, but the PyPI project has not yet been created by a successful publication. Name checks are point-in-time observations, not reservations.
 
 ## Publication status
 
-The PyPI name `inferseal` was available during the 2026-12-31 preflight, but it has not yet been registered or published. Installation instructions will be added with the first verified release.
+No PyPI package has been published. The first public release is blocked on implementation, the complete cross-platform quality/security gate and explicit release approval. Intermediate development versions are not released to PyPI.
 
 ## Why InferSeal?
 
@@ -44,12 +44,14 @@ A successful deployment does not by itself prove that the serving endpoint expos
 4. **Proof-Carrying Gate Receipt** — record exactly which checks ran, which inputs/policy were used and what was skipped; verify offline.
 5. **Differential Failure Atlas** — pinpoint baseline/candidate divergence down to output tensor and element index.
 
-These are planned product differentiators, not yet implemented features. See [WOW Features](docs/specifications/WOW_FEATURES.md) and the [competitive scan](docs/competitive/DIFFERENTIATION.md).
+These remain roadmap capabilities and are not implemented by the Phase 1 foundation. See [WOW Features](docs/specifications/WOW_FEATURES.md) and the [competitive scan](docs/competitive/DIFFERENTIATION.md).
 
 ## Documentation
 
 Start with [the documentation index](docs/README.md), then review:
 
+- [Phase 1 foundation API and input contracts](docs/specifications/FOUNDATION_API.md)
+- [Example target, policy and JSONL suite](docs/examples/README.md)
 - [Product specification](docs/specifications/PRODUCT_SPEC.md)
 - [Functional requirements](docs/specifications/FUNCTIONAL_REQUIREMENTS.md)
 - [Non-functional requirements](docs/specifications/NON_FUNCTIONAL_REQUIREMENTS.md)
@@ -59,7 +61,7 @@ Start with [the documentation index](docs/README.md), then review:
 
 ## Continuous integration and publishing
 
-Pull requests run tests on Python 3.11–3.15 plus a static quality/security job. Releases are published through GitHub Actions using PyPI Trusted Publishing (OIDC). See [the publishing guide](docs/PUBLISHING.md). No PyPI API token is stored in GitHub Secrets.
+Major-release PRs carrying the `major-release` label run the hosted Python 3.11–3.15 matrix, static quality/security checks and a wheel/sdist clean-install packaging gate. Routine development PRs use the documented local quality gate. The complete supported OS/CPU matrix remains a mandatory precondition for the first `X.0.0` release and is not represented by the current Linux-only bootstrap workflow. Releases are published through GitHub Actions using PyPI Trusted Publishing (OIDC). See [the publishing guide](docs/PUBLISHING.md). No PyPI API token is stored in GitHub Secrets.
 
 ## License
 
