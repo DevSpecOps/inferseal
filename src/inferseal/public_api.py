@@ -46,6 +46,7 @@ from inferseal.application.discovery import (
     discover_target,
     write_contract_draft,
 )
+from inferseal.application.gate import GateReport, run_gate
 from inferseal.application.golden_testing import (
     GoldenCaseResult,
     GoldenSuiteReport,
@@ -53,6 +54,7 @@ from inferseal.application.golden_testing import (
 )
 from inferseal.configuration import load_policy, load_target_config, load_test_suite
 from inferseal.domain.errors import UnsupportedCapabilityError
+from inferseal.evidence.receipt_verifier import verify_gate_receipt
 
 __all__ = [
     "BenchmarkReport",
@@ -64,6 +66,7 @@ __all__ = [
     "ContractDiff",
     "ContractDifference",
     "ContractLock",
+    "GateReport",
     "GoldenCaseResult",
     "GoldenSuiteReport",
     "CheckResult",
@@ -90,7 +93,9 @@ __all__ = [
     "contract_fingerprint",
     "diff_contract",
     "load_contract_lock",
+    "run_gate",
     "run_golden_suite",
+    "verify_gate_receipt",
     "write_contract_lock",
     "load_policy",
     "load_target_config",

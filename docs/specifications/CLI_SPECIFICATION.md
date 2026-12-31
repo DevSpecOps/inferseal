@@ -122,3 +122,22 @@ Non-gate informational commands return 0 when their requested operation succeeds
 ## 5. Output stability
 
 Human output is for operators and may evolve within documented limits. Exit codes, JSON schema versions, stable check IDs and documented CLI options are compatibility surfaces. Machine output must not rely on ANSI color or decorative glyphs.
+
+
+### `inferseal gate`
+
+```text
+inferseal gate --target target.json --policy policy.json [--suite golden.jsonl] [--contract-lock contract.lock.json] [--baseline-target baseline.json] [--skip-check CHECK_ID] [--benchmark-requests 100] [--benchmark-warmups 10] [--benchmark-max-duration-seconds 300] --report gate-receipt.json
+```
+
+Executes every required check in policy order and writes a versioned receipt with exclusive-create semantics. The report is written for PASS, FAIL and ERROR outcomes. Exit codes remain 0 (PASS), 1 (FAIL), 3 (ERROR); invalid input is 2. A skipped or unsupported required check never becomes PASS. `skipped_check_behavior` and `unsupported_check_behavior` accept `ERROR` or `FAIL`, defaulting to `ERROR`.
+
+Supported check IDs are `endpoint.discovery`, `contract.lock`, `golden.suite`, `latency.benchmark` and `differential.comparison`. A contract check requires `--contract-lock`; golden and benchmark checks require `--suite`; differential comparison requires both `--suite` and `--baseline-target`. Missing prerequisites are recorded as SKIPPED with a reason.
+
+### `inferseal verify`
+
+```text
+inferseal verify --receipt gate-receipt.json [--policy policy.json] [--target target.json] [--suite golden.jsonl] [--contract-lock contract.lock.json] [--baseline-target baseline.json]
+```
+
+Verifies the receipt schema/structure, coverage and summary consistency, canonical SHA-256 self-hash, and any supplied original artifact fingerprints. This command is offline and performs no endpoint/network requests. Without original artifact paths, the self-contained receipt checksum is still verified; supply the source files to check that they still match the recorded input fingerprints. A verified receipt may have recorded outcome PASS, FAIL or ERROR; verification reports integrity, not model quality. Integrity verification failure exits with code 4.

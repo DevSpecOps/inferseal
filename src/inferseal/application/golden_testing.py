@@ -10,6 +10,7 @@ from inferseal.configuration.target import TargetConfig
 from inferseal.domain.errors import InferSealError, InternalError, ValidationError
 from inferseal.domain.model_signature import ModelSignature
 from inferseal.domain.outcomes import CheckState, GateOutcome
+from inferseal.domain.policy import Policy
 from inferseal.domain.tensors import TensorData, TensorMetadata, TensorPayload
 from inferseal.domain.test_cases import TestCase
 from inferseal.protocols.kserve_v2_rest import InferenceResponse, KServeV2RestClient
@@ -216,6 +217,7 @@ def run_golden_suite(
     target: TargetConfig,
     suite: tuple[TestCase, ...],
     *,
+    policy: Policy | None = None,
     environ: Mapping[str, str] | None = None,
 ) -> GoldenSuiteReport:
     """Run explicit test cases sequentially, with one no-retry POST per case."""
@@ -277,8 +279,20 @@ def run_golden_suite(
                 mismatch_count = _compare_outputs(
                     case.expected_outputs,
                     response.outputs,
-                    atol=0.0 if case.atol is None else float(case.atol),
-                    rtol=0.0 if case.rtol is None else float(case.rtol),
+                    atol=(
+                        float(policy.atol)
+                        if case.atol is None and policy is not None
+                        else 0.0
+                        if case.atol is None
+                        else float(case.atol)
+                    ),
+                    rtol=(
+                        float(policy.rtol)
+                        if case.rtol is None and policy is not None
+                        else 0.0
+                        if case.rtol is None
+                        else float(case.rtol)
+                    ),
                 )
                 state = CheckState.PASS if mismatch_count == 0 else CheckState.FAIL
                 results.append(

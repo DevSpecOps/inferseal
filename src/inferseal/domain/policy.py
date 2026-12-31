@@ -31,6 +31,8 @@ class Policy:
     atol: float = 0.0
     rtol: float = 0.0
     minimum_benchmark_samples: int = 30
+    unsupported_check_behavior: str = "ERROR"
+    skipped_check_behavior: str = "ERROR"
 
     def __post_init__(self) -> None:
         if (
@@ -61,3 +63,9 @@ class Policy:
                 "minimum_benchmark_samples must be a positive integer"
             )
         object.__setattr__(self, "required_checks", checks)
+        for field_name, behavior in (
+            ("unsupported_check_behavior", self.unsupported_check_behavior),
+            ("skipped_check_behavior", self.skipped_check_behavior),
+        ):
+            if not isinstance(behavior, str) or behavior not in {"ERROR", "FAIL"}:
+                raise ValidationError(f"{field_name} must be 'ERROR' or 'FAIL'")

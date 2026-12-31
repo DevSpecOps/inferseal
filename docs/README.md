@@ -10,6 +10,7 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 - [Contract lock schema](../src/inferseal/schemas/contract-lock.v1.schema.json)
 - [Benchmark report schema](../src/inferseal/schemas/benchmark-report.v1.schema.json)
 - [Comparison report schema](../src/inferseal/schemas/comparison-report.v1.schema.json)
+- [Gate receipt schema](../src/inferseal/schemas/gate-receipt.v1.schema.json)
 - [KServe V2 REST implementation profile](protocols/KServe-V2-REST.md)
 - [Example target, policy and JSONL suite](examples/README.md)
 
@@ -44,4 +45,4 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 - [Differentiation and competitive scan](competitive/DIFFERENTIATION.md)
 - [Competitive context matrix](competitive/COMPETITIVE_MATRIX.md)
 
-Most documents in this tree remain first-MVP specification drafts. The merged Phase 1 foundation provides typed domain values, strict JSON/JSONL loaders, canonical JSON primitives and packaging. Phase 2 is merged in PR #3 and adds GET-only KServe V2 transport, health/metadata discovery and signature-only contract drafts. Phase 3 adds canonical contract locks, drift classification, strict JSON tensor datatypes and sequential golden execution (merged PR #6). Phase 4 implements sequential latency benchmarking and the two-endpoint Differential Failure Atlas; it is currently under feature-branch validation. Later MVP phases cover proof-carrying release gates and replay capsules.
+Most documents in this tree remain first-MVP specification drafts. The merged Phase 1 foundation provides typed domain values, strict JSON/JSONL loaders, canonical JSON primitives and packaging. Phase 2 is merged in PR #3 and adds GET-only KServe V2 transport, health/metadata discovery and signature-only contract drafts. Phase 3 adds canonical contract locks, drift classification, strict JSON tensor datatypes and sequential golden execution (merged PR #6). Phase 4 implements sequential latency benchmarking and the two-endpoint Differential Failure Atlas (merged PR #7). Phase 5 implements policy-driven execution, complete coverage ledgers and offline-verifiable self-hashed receipts; it is currently under feature-branch validation. Phase 6 covers replay capsules.

@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inferseal:schema:gate-receipt:v1",
+  "title": "InferSeal Proof-Carrying Gate Receipt v1",
+  "description": "A self-hashed record of a policy-driven execution and its required-check coverage. It is not a universal model correctness or accuracy certificate.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "outcome", "statement", "inferseal", "target", "policy", "run_parameters", "checks", "coverage", "details", "summary", "input_fingerprints", "semantics", "integrity"],
+  "properties": {
+    "schema_version": {"const": "inferseal.gate-receipt.v1"},
+    "outcome": {"enum": ["PASS", "FAIL", "ERROR"]},
+    "statement": {"const": "This receipt attests only to the recorded checks, coverage and integrity of these inputs. It is not a guarantee of universal model correctness, accuracy, safety or fitness for purpose."},
+    "inferseal": {
+      "type": "object", "additionalProperties": false,
+      "required": ["version", "started_at", "completed_at", "elapsed_seconds"],
+      "properties": {
+        "version": {"type": "string", "minLength": 1},
+        "started_at": {"type": "string", "format": "date-time"},
+        "completed_at": {"type": "string", "format": "date-time"},
+        "elapsed_seconds": {"type": "number", "minimum": 0}
+      }
+    },
+    "target": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema_version", "protocol", "base_url", "model_name", "model_version", "connect_timeout_seconds", "read_timeout_seconds", "max_request_bytes", "max_response_bytes", "authentication_configured", "authentication_env_name_sha256", "custom_ca_bundle_configured", "custom_ca_bundle_path_sha256", "server_metadata"],
+      "properties": {
+        "schema_version": {"const": "inferseal.target-fingerprint.v1"},
+        "protocol": {"const": "kserve-v2-rest"},
+        "base_url": {"type": "string", "format": "uri"},
+        "model_name": {"type": "string", "minLength": 1},
+        "model_version": {"type": ["string", "null"]},
+        "connect_timeout_seconds": {"type": "number", "exclusiveMinimum": 0},
+        "read_timeout_seconds": {"type": "number", "exclusiveMinimum": 0},
+        "max_request_bytes": {"type": "integer", "minimum": 1},
+        "max_response_bytes": {"type": "integer", "minimum": 1},
+        "authentication_configured": {"type": "boolean"},
+        "authentication_env_name_sha256": {"$ref": "#/$defs/nullable_digest"},
+        "custom_ca_bundle_configured": {"type": "boolean"},
+        "custom_ca_bundle_path_sha256": {"$ref": "#/$defs/nullable_digest"},
+        "server_metadata": {"type": ["object", "null"]}
+      }
+    },
+    "policy": {"$ref": "#/$defs/policy"},
+    "run_parameters": {"type": "object"},
+    "checks": {"type": "array", "items": {"$ref": "#/$defs/check"}},
+    "coverage": {
+      "type": "object", "additionalProperties": false,
+      "required": ["required_total", "passed", "failed", "errored", "skipped", "not_run", "ledger"],
+      "properties": {
+        "required_total": {"type": "integer", "minimum": 1},
+        "passed": {"type": "integer", "minimum": 0},
+        "failed": {"type": "integer", "minimum": 0},
+        "errored": {"type": "integer", "minimum": 0},
+        "skipped": {"type": "integer", "minimum": 0},
+        "not_run": {"type": "integer", "minimum": 0},
+        "ledger": {"type": "array", "items": {"$ref": "#/$defs/coverage_row"}}
+      }
+    },
+    "details": {"type": "object"},
+    "summary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["outcome", "required_total", "passed", "failed", "errored", "skipped", "not_run", "check_result_count"],
+      "properties": {
+        "outcome": {"enum": ["PASS", "FAIL", "ERROR"]},
+        "required_total": {"type": "integer", "minimum": 1},
+        "passed": {"type": "integer", "minimum": 0},
+        "failed": {"type": "integer", "minimum": 0},
+        "errored": {"type": "integer", "minimum": 0},
+        "skipped": {"type": "integer", "minimum": 0},
+        "not_run": {"type": "integer", "minimum": 0},
+        "check_result_count": {"type": "integer", "minimum": 0}
+      }
+    },
+    "input_fingerprints": {
+      "type": "object", "additionalProperties": false,
+      "required": ["policy_sha256", "target_config_sha256", "suite_sha256", "contract_lock_sha256", "baseline_target_config_sha256"],
+      "properties": {
+        "policy_sha256": {"$ref": "#/$defs/digest"},
+        "target_config_sha256": {"$ref": "#/$defs/digest"},
+        "suite_sha256": {"$ref": "#/$defs/nullable_digest"},
+        "contract_lock_sha256": {"$ref": "#/$defs/nullable_digest"},
+        "baseline_target_config_sha256": {"$ref": "#/$defs/nullable_digest"}
+      }
+    },
+    "semantics": {
+      "type": "object", "additionalProperties": false,
+      "required": ["receipt_claim", "universal_model_correctness_claimed", "accuracy_claimed", "endpoint_rechecked_during_verify"],
+      "properties": {
+        "receipt_claim": {"const": "recorded-execution-coverage-and-integrity-only"},
+        "universal_model_correctness_claimed": {"const": false},
+        "accuracy_claimed": {"const": false},
+        "endpoint_rechecked_during_verify": {"const": false}
+      }
+    },
+    "integrity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["algorithm", "canonicalization", "receipt_sha256"],
+      "properties": {
+        "algorithm": {"const": "sha256"},
+        "canonicalization": {"const": "inferseal.canonical-json.v1"},
+        "receipt_sha256": {"$ref": "#/$defs/digest"}
+      }
+    }
+  },
+  "$defs": {
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "nullable_digest": {"oneOf": [{"$ref": "#/$defs/digest"}, {"type": "null"}]},
+    "policy": {
+      "type": "object", "additionalProperties": false,
+      "required": ["schema_version", "policy_id", "required_checks", "atol", "rtol", "minimum_benchmark_samples", "unsupported_check_behavior", "skipped_check_behavior"],
+      "properties": {
+        "schema_version": {"const": "inferseal.policy.v1"},
+        "policy_id": {"type": "string", "pattern": "^[a-z][a-z0-9_.-]{0,127}$"},
+        "required_checks": {"type": "array", "minItems": 1, "maxItems": 64, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "atol": {"type": "number", "minimum": 0},
+        "rtol": {"type": "number", "minimum": 0},
+        "minimum_benchmark_samples": {"type": "integer", "minimum": 1},
+        "unsupported_check_behavior": {"enum": ["ERROR", "FAIL"]},
+        "skipped_check_behavior": {"enum": ["ERROR", "FAIL"]}
+      }
+    },
+    "check": {
+      "type": "object", "additionalProperties": false,
+      "required": ["check_id", "category", "state", "required", "summary"],
+      "properties": {
+        "check_id": {"type": "string", "minLength": 1},
+        "category": {"type": "string", "minLength": 1},
+        "state": {"enum": ["PASS", "FAIL", "ERROR", "SKIPPED", "NOT_RUN"]},
+        "required": {"const": true},
+        "summary": {"type": "string"},
+        "diagnostic_code": {"type": "string", "minLength": 1}
+      }
+    },
+    "coverage_row": {
+      "type": "object", "additionalProperties": false,
+      "required": ["check_id", "category", "state", "required", "summary"],
+      "properties": {
+        "check_id": {"type": "string", "minLength": 1},
+        "category": {"type": "string", "minLength": 1},
+        "state": {"enum": ["PASS", "FAIL", "ERROR", "SKIPPED", "NOT_RUN"]},
+        "required": {"const": true},
+        "summary": {"type": "string"},
+        "reason": {"type": "string", "minLength": 1},
+        "diagnostic_code": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}
