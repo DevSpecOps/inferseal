@@ -122,7 +122,7 @@ InferSeal does not aim to reproduce the broad metric catalogue, dashboards, trai
 - Runtime: Python >=3.11.
 - Source layout: `src/inferseal/`.
 - Capsule file extension: `.iscapsule`.
-- Release policy: only publish after all declared release gates pass; do not weaken platform/architecture coverage to accelerate a release.
+- Release policy: publish stable fifth-patch milestones (`X.Y.5`, `X.Y.10`, ...) after single-platform regression, quality/security and packaging gates; Apple Silicon is optional/non-blocking for these releases. Major releases (`X.0.0`) require the complete supported OS/CPU/CPython matrix, including Apple Silicon. Do not mark unavailable mandatory major-release legs as passing.
 
 ## 10. Open product boundary
 

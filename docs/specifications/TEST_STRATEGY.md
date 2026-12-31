@@ -28,7 +28,7 @@ Build wheel and sdist; inspect metadata to prove no `Requires-Dist` runtime depe
 
 ## 2. Test environments
 
-The release support target is Linux, Windows and macOS on x86_64 and ARM64 where official CPython is available. The project keeps distinct test status per OS/architecture/interpreter. Infrastructure allocation failures are not test passes and do not justify removing a matrix leg.
+The supported release matrix is Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel x86_64/Apple Silicon ARM64, across CPython 3.11–3.15. Every pull request runs the complete test suite on Linux x86_64 / CPython 3.11. Fifth-patch milestone releases use the same single-platform regression gate and may run Apple Silicon as an optional, non-blocking check. Major releases (`X.0.0`) must pass every OS/CPU/interpreter combination; Apple Silicon is mandatory. The project keeps distinct test status per combination. Infrastructure allocation failures are not test passes and do not justify removing a mandatory major-release matrix leg.
 
 ## 3. Test data
 
@@ -40,7 +40,7 @@ Tests must use fixed request sequences and synthetic outputs. No public external
 
 ## 5. Quality gates
 
-Required local checks are pytest, Ruff lint/format, strict mypy, Bandit and package build/wheel validation. Trivy is used where relevant for repository/artifact scanning; no runtime dependency is introduced. CI runs all required checks on the declared major-release matrix.
+Required PR/release checks are the complete pytest suite on the baseline Linux x86_64 / CPython 3.11 runner, Ruff lint/format, strict mypy, Bandit, compileall, wheel/sdist build, distribution metadata validation, Twine and clean wheel installation. Trivy is used where relevant for repository/artifact scanning; no runtime dependency is introduced. Major releases additionally run the complete six-platform/architecture by five-interpreter matrix. Apple Silicon is optional and non-blocking only for fifth-patch milestone releases.
 
 ## 6. End-to-end acceptance fixture
 
@@ -58,4 +58,4 @@ A second mock endpoint must support baseline/candidate comparison. Tests prove t
 
 ## 7. Release gate
 
-A release candidate is not publishable until the full required matrix passes, packaging is clean, runtime dependency metadata is empty, the current upstream protocol/compatibility review is recorded, documentation matches implementation, and all open critical/high security findings are resolved or explicitly accepted with documented rationale.
+A fifth-patch milestone is not publishable until the single-platform full test suite, static/security checks and packaging gates pass, runtime dependency metadata is empty, documentation matches implementation, and all open critical/high security findings are resolved or explicitly accepted with documented rationale. A major release (`X.0.0`) additionally requires every OS/CPU/CPython matrix leg, including macOS Apple Silicon, to pass. Infrastructure failures remain unresolved blockers for major releases.

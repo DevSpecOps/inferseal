@@ -20,10 +20,11 @@
 | ID | Requirement |
 |---|---|
 | NFR-010 | The intended support matrix is Linux, Windows and macOS on x86_64 and ARM64 where supported by the official Python interpreter. |
-| NFR-011 | CI MUST test every declared OS/architecture/interpreter combination in the major-release gate. Infrastructure unavailability MUST be recorded as unavailable, never as PASS. |
-| NFR-012 | The Python test matrix MUST include Python 3.11 and every newer stable CPython version declared supported for that release. Newly released stable versions are added after compatibility review. |
+| NFR-011 | CI MUST test every declared OS/architecture/interpreter combination in the major-release (`X.0.0`) gate, including macOS Apple Silicon ARM64. Infrastructure unavailability MUST be recorded as unavailable, never as PASS. |
+| NFR-012 | The major-release Python test matrix MUST include Python 3.11 and every newer stable CPython version declared supported for that release. Newly released stable versions are added after compatibility review. |
 | NFR-013 | Runtime behavior MUST NOT depend on shell utilities, Docker, Kubernetes, GPU drivers or an ML framework. |
 | NFR-014 | Filesystem and path handling MUST be cross-platform and must not assume POSIX-only path semantics. |
+| NFR-015 | Every fifth-patch milestone (`X.Y.5`, `X.Y.10`, ...) MUST pass the single-platform full regression, static/security and packaging gates before publication; Apple Silicon is optional and non-blocking for this channel. |
 
 ## 3. Security and privacy
 
