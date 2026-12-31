@@ -1,0 +1,96 @@
+# InferSeal Non-Functional Requirements
+
+- Document ID: IG-NFR-001
+- Version: 0.2.0-draft
+- Status: DRAFT
+
+## 1. Runtime and packaging
+
+| ID | Requirement |
+|---|---|
+| NFR-001 | Runtime implementation MUST use Python Standard Library only. |
+| NFR-002 | `[project].dependencies` MUST be an empty array in the published distribution. |
+| NFR-003 | The package MUST declare `requires-python = ">=3.11"`. |
+| NFR-004 | Build, test, typing, lint and security tools MAY be third-party development dependencies but MUST NOT be imported at runtime. |
+| NFR-005 | The package MUST use a `src/` layout and publish a console command named `inferseal`. |
+| NFR-006 | Wheels and source distributions MUST be reproducible to the extent supported by the selected build backend; release artifacts MUST be validated before publication. |
+
+## 2. Platform compatibility
+
+| ID | Requirement |
+|---|---|
+| NFR-010 | The intended support matrix is Linux, Windows and macOS on x86_64 and ARM64 where supported by the official Python interpreter. |
+| NFR-011 | CI MUST test every declared OS/architecture/interpreter combination in the major-release gate. Infrastructure unavailability MUST be recorded as unavailable, never as PASS. |
+| NFR-012 | The Python test matrix MUST include Python 3.11 and every newer stable CPython version declared supported for that release. Newly released stable versions are added after compatibility review. |
+| NFR-013 | Runtime behavior MUST NOT depend on shell utilities, Docker, Kubernetes, GPU drivers or an ML framework. |
+| NFR-014 | Filesystem and path handling MUST be cross-platform and must not assume POSIX-only path semantics. |
+
+## 3. Security and privacy
+
+| ID | Requirement |
+|---|---|
+| NFR-020 | TLS certificate and hostname verification MUST be enabled by default for HTTPS. Non-loopback targets MUST use HTTPS; cleartext HTTP is allowed only for literal loopback hosts in MVP, without credentials. |
+| NFR-021 | Credentials MUST be supplied by environment-variable references or supported OS-native secret injection; literal secret values in checked-in config MUST be rejected or strongly warned against. |
+| NFR-022 | Secrets MUST be redacted from errors, debug logs, JSON reports, capsules and evidence receipts. |
+| NFR-023 | Authorization headers MUST NOT be forwarded across origins or redirects. Cross-origin redirects MUST be rejected. |
+| NFR-024 | Request and response bodies MUST have configurable hard byte limits; defaults MUST be conservative and documented. |
+| NFR-025 | Network operations MUST have explicit connection and total/read timeouts. |
+| NFR-026 | Inference POST requests MUST NOT be retried automatically because retries can duplicate expensive or stateful server work. |
+| NFR-027 | InferSeal MUST NOT execute, import or deserialize model artifacts, user Python files, plugins or test-suite code. |
+| NFR-028 | Replay capsule extraction MUST defend against path traversal, duplicate archive names, oversized entries and hash mismatch. |
+| NFR-029 | No telemetry or remote reporting is permitted by default; the product must operate without a DevSpecOps-hosted service. |
+| NFR-030 | Live request/response payload capture MUST be off by default. All data-retention options must be explicit and documented. |
+| NFR-031 | Users MUST be warned to run tests only against endpoints they are authorized to access; automatic network scanning/discovery is out of scope. |
+
+## 4. Reliability and correctness
+
+| ID | Requirement |
+|---|---|
+| NFR-040 | Invalid configuration, unsupported capabilities and incomplete verification MUST produce explicit non-PASS outcomes. |
+| NFR-041 | Domain logic, protocol parsing, policy evaluation and report generation MUST be deterministic for identical serialized inputs and tool version. |
+| NFR-042 | The tool MUST distinguish observed model nondeterminism from InferSeal nondeterminism; it cannot promise repeated output equality from a nondeterministic endpoint. |
+| NFR-043 | Reports MUST use a versioned schema and include the schema version. Unknown major schema versions MUST be rejected by strict readers. |
+| NFR-044 | Public API compatibility policy MUST be documented before 1.0; breaking changes after 1.0 require a major version. |
+| NFR-045 | All output comparisons MUST use explicit numeric/type semantics and must not rely on implicit Python coercion. |
+| NFR-046 | Latency percentiles MUST use one documented algorithm across supported platforms. |
+
+## 5. Performance and resource bounds
+
+| ID | Requirement |
+|---|---|
+| NFR-050 | The tool MUST bound suite file size, per-line size, tensor element count, HTTP request bytes, response bytes, capsule expanded size, test count and benchmark request count. |
+| NFR-051 | Defaults and maximums MUST be configurable within hard safety ceilings. |
+| NFR-052 | MVP suite execution and benchmark requests MUST be sequential and preserve deterministic order. |
+| NFR-053 | The tool SHOULD stream JSONL parsing and report aggregation rather than loading an unbounded suite into memory. |
+| NFR-054 | The tool MUST NOT retain all benchmark response bodies; only bounded diagnostics and aggregates are retained. |
+| NFR-055 | The benchmark MUST clearly label client-observed end-to-end latency and MUST NOT describe it as pure model compute time. |
+
+## 6. Usability and automation
+
+| ID | Requirement |
+|---|---|
+| NFR-060 | A basic inspection MUST be achievable with a small JSON target config and one CLI command. |
+| NFR-061 | CLI output MUST be human-readable by default and machine-readable on demand. |
+| NFR-062 | Stable exit codes MUST make the tool suitable for CI/CD. |
+| NFR-063 | Commands MUST be non-interactive when configuration and inputs are supplied. |
+| NFR-064 | Discovery-generated files MUST be drafts and MUST not silently become trusted policy or expected-output baselines. |
+| NFR-065 | Every skip, unsupported feature and low-confidence measurement MUST be visible in the report. |
+
+## 7. Maintainability and quality
+
+| ID | Requirement |
+|---|---|
+| NFR-070 | Production code MUST use type annotations and pass strict mypy checks for the declared Python floor. |
+| NFR-071 | Ruff lint/format checks, pytest, Bandit and package validation MUST be part of local validation. |
+| NFR-072 | Unit, protocol contract, integration, security and packaging tests MUST be separated and independently runnable. |
+| NFR-073 | No test may require a public internet endpoint; deterministic local test servers and fixtures MUST cover protocol behavior. |
+| NFR-074 | Architecture decisions, public contracts, limitations and compatibility policy MUST be documented. |
+| NFR-075 | Every public report/config/policy/capsule schema change MUST include migration or compatibility tests. |
+
+## 8. Accessibility and output clarity
+
+| ID | Requirement |
+|---|---|
+| NFR-080 | Terminal output MUST support non-colour environments and CI logs. |
+| NFR-081 | Machine output MUST not rely on terminal colour or presentation-only fields. |
+| NFR-082 | Error messages SHOULD provide a safe reason and actionable next step without leaking payloads or credentials. |

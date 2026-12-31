@@ -1,0 +1,14 @@
+# Local engineering sandbox state
+.mycodex/
+.workstate/
+
+# Python environments and generated files
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local secrets
+.env
+
+# JavaScript dependencies (if ever used by tooling)
+node_modules/

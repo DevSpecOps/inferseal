@@ -1,0 +1,102 @@
+# InferSeal Roadmap
+
+- Document ID: IG-ROADMAP-001
+- Version: 0.1.0-draft
+- Status: DRAFT
+
+Roadmap items are gated by architecture and acceptance criteria. A feature is not complete because its CLI option exists; it must have tests, documented limitations and safe failure behavior.
+
+## Phase 0 — Product and architecture closure
+
+- Finalize Product Spec, FR/NFR, architecture and threat model.
+- Accept ADRs for Python floor, zero dependencies, protocol, config/suite formats, execution semantics and evidence design.
+- Define report, policy, target, contract and capsule schema v1 drafts.
+- Agree MVP acceptance criteria and supported compatibility matrix.
+
+**Exit gate:** user-approved scope; no unresolved high-impact ambiguity in data types, outcomes, security or report trust semantics.
+
+## Phase 1 — Foundation
+
+- src-layout package and pyproject metadata.
+- Python >=3.11; empty runtime dependencies.
+- CLI parser and stable outcome/error types.
+- Typed domain models and canonical JSON.
+- JSON target/policy loaders and JSONL suite loader.
+- Initial unit-test harness and local HTTP fixture server.
+
+**Exit gate:** clean install, CLI skeleton, strict typing and initial unit test suite pass.
+
+## Phase 2 — Protocol and discovery
+
+- Standard Library HTTP(S) transport.
+- KServe V2 REST health, server metadata, model readiness and model metadata.
+- Safe `discover` command and draft config/contract generation.
+- Strict protocol parsing, limits, timeout and auth redaction.
+
+**Exit gate:** protocol contract fixtures pass; no inference POST during default discovery; real compatible server smoke test recorded.
+
+## Phase 3 — Contract Lock and golden verification
+
+- Canonical model signature and contract fingerprint.
+- Contract freeze/diff and breaking-change classifications.
+- JSONL golden cases and supported tensor JSON values.
+- Input/response validation and numeric tolerances.
+
+**Exit gate:** end-to-end pass/fail/error golden suite on deterministic local KServe-compatible server.
+
+## Phase 4 — Benchmark and Differential Failure Atlas
+
+- Sequential warm-up and latency measurement.
+- Documented nearest-rank percentiles and low-sample warnings.
+- Baseline/candidate same-suite execution.
+- Per-case, per-tensor, element-index diagnostics.
+
+**Exit gate:** known-sample benchmark tests and deterministic two-endpoint comparison fixtures pass.
+
+## Phase 5 — Release Gate and evidence receipt
+
+- Strict JSON policy.
+- PASS/FAIL/ERROR semantics and required-check coverage ledger.
+- Versioned JSON report and receipt.
+- Offline receipt verification.
+
+**Exit gate:** no vacuous PASS, all omissions visible, offline verification works without network.
+
+## Phase 6 — Replay Capsules
+
+- Deterministic `.iscapsule` archive.
+- Manifest, file sizes and hashes.
+- Safe archive validation and offline verify.
+- Replay against a selected target endpoint.
+
+**Exit gate:** reproducible archive tests, malicious archive tests and end-to-end replay pass.
+
+## Phase 7 — Quality and security closure
+
+- Full tests, type/lint/security checks.
+- Build wheel and sdist; verify empty runtime dependency metadata.
+- Install wheel in clean environments.
+- Cross-platform/architecture/interpreter matrix.
+- Documentation, threat model, upstream protocol and compatibility review.
+
+**Exit gate:** all declared gates pass; infrastructure gaps remain explicitly unresolved and are not represented as passing.
+
+## Phase 8 — 1.0 release candidate and release
+
+- Public API and schema compatibility review.
+- Competitive scan refresh.
+- Supply-chain and security review.
+- PyPI test/publish workflow after release approval.
+
+**Exit gate:** release checklist complete and all blocking issues closed.
+
+## Post-MVP candidates
+
+- N-way Runtime Parity Matrix across endpoints/backends/hardware.
+- Explicit smoke/standard/deep budget profiles with transparent selection and coverage.
+- gRPC adapter.
+- KServe V2 binary tensor transport.
+- Detached signature support for receipts/capsules via established external signing formats.
+- Optional generic HTTP adapter only if it can be specified without weakening protocol guarantees.
+
+No background daemon, hosted control plane, model registry or live telemetry service is planned for the core package.

@@ -1,0 +1,132 @@
+# InferSeal Functional Requirements
+
+- Document ID: IG-FR-001
+- Version: 0.2.0-draft
+- Status: DRAFT
+
+Priority labels: `MUST` = required for MVP acceptance; `SHOULD` = implement if it does not compromise required scope; `MAY` = post-MVP or optional extension.
+
+## A. Endpoint discovery and transport
+
+| ID | Priority | Requirement | Acceptance evidence |
+|---|---|---|---|
+| FR-001 | MUST | The tool shall accept an explicitly configured KServe V2 HTTP/REST base URL, model name and optional model version. | Config unit tests and local HTTP integration test. |
+| FR-002 | MUST | `discover` shall query only standard V2 server metadata, health and model metadata endpoints by default; it shall not send inference POST requests unless the user explicitly requests a probe. | Request recording test proves no POST occurs in default discovery. |
+| FR-003 | MUST | Discovery shall identify a supported V2 REST endpoint and report unsupported, incomplete or contradictory metadata without guessing. | Protocol fixtures for valid, invalid and partial metadata. |
+| FR-004 | MUST | Discovery shall generate draft target configuration and a model contract from metadata. Generated contracts shall be labelled `draft`; they shall not invent expected predictions, quality thresholds or business semantics. | E2E test checks generated fields and absence of fabricated expected values. |
+| FR-005 | MUST | HTTP transport shall support HTTPS and verified TLS by default. | TLS integration tests including invalid certificate rejection. |
+| FR-006 | MUST | The transport shall support bounded connection/read timeouts, request-size limits and response-size limits. | Boundary and timeout tests. |
+| FR-007 | MUST | Authentication credentials shall be resolved from named environment variables; literal credentials in config, reports, logs and command output shall be rejected or redacted. | Secret-handling tests. |
+| FR-008 | MUST | The transport shall reject cross-origin redirects and shall never forward authorization headers to a different origin. | Redirect security integration tests. |
+| FR-009 | MUST | The transport shall expose structured, redacted request diagnostics without logging authorization headers or full tensor payloads by default. | Captured log tests. |
+
+## B. KServe V2 health and metadata
+
+| ID | Priority | Requirement | Acceptance evidence |
+|---|---|---|---|
+| FR-010 | MUST | The tool shall query server liveness (`GET /v2/health/live`) and readiness (`GET /v2/health/ready`). | Protocol contract tests. |
+| FR-011 | MUST | The tool shall query server metadata (`GET /v2`) and preserve safe server name/version/extensions in the report. | Metadata fixtures and report tests. |
+| FR-012 | MUST | The tool shall query model readiness for the selected model and optional version. | Model readiness contract tests. |
+| FR-013 | MUST | The tool shall query model metadata and parse model name, optional versions, platform, input tensors and output tensors. | Metadata parser tests. |
+| FR-014 | MUST | A dynamic model dimension represented as `-1` shall be treated as variable, not as a literal request dimension. | Shape compatibility tests. |
+| FR-015 | MUST | The tool shall distinguish a server-health failure, model-readiness failure, metadata failure and transport/protocol failure. | Error taxonomy tests. |
+
+## C. Contract Lock and drift detection
+
+| ID | Priority | Requirement | Acceptance evidence |
+|---|---|---|---|
+| FR-016 | MUST | The tool shall canonicalize the relevant model signature (model identity/version where available, input/output names, datatypes and shapes) and produce a stable SHA-256 contract fingerprint. | Canonicalization golden tests. |
+| FR-017 | MUST | The tool shall write an explicit contract snapshot/lock file that can be reviewed and committed to source control. | Round-trip serialization tests. |
+| FR-018 | MUST | The tool shall diff a live metadata signature against a saved lock and classify changes as compatible, additive, breaking or unclassified under documented rules. | Table-driven contract-diff tests. |
+| FR-019 | MUST | Contract comparison shall identify changed tensor names, datatype, rank, fixed dimensions and dynamic-dimension changes. | Per-difference assertions. |
+| FR-020 | MUST | The tool shall never silently update an approved contract lock during `check`, `test` or `gate`; updating requires an explicit command. | CLI tests verify read-only behavior. |
+| FR-021 | SHOULD | The contract lock shall support an operator annotation for intentionally accepted changes, without suppressing unrelated differences. | Policy tests. |
+
+## D. Tensor and golden-test validation
+
+| ID | Priority | Requirement | Acceptance evidence |
+|---|---|---|---|
+| FR-022 | MUST | Golden suites shall use UTF-8 JSON Lines with one independently validated test case per non-empty line. | Valid/invalid JSONL fixtures. |
+| FR-023 | MUST | A test case shall have a stable ID, KServe V2 inputs and optional expected outputs, comparison settings and non-sensitive labels. | Schema and parser tests. |
+| FR-024 | MUST | The tool shall validate tensor name, datatype, rank, fixed dimensions, element count and JSON data structure before sending inference. | Tensor contract tests. |
+| FR-025 | MUST | The initial JSON transport shall support the explicitly documented interoperable JSON tensor values; unsupported datatypes/representations shall return an explicit unsupported-capability result rather than silently coercing. | Datatype matrix tests. |
+| FR-026 | MUST | The tool shall send each selected test case to the configured endpoint using the V2 inference request/response format. | Local mock and real-server integration tests. |
+| FR-027 | MUST | The tool shall validate response model identity where provided, output names, datatypes, shapes and tensor element counts. | Response validation tests. |
+| FR-028 | MUST | Numeric comparisons shall support absolute and relative tolerances using `abs(actual - expected) <= atol + rtol * abs(expected)`. | Boundary-value tests. |
+| FR-029 | MUST | Non-finite values and type mismatches shall have explicit comparison semantics; they shall not accidentally pass because of language coercion. | NaN/Infinity/type tests. |
+| FR-030 | MUST | The tool shall report test-case-level PASS/FAIL/ERROR and aggregate counts without representing pass rate as a calibrated model-accuracy metric. | Result aggregation tests. |
+| FR-031 | MUST | Test-suite execution shall be sequential in the MVP and preserve the declared suite order. | Request-order integration test. |
+| FR-032 | MUST | The tool shall not automatically retry an inference POST request. | Request-count test with simulated disconnect. |
+
+## E. Differential Failure Atlas and endpoint comparison
+
+| ID | Priority | Requirement | Acceptance evidence |
+|---|---|---|---|
+| FR-033 | MUST | The tool shall compare one golden suite against a baseline endpoint and a candidate endpoint using the same serialized test inputs. | Two-endpoint integration test. |
+| FR-034 | MUST | Comparison shall identify per-case differences in response status, model/version identity, output tensor names, datatype, shape and values. | Differential fixture tests. |
+| FR-035 | MUST | Numeric diagnostics shall include configured tolerance, maximum absolute difference, maximum relative difference where defined, and the index/path of the largest observed difference. | Numeric diagnostic tests. |
+| FR-036 | MUST | Reports shall classify observed differences (contract-breaking, request/transport error, output-structure change, numeric divergence, within-tolerance change, or unclassified). | Classification tests. |
+| FR-037 | MUST | Diagnostics shall not claim root cause or causal explanation beyond the observed evidence. | Report schema and wording review. |
+| FR-038 | SHOULD | The operator shall be able to limit the number of detailed mismatch examples in terminal output while preserving aggregate counts and full bounded JSON evidence. | CLI formatting tests. |
+
+## F. Latency benchmark
+
+| ID | Priority | Requirement | Acceptance evidence |
+|---|---|---|---|
+| FR-039 | MUST | The benchmark shall execute a configurable number of sequential warm-up requests before recording samples. | Benchmark harness tests. |
+| FR-040 | MUST | The benchmark shall use a monotonic high-resolution clock and measure client-observed end-to-end request latency. | Clock abstraction tests. |
+| FR-041 | MUST | The benchmark shall report sample count, warm-up count, min, max, arithmetic mean, conventional median, p95 and p99 using documented percentile rules (nearest-rank for p95/p99; median is the p50 statistic). | Deterministic known-sample tests. |
+| FR-042 | MUST | The benchmark shall mark low sample sizes and shall not imply statistical confidence or server-only execution time. | Sample-size warning tests and docs. |
+| FR-043 | MUST | The benchmark shall enforce request-count, timeout and duration budgets. | Boundary tests. |
+| FR-044 | MUST | Benchmark execution shall be sequential in MVP; concurrency and throughput/load testing are out of MVP. | CLI contract tests. |
+
+## G. Policy and release gate
+
+| ID | Priority | Requirement | Acceptance evidence |
+|---|---|---|---|
+| FR-045 | MUST | Policies shall be explicit JSON documents with a versioned schema and strict unknown-key/type validation. | Schema and parser tests. |
+| FR-046 | MUST | Policies shall define required checks, thresholds, minimum sample requirements and behavior for unsupported or skipped checks. | Policy evaluation tests. |
+| FR-047 | MUST | The gate shall return exactly `PASS`, `FAIL` or `ERROR`; required checks not completed shall prevent PASS. | Truth-table tests. |
+| FR-048 | MUST | `PASS` shall require every policy-required check to be executed and passed. | Coverage gate tests. |
+| FR-049 | MUST | `FAIL` shall represent completed verification with one or more violated requirements. `ERROR` shall represent inability to produce a trustworthy verification result. | Outcome taxonomy tests. |
+| FR-050 | MUST | The CLI shall expose stable process exit codes and document their mapping. | End-to-end exit-code tests. |
+
+## H. Evidence Receipt and reporting
+
+| ID | Priority | Requirement | Acceptance evidence |
+|---|---|---|---|
+| FR-051 | MUST | Every full gate run shall produce a versioned JSON report. | Report schema validation. |
+| FR-052 | MUST | Every required check shall be represented in a coverage ledger as PASS, FAIL, SKIPPED or NOT_RUN, with a reason where not executed. | Completeness tests. |
+| FR-053 | MUST | The report shall include SHA-256 fingerprints of the policy, suite, contract lock and relevant configuration after secret redaction/canonicalization rules. | Hash determinism tests. |
+| FR-054 | MUST | The receipt shall record safe target identity, protocol/server metadata, InferSeal version, start/end timestamps, run parameters and summary counts. | Receipt field tests. |
+| FR-055 | MUST | An offline verification command shall validate receipt schema and internal content hashes without contacting the inference endpoint. | Offline verify test with network disabled. |
+| FR-056 | MUST | Receipt language shall state that it attests to recorded test execution/coverage and integrity, not universal correctness or model fitness. | Documentation review. |
+
+## I. Replay Capsules
+
+| ID | Priority | Requirement | Acceptance evidence |
+|---|---|---|---|
+| FR-057 | MUST | A replay capsule shall package selected explicit golden cases, expected outputs when provided, contract snapshot, policy reference and a manifest of file hashes. | Capsule round-trip tests. |
+| FR-058 | MUST | A capsule shall be verifiable offline and replayable against a user-selected endpoint without the originating CI workspace. | Export/verify/replay integration test. |
+| FR-059 | MUST | A capsule shall not include credentials, environment-variable values, or live request/response payloads unless the user explicitly opts in to a separately documented capture mode. | Secret/data inclusion tests. |
+| FR-060 | MUST | Capsule creation shall be deterministic for identical canonical input files and tool version, subject to a documented format version. | Byte-for-byte reproducibility test. |
+| FR-061 | MUST | Capsule import shall reject path traversal, duplicate paths, unsupported manifest versions, oversized entries and hash mismatches. | Malicious archive tests. |
+
+## J. CLI and Python API
+
+| ID | Priority | Requirement | Acceptance evidence |
+|---|---|---|---|
+| FR-062 | MUST | The CLI shall provide `discover`, `inspect`, `contract freeze`, `contract diff`, `test`, `benchmark`, `compare`, `gate`, `capsule export`, `capsule verify`, `replay` and `verify` commands or documented equivalent command grouping. | CLI command tests. |
+| FR-063 | MUST | The Python API shall expose typed entry points for inspection, suite execution, comparison and gate evaluation without shelling out to the CLI. | API tests. |
+| FR-064 | MUST | CLI and Python API shall share the same application/domain services and outcome semantics. | Cross-interface contract tests. |
+| FR-065 | MUST | Help text, errors and diagnostics shall be suitable for non-interactive CI use. | CLI snapshot and CI integration tests. |
+
+## K. Explicitly deferred capabilities
+
+| ID | Priority | Requirement | Target |
+|---|---|---|---|
+| FR-066 | MAY | N-way endpoint parity matrix for CPU/GPU, runtime/backend or environment comparisons. | Post-MVP |
+| FR-067 | MAY | Risk-labelled smoke/standard/deep profiles with transparent deterministic case selection and explicit coverage. | Post-MVP |
+| FR-068 | MAY | gRPC adapter. | Post-MVP |
+| FR-069 | MAY | KServe V2 binary tensor transport. | Post-MVP |
+| FR-070 | MAY | Detached signature for evidence receipts/capsules using standard external signing workflows. | Post-MVP |

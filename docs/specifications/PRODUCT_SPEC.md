@@ -1,0 +1,129 @@
+# InferSeal Product Specification
+
+- Document ID: IG-PS-001
+- Version: 0.2.0-draft
+- Status: DRAFT — direction approved; detailed scope awaits review
+- Product: InferSeal
+- Brand line: “Seal every inference. Trust every release.”
+- Tagline: Deploy with confidence. Verify every inference.
+
+## 1. Product statement
+
+InferSeal is an independent, local-first verification toolkit for deployed machine-learning inference endpoints. It checks protocol health, model metadata and tensor contracts, runs user-supplied golden inference cases, measures request latency, compares endpoints, and evaluates explicit release policies. It emits machine-readable reports that show both the outcome and the exact scope of verification.
+
+InferSeal is not a training framework, model registry, deployment platform, general observability stack, model explanation system, or unrestricted load-testing tool.
+
+## 2. Product promise
+
+A developer should be able to install InferSeal from PyPI, point it at a compatible inference endpoint, supply a small test suite and a policy, and obtain a reproducible PASS / FAIL / ERROR decision without installing a numerical or ML framework.
+
+A PASS means that every required check declared by the selected policy was executed and passed against the supplied test inputs under the recorded conditions. It is not a proof that a model is universally correct, unbiased, safe, or fit for every business purpose.
+
+## 3. Target users
+
+- Python application developers integrating a served model.
+- ML engineers validating a candidate model before promotion.
+- MLOps, DevOps and platform engineers building deployment gates.
+- Teams operating one or more inference servers across development, staging and production.
+- Open-source serving-runtime authors who need protocol conformance and regression fixtures.
+
+## 4. Core use cases
+
+1. Inspect a KServe V2 REST endpoint and verify server/model readiness.
+2. Discover a model's input/output metadata and scaffold a reviewed contract file.
+3. Detect an incompatible change in a model's published input/output signature.
+4. Execute a JSONL golden suite against an endpoint and compare returned tensors with expected outputs.
+5. Measure sequential end-to-end request latency after warm-up.
+6. Run one suite against baseline and candidate endpoints and produce per-case/per-tensor differences.
+7. Apply a policy and fail a CI/CD job when required checks fail or cannot be completed.
+8. Export a replay capsule for a failing case and reproduce it against another endpoint.
+9. Verify an evidence receipt offline to determine what was checked, with which inputs and policy, and which checks were skipped.
+
+## 5. Product principles
+
+### 5.1 Zero runtime dependencies
+
+The installed package MUST declare an empty runtime dependency list and use only Python's standard library. Development/test tools are not runtime dependencies.
+
+### 5.2 Protocol-first, framework-independent
+
+The MVP MUST implement KServe / Open Inference Protocol V2 over HTTP/REST. It MUST NOT import, load, deserialize or execute target model artifacts, nor import PyTorch, TensorFlow, ONNX Runtime, NumPy or another ML framework.
+
+### 5.3 Local-first and privacy-preserving
+
+No telemetry, account, SaaS backend or external control plane is required. Requests are sent only to the explicitly configured target. Sensitive request/response bodies are not included in reports or capsules by default.
+
+### 5.4 Explicit, fail-closed decisions
+
+The final gate has exactly three outcomes: `PASS`, `FAIL`, and `ERROR`. Missing evidence, incomplete required checks, malformed protocol responses, timeouts, or internal failures MUST NOT be converted into PASS.
+
+### 5.5 Explainable results
+
+Each check produces a stable check identifier, status, scope, safe diagnostic, and evidence references. A result should identify why it passed or failed without unnecessarily exposing input values or credentials.
+
+### 5.6 Conservative defaults
+
+No automatic retries for inference POST requests; no hidden request sampling; no unbounded output capture; no implicit network redirects carrying credentials; no model artifact execution.
+
+## 6. MVP scope
+
+### Included
+
+- Python 3.11 or newer.
+- CLI and typed Python API.
+- KServe V2 HTTP/REST server health, server metadata, model readiness, and model metadata checks.
+- JSON tensor requests and responses with explicit supported-datatype rules.
+- Model contract snapshots and semantic contract diffs.
+- JSONL golden test suites and numeric tolerance comparison.
+- Sequential benchmark with warm-up and documented percentile calculation.
+- Baseline/candidate endpoint comparison with detailed per-case and per-tensor diagnostics.
+- Explicit JSON policy evaluation.
+- Versioned JSON report and evidence receipt with coverage accounting.
+- First version of replay capsules built only from explicit test fixtures or explicit user opt-in.
+- Discovery command that reads protocol metadata and creates draft configuration/contract files; it does not invent expected predictions.
+- Offline receipt and capsule integrity verification.
+
+### Excluded from MVP
+
+- Model training, conversion, optimization or deployment.
+- Direct model file loading or execution.
+- Kubernetes operator/controller functionality.
+- gRPC and KServe binary tensor transport.
+- Unrestricted or distributed load generation.
+- Continuous production monitoring or drift detection from live data streams.
+- Data quality profiling and ground-truth ML metric computation (accuracy, ROC-AUC, F1, etc.).
+- LLM-as-a-judge, prompt evaluation or generative model scoring.
+- Cloud service, hosted dashboard or telemetry.
+- Automatic rollout, rollback or traffic shifting.
+
+## 7. MVP success criteria
+
+- A clean install from a built wheel works with no runtime dependencies.
+- A developer can inspect a compliant KServe V2 REST endpoint and generate a reviewed contract scaffold.
+- A test suite can be executed against a local test server and an actual compatible inference server.
+- Contract drift, output mismatch, timeout, malformed response and policy failure are correctly distinguished.
+- Benchmark outputs include sample count, warm-up count, p50/p95/p99, method and warnings for insufficient sample sizes.
+- A PASS receipt contains complete coverage accounting for all required checks; skipped/not-run checks remain visible.
+- A replay capsule can be verified and re-run against a new endpoint without the original CI workspace.
+- The full supported OS/architecture/interpreter matrix and release-quality gates pass before a public major release.
+
+## 8. Competitive positioning
+
+InferSeal does not aim to reproduce the broad metric catalogue, dashboards, training lifecycle, model registry or serving-specific performance tuning of larger platforms. Its intended position is a small, framework-independent release verification CLI/API with zero runtime dependencies, protocol contracts, portable replay fixtures, per-tensor failure diagnostics and evidence receipts. See [Differentiation and competitive scan](../competitive/DIFFERENTIATION.md).
+
+## 9. Licensing and distribution
+
+- Product brand: `InferSeal`.
+- PyPI distribution: `inferseal` (PyPI API returned 404 on 2026-12-31; availability must be rechecked immediately before registration/publication).
+- Python import package: `inferseal`.
+- Public command: `inferseal`.
+- GitHub repository target: `DevSpecOps/inferseal` (not found during the 2026-12-31 organization-scoped check; recheck before creation).
+- License: MIT (repository license file added).
+- Runtime: Python >=3.11.
+- Source layout: `src/inferseal/`.
+- Capsule file extension: `.iscapsule`.
+- Release policy: only publish after all declared release gates pass; do not weaken platform/architecture coverage to accelerate a release.
+
+## 10. Open product boundary
+
+The MVP targets a single model endpoint per inspection/test run. Multi-endpoint fleet parity is a planned post-MVP extension. A single `compare` command may address two endpoints in the MVP; N-way matrices are deferred.

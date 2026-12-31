@@ -1,0 +1,58 @@
+# InferSeal Python API Specification
+
+- Document ID: IG-API-001
+- Version: 0.1.0-draft
+- Status: DRAFT — names/signatures are provisional until implementation review
+
+## 1. API goals
+
+The Python API must provide the same verification semantics as the CLI without shelling out to the command. Public objects should be typed, explicit, composable and independent of ML frameworks.
+
+## 2. Proposed top-level interface
+
+Illustrative target API:
+
+```python
+from inferseal import InferSeal, TargetConfig, Policy
+
+client = InferSeal.from_config("target.json")
+inspection = client.inspect()
+report = client.run(
+    suite="golden.jsonl",
+    policy="policy.json",
+    contract="contract.lock.json",
+)
+
+if report.outcome != "PASS":
+    raise RuntimeError(f"Inference gate: {report.outcome}")
+```
+
+The exact return types and method names will be finalized with implementation. API objects must not expose credential values after resolution.
+
+## 3. Proposed public concepts
+
+- `InferSeal`: entry point/facade for configured verification use cases.
+- `TargetConfig`: endpoint and safe transport settings.
+- `ModelSignature`: normalized protocol metadata.
+- `ContractLock`: approved interface snapshot and fingerprint.
+- `TestSuite` / `TestCase`: typed test vectors.
+- `Policy`: explicit required checks and thresholds.
+- `CheckResult`: one observable check and its state.
+- `GateReport`: immutable outcome plus report data.
+- `GateOutcome`: enum-like PASS, FAIL, ERROR.
+- `InferSealError`: typed safe exception hierarchy.
+
+## 4. API rules
+
+- Public methods must not call `sys.exit`.
+- CLI exit-code mapping belongs only to the CLI adapter.
+- Network access is explicit and occurs only when an operation is invoked.
+- File writing must be explicit; inspect/test APIs should be able to return in-memory reports.
+- The API must not import optional ML packages or execute user-provided functions.
+- Public data classes should be immutable where practical.
+- All external inputs must pass the same validators as CLI inputs.
+- All exceptions crossing the public boundary must be documented and safe to display.
+
+## 5. Compatibility
+
+Before 1.0, signatures may evolve with release notes. At 1.0, the supported public API will be declared. Breaking changes after 1.0 require a major version; deprecations require a documented transition period.

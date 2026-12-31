@@ -1,0 +1,26 @@
+name: Feature request
+description: Propose a focused capability or improvement.
+title: "feature: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: Explain the workflow or failure that is not covered today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+    validations:
+      required: true
+  - type: checkboxes
+    id: invariants
+    attributes:
+      label: Project invariants
+      options:
+        - label: The proposal preserves zero runtime dependencies.
+        - label: The proposal does not execute model artifacts or user code.
+        - label: The proposal preserves fail-closed gate semantics.
