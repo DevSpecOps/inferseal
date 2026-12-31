@@ -30,7 +30,7 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 ## Phase 2 — Protocol and discovery
 
-**Phase 2 implementation status:** implemented locally on `feature/protocol-discovery`; all local quality, test and packaging gates pass, with PR review/merge pending. Standard-library GET-only transport, KServe V2 health/metadata adapter, `discover` CLI command and signature-only contract drafts are covered by local HTTP fixtures. A real MLServer 1.7.1 smoke test returned PASS on all five discovery checks and confirmed no inference call (predict sentinel absent). See [KServe V2 REST implementation profile](../protocols/KServe-V2-REST.md).
+**Phase 2 implementation status:** merged in PR #3 (`4ae7a30`). Standard-library GET-only transport, KServe V2 health/metadata adapter, `discover` CLI command and signature-only contract drafts are covered by local HTTP fixtures. Local validation passed: 126 tests, 45 subtests, static/security checks and wheel/sdist packaging. A real MLServer 1.7.1 smoke test returned PASS on all five discovery checks and confirmed no inference call (predict sentinel absent). The complete supported OS/CPU matrix remains a precondition for the first public major release. See [KServe V2 REST implementation profile](../protocols/KServe-V2-REST.md).
 
 - Standard Library HTTP(S) transport.
 - KServe V2 REST health, server metadata, model readiness and model metadata.
