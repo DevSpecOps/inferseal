@@ -68,7 +68,7 @@ jobs:
         run: ruff format --check scripts src tests
 
       - name: Strict type checking
-        run: mypy --strict src/inferseal scripts/validate_release_metadata.py scripts/validate_distributions.py scripts/validate_schemas.py
+        run: mypy --strict src/inferseal scripts/validate_release_metadata.py scripts/validate_distributions.py scripts/validate_schemas.py scripts/validate_release_matrix.py
 
       - name: Bandit
         run: bandit -q -r scripts src
@@ -83,6 +83,9 @@ jobs:
 
       - name: Meta-validate every schema and output fixture
         run: python scripts/validate_schemas.py
+
+      - name: Validate the exact major-release matrix cardinality
+        run: python scripts/validate_release_matrix.py
 
   packaging:
     if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' && (inputs.run_full_gate || inputs.run_apple_silicon_optional) }}

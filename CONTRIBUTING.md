@@ -28,9 +28,10 @@ python -m pytest -q
 ruff check scripts src tests
 ruff format --check scripts src tests
 mypy --strict src/inferseal scripts
+python scripts/validate_schemas.py
+python scripts/validate_release_matrix.py
 bandit -q -r scripts src
 python -m compileall -q src scripts tests
-python scripts/validate_schemas.py
 pip-audit --requirement requirements-dev.lock --require-hashes --progress-spinner off
 pip-audit --requirement requirements-test.lock --require-hashes --progress-spinner off
 python -m build --no-isolation --wheel --sdist

@@ -175,6 +175,72 @@ def validate_workflow_text(source: str, workflow_name: str) -> list[str]:
     return errors
 
 
+def validate_pull_request_trigger(source: str) -> list[str]:
+    """Ensure adding the major-release label triggers a fresh CI matrix run."""
+    errors: list[str] = []
+    lines = source.splitlines()
+    try:
+        pull_request_index = lines.index("  pull_request:")
+    except ValueError:
+        return ["ci.yml: missing pull_request trigger"]
+    pull_request_lines = lines[pull_request_index : pull_request_index + 4]
+    if not any(
+        re.search(r"(?<![A-Za-z])labeled(?![A-Za-z])", line)
+        for line in pull_request_lines
+    ):
+        errors.append(
+            "ci.yml: pull_request.types must include 'labeled' so adding major-release launches the matrix"
+        )
+    if not any(
+        re.search(r"(?<![A-Za-z])unlabeled(?![A-Za-z])", line)
+        for line in pull_request_lines
+    ):
+        errors.append(
+            "ci.yml: pull_request.types must include 'unlabeled' so label removal is reflected"
+        )
+    job_lines = _major_job_lines(source) or []
+    if not any(
+        "contains(github.event.pull_request.labels.*.name, 'major-release')" in line
+        for line in job_lines
+    ):
+        errors.append("ci.yml: major_matrix must require the major-release PR label")
+    return errors
+
+
+def validate_major_publish_gate(source: str) -> list[str]:
+    """Ensure PyPI publication for a major tag requires every matrix leg to succeed."""
+    errors: list[str] = []
+    lines = source.splitlines()
+    try:
+        publish_index = lines.index("  publish:")
+    except ValueError:
+        return ["publish.yml: missing publish job"]
+    end = next(
+        (
+            index
+            for index in range(publish_index + 1, len(lines))
+            if re.match(r"^  [A-Za-z0-9_-]+:\s*$", lines[index])
+        ),
+        len(lines),
+    )
+    publish_text = "\n".join(lines[publish_index:end])
+    if "needs: [build, major_matrix]" not in publish_text:
+        errors.append(
+            "publish.yml: publish job must depend on both build and major_matrix"
+        )
+    if "needs.build.result == 'success'" not in publish_text:
+        errors.append("publish.yml: publish job must require successful build result")
+    if "needs.major_matrix.result == 'success'" not in publish_text:
+        errors.append(
+            "publish.yml: major channel must require major_matrix.result == success"
+        )
+    if "needs.build.outputs.release_channel == 'major'" not in publish_text:
+        errors.append(
+            "publish.yml: major channel must be explicitly classified before matrix-gated publish"
+        )
+    return errors
+
+
 def validate_workflow(path: Path) -> list[str]:
     """Validate one workflow file by its repository-relative name."""
     try:
@@ -200,6 +266,21 @@ def main() -> int:
         root / ".github/workflows/publish.yml",
     ]
     errors = [error for workflow in workflows for error in validate_workflow(workflow)]
+    if not args.workflows:
+        ci_path = root / ".github/workflows/ci.yml"
+        publish_path = root / ".github/workflows/publish.yml"
+        try:
+            ci_source = ci_path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError) as exc:
+            errors.append(f"{ci_path}: could not read workflow: {exc}")
+        else:
+            errors.extend(validate_pull_request_trigger(ci_source))
+        try:
+            publish_source = publish_path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError) as exc:
+            errors.append(f"{publish_path}: could not read workflow: {exc}")
+        else:
+            errors.extend(validate_major_publish_gate(publish_source))
     if errors:
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)

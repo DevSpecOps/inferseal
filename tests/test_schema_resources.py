@@ -92,10 +92,32 @@ class SchemaResourceTests(unittest.TestCase):
         self.assertEqual(len(expected), 13)
         for filename, expected_digest in expected.items():
             with self.subTest(schema=filename):
-                actual = hashlib.sha256(
-                    (PACKAGE_SCHEMAS / filename).read_bytes()
-                ).hexdigest()
+                schema_bytes = (PACKAGE_SCHEMAS / filename).read_bytes()
+                canonical_bytes = schema_bytes.replace(b"\r\n", b"\n")
+                actual = hashlib.sha256(canonical_bytes).hexdigest()
                 self.assertEqual(actual, expected_digest)
+
+    def test_published_schema_baseline_hash_is_stable_across_checkout_line_endings(
+        self,
+    ) -> None:
+        baseline_path = (
+            Path(__file__).resolve().parent
+            / "fixtures"
+            / "schema_baselines"
+            / "inferseal-0.5.0-schemas.json"
+        )
+        baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+        for filename, expected_digest in baseline["schemas_sha256"].items():
+            with self.subTest(schema=filename):
+                lf_bytes = (
+                    (PACKAGE_SCHEMAS / filename).read_bytes().replace(b"\r\n", b"\n")
+                )
+                crlf_bytes = lf_bytes.replace(b"\n", b"\r\n")
+                self.assertEqual(hashlib.sha256(lf_bytes).hexdigest(), expected_digest)
+                self.assertEqual(
+                    hashlib.sha256(crlf_bytes.replace(b"\r\n", b"\n")).hexdigest(),
+                    expected_digest,
+                )
 
     def test_every_schema_resource_declares_its_expected_versioned_document_id(
         self,

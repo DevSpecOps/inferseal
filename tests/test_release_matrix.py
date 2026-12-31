@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 import unittest
+from pathlib import Path
 
-from scripts.validate_release_matrix import validate_workflow_text
+from scripts.validate_release_matrix import (
+    validate_major_publish_gate,
+    validate_pull_request_trigger,
+    validate_workflow_text,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -36,6 +40,40 @@ class ReleaseMatrixTests(unittest.TestCase):
         mutated = source.replace('"3.14", ', "", 1)
         errors = validate_workflow_text(mutated, "publish.yml")
         self.assertTrue(any("Python matrix must be" in x for x in errors))
+
+    def test_ci_trigger_runs_again_when_major_release_label_is_added(self) -> None:
+        source = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertEqual(validate_pull_request_trigger(source), [])
+
+    def test_validator_rejects_ci_trigger_without_labeled_event(self) -> None:
+        source = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        mutated = source.replace(
+            "reopened, labeled, unlabeled", "reopened, unlabeled", 1
+        )
+        errors = validate_pull_request_trigger(mutated)
+        self.assertTrue(any("include 'labeled'" in item for item in errors))
+
+    def test_major_publish_job_requires_matrix_success(self) -> None:
+        source = (ROOT / ".github" / "workflows" / "publish.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertEqual(validate_major_publish_gate(source), [])
+
+    def test_validator_rejects_publish_gate_that_does_not_require_matrix_success(
+        self,
+    ) -> None:
+        source = (ROOT / ".github" / "workflows" / "publish.yml").read_text(
+            encoding="utf-8"
+        )
+        mutated = source.replace(
+            "(needs.build.outputs.release_channel == 'major' && needs.major_matrix.result == 'success')",
+            "(needs.build.outputs.release_channel == 'major' && needs.major_matrix.result == 'skipped')",
+            1,
+        )
+        errors = validate_major_publish_gate(mutated)
+        self.assertTrue(
+            any("major_matrix.result == success" in item for item in errors)
+        )
 
     def test_validator_rejects_single_axis_include_overwrite_pattern(self) -> None:
         path = ROOT / ".github" / "workflows" / "ci.yml"
