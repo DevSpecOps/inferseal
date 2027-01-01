@@ -41,7 +41,7 @@ InferSeal should differentiate by combining five capabilities into one local, fr
 4. **Proof-Carrying Gate Receipt** — a report that accounts for every required check as PASS, FAIL, SKIPPED or NOT_RUN; binds the run to hashes of its suite, policy and contract; records safe target/protocol metadata and run parameters; and can be verified offline. It attests to the execution evidence and coverage, not to universal model correctness.
 5. **Differential Failure Atlas** — comparison diagnostics at test-case, output-tensor and element level: shape/dtype/name changes, maximum absolute/relative error, first/top differing indices, and stable failure categories. It must not infer causal explanations unsupported by the observations.
 
-A sixth post-MVP differentiator is **Runtime Parity Matrix**: execute one verified capsule against multiple endpoints (for example CPU/GPU, framework/backend or staging/production) and generate a pairwise parity matrix with environment identity and contract fingerprints.
+A sixth differentiator, **Runtime Parity Matrix**, is being implemented in Phase 10 on the main development branch: execute one verified capsule against 2–8 named endpoints (for example CPU/GPU, framework/backend or staging/production) and generate a pairwise parity matrix with environment identity and contract fingerprints. This is not part of the published PyPI 1.0.0 release yet.
 
 ## 3. Product experience: one workflow
 

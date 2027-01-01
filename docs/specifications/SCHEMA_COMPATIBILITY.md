@@ -43,8 +43,9 @@ The owner-approved 1.x compatibility policy is:
 | `capsule-verification.v1.schema.json` | `inferseal.capsule-verification.v1` | Offline capsule verification result | Yes |
 | `capsule-replay-report.v1.schema.json` | `inferseal.capsule-replay-report.v1` | Explicit-target replay report | Yes |
 | `cli-error.v1.schema.json` | `inferseal.cli-error.v1` | Machine-readable CLI error on stderr | Yes |
+| `parity-matrix-report.v1.schema.json` | `inferseal.parity-matrix-report.v1` | N-way runtime parity matrix report | No — Phase 10 main development only |
 
-The six Phase 9 additions document outputs whose `schema_version` values already exist in `0.5.0` source code. Their addition to the `1.0.0` package makes the existing formats externally discoverable and machine-validatable; it does not change their version identifiers or reinterpret their meaning.
+The six Phase 9 additions document outputs whose `schema_version` values already existed in `0.5.0` source code. Their addition to the `1.0.0` package made those formats externally discoverable and machine-validatable; it did not change their version identifiers or reinterpret their meaning. The Phase 10 main branch adds a twentieth, new `inferseal.parity-matrix-report.v1` resource. This resource is additive development scope and is **not** contained in the published PyPI 1.0.0 wheel; it is intended for a future eligible 1.x release. The original 19 resources remain unchanged.
 
 ## 3. Nested schema identifiers and algorithm profiles
 
@@ -93,4 +94,4 @@ For the published 1.0.0 release, the following verification was required and com
 
 ## 8. Frozen contract and maintenance
 
-The 19 schema IDs and field definitions listed in this catalogue are the published 1.0.0 contract and are frozen for the 1.x line. The owner ratified this policy on 2027-01-01; it became publicly effective with the published `1.0.0` release. All packaged schemas, fixtures and the 25-configuration major-release gate passed before publication. Future breaking or forward-incompatible formats require explicit v2 schema IDs, readers/writers and migration guidance; no automatic migration framework is promised. Apple Silicon remains optional/non-blocking under ADR-0020.
+The 19 schema IDs and field definitions shipped in the published 1.0.0 wheel are the stable baseline and remain unchanged. The Phase 10 parity report schema is a new additive development resource on `main`; once released, its own v1 ID and field semantics will be frozen for the remaining 1.x line. The owner ratified this policy on 2027-01-01; it became publicly effective with the published `1.0.0` release. All packaged schemas, fixtures and the 25-configuration major-release gate passed before publication. Future breaking or forward-incompatible formats require explicit v2 schema IDs, readers/writers and migration guidance; no automatic migration framework is promised. Apple Silicon remains optional/non-blocking under ADR-0020.

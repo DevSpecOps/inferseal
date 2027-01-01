@@ -196,7 +196,7 @@ def _compare_outputs(
     return mismatch_count
 
 
-def _validate_response_shape(
+def validate_response_shape(
     response: InferenceResponse,
     signature: ModelSignature,
     *,
@@ -268,7 +268,7 @@ def run_golden_suite(
                     else tuple(item.name for item in case.expected_outputs)
                 ),
             )
-            _validate_response_shape(
+            validate_response_shape(
                 response,
                 signature,
                 expected_outputs=case.expected_outputs,

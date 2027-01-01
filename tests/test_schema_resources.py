@@ -32,6 +32,7 @@ EXPECTED_SCHEMA_VERSIONS = {
     "gate-command-result.v1.schema.json": "inferseal.gate-command-result.v1",
     "receipt-verification.v1.schema.json": "inferseal.receipt-verification.v1",
     "capsule-export-result.v1.schema.json": "inferseal.capsule-export-result.v1",
+    "parity-matrix-report.v1.schema.json": "inferseal.parity-matrix-report.v1",
 }
 NON_DOCUMENT_SCHEMA_VERSION_IDS = {
     "inferseal.canonical-json.v1",
@@ -58,6 +59,7 @@ EXPECTED_SCHEMAS = {
     "gate-command-result.v1.schema.json": "urn:inferseal:schema:gate-command-result:v1",
     "receipt-verification.v1.schema.json": "urn:inferseal:schema:receipt-verification:v1",
     "capsule-export-result.v1.schema.json": "urn:inferseal:schema:capsule-export-result:v1",
+    "parity-matrix-report.v1.schema.json": "urn:inferseal:schema:parity-matrix-report:v1",
 }
 
 

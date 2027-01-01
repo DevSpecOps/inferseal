@@ -18,7 +18,8 @@ This matrix connects requirements to implementation areas and the tests required
 | FR-051–FR-056 | `application/gate.py`, `evidence/receipt_verifier.py`, `evidence/report_writer.py` | JSON schema, coverage arithmetic, hash consistency, offline verification, privacy checks |
 | FR-057–FR-061 | `evidence/capsule.py`, `application/replay.py` | Deterministic four-member ZIP, canonical manifest/self-hash, round trip, traversal/absolute/duplicate/symlink/oversize/unsupported-version/hash rejection, offline verify, contract-gated replay |
 | FR-062–FR-065 | `cli.py`, `public_api.py`, `schemas/cli-error.v1.schema.json` | CLI command and alias tests, human/JSON parity, stable machine error envelope, typed API and CI suitability |
-| FR-066–FR-070 | Future modules | Added only after a separate scope decision and ADR |
+| FR-066, FR-071–FR-077 | `application/parity.py`, `cli.py`, `public_api.py`, `schemas/parity-matrix-report.v1.schema.json` | Verified capsule preflight, zero-POST-on-any-preflight-failure, exactly one POST per endpoint/case, deterministic all-pairs rows, left-anchored tolerance, work bounds, error isolation, response metadata validation, best-effort discovery-to-inference metadata freshness (not an atomic lock), payload/credential redaction; `tests/test_parity_matrix.py` |
+| FR-067–FR-070 | Future modules | Explicit budget profiles, gRPC, binary tensor transport and detached evidence signatures remain deferred |
 
 ## Non-functional traceability
 

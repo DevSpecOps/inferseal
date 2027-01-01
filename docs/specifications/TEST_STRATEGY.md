@@ -62,3 +62,17 @@ A second mock endpoint must support baseline/candidate comparison. Tests prove t
 ## 7. Release gate
 
 A fifth-patch milestone is not publishable until the single-platform full test suite, static/security checks and packaging gates pass, runtime dependency metadata is empty, documentation matches implementation, and all open critical/high security findings are resolved or explicitly accepted with documented rationale. A major release (`X.0.0`) additionally requires all 25 mandatory OS/CPU/CPython configurations across Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel x86_64. Apple Silicon ARM64 remains a separate manually dispatched, non-blocking lane while test-machine infrastructure remains unstable; the lane must report actual failures and is not a publish dependency.
+
+
+## N-way Runtime Parity Matrix (Phase 10 main development)
+
+The parity suite must use local recording KServe fixtures and verify the feature's side-effect contract, not just its JSON output:
+
+- 2–8 unique named endpoints; insertion-order request and pair orientation.
+- Every target is discovered and checked against the verified capsule contract; every capsule input and expected-output tensor is validated against each target signature before any inference POST. A discovery/contract failure on one target results in zero inference POSTs to all targets.
+- Exactly one inference POST per target per case; identical case IDs and serialized inputs; all pair rows are computed from captured responses without pair-specific requests.
+- Pairwise output classification, left-anchored relative tolerance, deterministic pair ordering and error isolation when one endpoint fails.
+- Hard bounds (2,000 request attempts / 10,000 pair-case rows), report exclusive-create semantics and JSON schema validation.
+- Reports do not contain raw tensor values, credentials or arbitrary response bodies; no retry or concurrency.
+
+The 20th `parity-matrix-report.v1` schema and sample output are development-only on main; the published PyPI 1.0.0 package remains at 19 schemas until a future release.

@@ -55,6 +55,7 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 
 ## Decisions and market position
 
+- [N-way Runtime Parity Matrix (Phase 10 development)](specifications/RUNTIME_PARITY_MATRIX.md)
 - [Architecture Decision Records](adr/README.md)
 - [Differentiation and competitive scan](competitive/DIFFERENTIATION.md)
 - [Competitive context matrix](competitive/COMPETITIVE_MATRIX.md)

@@ -9,7 +9,7 @@
 
 ## 1. Product statement
 
-InferSeal is an independent, local-first verification toolkit for deployed machine-learning inference endpoints. It checks protocol health, model metadata and tensor contracts, runs user-supplied golden inference cases, measures request latency, compares endpoints, and evaluates explicit release policies. It emits machine-readable reports that show both the outcome and the exact scope of verification.
+InferSeal is an independent, local-first verification toolkit for deployed machine-learning inference endpoints. It checks protocol health, model metadata and tensor contracts, runs user-supplied golden inference cases, measures request latency, compares endpoints, and evaluates explicit release policies. The Phase 10 development branch adds an N-way capsule-based Runtime Parity Matrix across multiple endpoints; it is not included in the published PyPI 1.0.0 package. InferSeal emits machine-readable reports that show both the outcome and the exact scope of verification.
 
 InferSeal is not a training framework, model registry, deployment platform, general observability stack, model explanation system, or unrestricted load-testing tool.
 
@@ -38,6 +38,7 @@ A PASS means that every required check declared by the selected policy was execu
 7. Apply a policy and fail a CI/CD job when required checks fail or cannot be completed.
 8. Export a replay capsule for a failing case and reproduce it against another endpoint.
 9. Verify an evidence receipt offline to determine what was checked, with which inputs and policy, and which checks were skipped.
+10. (Phase 10 development) Replay one verified capsule across multiple named endpoints and compare every unordered endpoint pair without re-running inference requests for each pair.
 
 ## 5. Product principles
 
@@ -77,6 +78,7 @@ No automatic retries for inference POST requests; no hidden request sampling; no
 - JSONL golden test suites and numeric tolerance comparison.
 - Sequential benchmark with warm-up and documented percentile calculation.
 - Baseline/candidate endpoint comparison with detailed per-case and per-tensor diagnostics.
+- N-way capsule parity is in Phase 10 implementation on the main development branch; it is not included in the published 1.0.0 wheel yet.
 - Explicit JSON policy evaluation.
 - Versioned JSON report and evidence receipt with coverage accounting.
 - First version of replay capsules built only from explicit test fixtures or explicit user opt-in.
@@ -126,4 +128,4 @@ InferSeal does not aim to reproduce the broad metric catalogue, dashboards, trai
 
 ## 10. Open product boundary
 
-The MVP targets a single model endpoint per inspection/test run. Multi-endpoint fleet parity is a planned post-MVP extension. A single `compare` command may address two endpoints in the MVP; N-way matrices are deferred.
+The published 1.0.0 baseline includes single-endpoint operations and a two-endpoint `compare` command. N-way fleet parity is now under Phase 10 implementation as an additive 1.x development capability. It reuses the capsule/contract/comparison primitives and remains sequential, bounded and opt-in. The already-published 1.0.0 package is unchanged; parity will be publicly available only after a future eligible 1.x release passes its release gates.

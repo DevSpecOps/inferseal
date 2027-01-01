@@ -11,7 +11,7 @@ InferSeal uses a layered, ports-and-adapters architecture with a framework-indep
 ## 2. Logical layers
 
 1. **Interface layer** — CLI (`argparse`) and public Python API. It validates invocation shape and translates results into terminal/JSON output.
-2. **Application layer** — inspect, discover, contract freeze/diff, golden test, benchmark, compare, capsule export/replay, gate and receipt verification use cases.
+2. **Application layer** — inspect, discover, contract freeze/diff, golden test, benchmark, two-endpoint comparison, N-way capsule parity (Phase 10 main development), capsule export/replay, gate and receipt verification use cases.
 3. **Protocol ports/adapters** — a small protocol interface and the KServe V2 REST adapter. Adapters translate protocol wire objects into domain values and structured errors.
 4. **Transport layer** — bounded HTTP/HTTPS requests implemented with the Python Standard Library. It owns TLS, timeouts, redirects, authorization header handling and response limits.
 5. **Domain core** — immutable/typed model signatures, tensor metadata, test cases, comparison settings, check results, policies, outcome states and error taxonomy. It does not import CLI, transport or third-party packages.
@@ -156,5 +156,5 @@ The receipt records what the tool says it executed and binds referenced files by
 
 - Additional protocol adapters (gRPC or generic REST) may implement the protocol port without changing domain logic.
 - Additional test case sources may feed the same typed TestCase model.
-- N-way runtime parity can reuse the comparison engine after the two-endpoint comparison contract is stable.
+- The Phase 10 development branch adds N-way capsule parity as an additive application service in `application/parity.py`: all-target discovery/contract preflight, one inference attempt per endpoint/case and in-memory all-pairs comparison. It reuses KServe REST transport, contract drift and Differential Failure Atlas rules without changing the existing `compare` path. Its release gate is still in progress.
 - A future monitoring integration may consume JSON reports, but no daemon or telemetry service belongs in MVP.

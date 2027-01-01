@@ -116,16 +116,28 @@ Priority labels: `MUST` = required for MVP acceptance; `SHOULD` = implement if i
 
 | ID | Priority | Requirement | Acceptance evidence |
 |---|---|---|---|
-| FR-062 | MUST | The CLI shall provide `discover`, `inspect` (as an alias), `contract freeze`, `contract diff`, `test`, `benchmark`, `compare`, `gate`, `capsule export`, `capsule verify`, `replay` and `verify` commands or documented equivalent command grouping. | CLI command tests. |
-| FR-063 | MUST | The Python API shall expose typed entry points for inspection, suite execution, comparison, gate evaluation and capsule replay without shelling out to the CLI. | API tests. |
+| FR-062 | MUST | The CLI shall provide the stable 1.0.0 commands and aliases; the Phase 10 main source additionally provides the additive `parity` command, which is not included in the published 1.0.0 files. | CLI command snapshots and Phase 10 parity CLI integration test. |
+| FR-063 | MUST | The Python API shall expose typed entry points for inspection, suite execution, comparison, parity, gate evaluation and capsule replay without shelling out to the CLI. | API compatibility snapshots and application tests. |
 | FR-064 | MUST | CLI and Python API shall share the same application/domain services and outcome semantics. | Cross-interface contract tests. |
 | FR-065 | MUST | Help text, errors and diagnostics shall be suitable for non-interactive CI use; terminal output shall be human-readable by default and `--format json` shall provide versioned machine-readable results/errors. | CLI snapshot, output-mode, error-schema and CI integration tests. |
 
-## K. Explicitly deferred capabilities
+## K. N-way Runtime Parity Matrix (Phase 10)
+
+| ID | Priority | Requirement | Acceptance evidence |
+|---|---|---|---|
+| FR-066 | MUST (Phase 10) | The application shall replay one fully verified capsule against 2–8 explicitly named KServe V2 endpoints and emit every unordered pairwise comparison. | `tests/test_parity_matrix.py`; `inferseal parity` CLI; `parity-matrix-report.v1` schema. |
+| FR-071 | MUST | The application shall complete offline capsule verification, discovery, capsule-contract comparison and validation of every case input/expected-output tensor against every target signature before sending any inference POST; one non-PASS preflight shall block all POSTs. | Breaking-signature, discovery-failure and invalid-case-input tests assert zero POSTs to every endpoint. |
+| FR-072 | MUST | Each endpoint shall receive exactly one inference POST per capsule case, in deterministic case/target order. Pairwise rows shall be computed from the same captured per-case responses, without duplicate endpoint requests. | Recorded request counts and byte-identical input/request IDs in 2–3 endpoint tests. |
+| FR-073 | MUST | Every unordered pair shall have deterministic left/right orientation; relative tolerance shall be evaluated against the left response and the direction recorded in the report. | Pair order, tolerance direction and report semantics assertions. |
+| FR-074 | MUST | The application shall enforce hard pre-network limits of 8 endpoints, 2,000 inference POST attempts and 10,000 pair-case records. | Boundary tests reject over-budget work before network access. |
+| FR-075 | MUST | Reports shall omit raw tensor inputs/outputs, credentials and arbitrary response bodies; no concurrency or automatic inference POST retry is permitted. | Schema/privacy checks, recorded request tests and semantic invariant assertions. |
+| FR-076 | MUST | Every successful inference response shall be validated against its endpoint's live output metadata and selected output set before pairwise comparison; a malformed response shall create an endpoint-local ERROR. | `test_inference_response_is_validated_and_error_is_pair_local`; wrong datatype/shape cases. |
+| FR-077 | MUST | After all initial discoveries and before any inference POST, the application shall re-fetch model metadata for every discovery-eligible target and verify its contract fingerprint has not changed; any refresh error or observed drift shall block all POSTs. This is a best-effort freshness check, not an atomic deployment lock. | `test_model_metadata_change_after_discovery_blocks_all_inference_posts`; all eligible targets rechecked, zero POSTs. |
+
+## L. Explicitly deferred capabilities
 
 | ID | Priority | Requirement | Target |
 |---|---|---|---|
-| FR-066 | MAY | N-way endpoint parity matrix for CPU/GPU, runtime/backend or environment comparisons. | Post-MVP |
 | FR-067 | MAY | Risk-labelled smoke/standard/deep profiles with transparent deterministic case selection and explicit coverage. | Post-MVP |
 | FR-068 | MAY | gRPC adapter. | Post-MVP |
 | FR-069 | MAY | KServe V2 binary tensor transport. | Post-MVP |

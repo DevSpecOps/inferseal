@@ -58,6 +58,22 @@ inferseal compare --baseline-target baseline.json --candidate-target candidate.j
 
 Discovers both endpoints and sends each case to baseline first, candidate second, with the same request ID and serialized input tensors. The report includes contract drift, model identity/version, response status, output structure and numeric differences. `--report` writes complete JSON evidence using exclusive-create semantics; `--max-mismatch-examples` limits terminal detail only and requires `--report`. Numeric comparison does not imply causal root-cause attribution.
 
+
+
+## N-way Runtime Parity — Phase 10 main development extension
+
+This command is present on the Phase 10 development branch and is **not included in the published PyPI `1.0.0` package**. It is an additive 1.x capability; all existing 1.0.0 command paths and semantics remain unchanged.
+
+```text
+inferseal parity --capsule verified.iscapsule --target cpu=cpu-target.json --target cuda=cuda-target.json [--target NAME=PATH ...] [--report parity-report.json] [--format human|json]
+```
+
+Provide 2–8 unique named target configurations. The capsule is loaded and fully verified offline; target configuration and credentials are supplied separately and are never read from the archive. Every target is discovered in caller order, its signature is compared with the capsule contract, and every case input/expected-output tensor is validated against that signature. The command then re-fetches metadata from every discovery-eligible target and confirms that the contract fingerprint has not changed. If any target fails discovery, contract, case-input or metadata-freshness preflight, the command sends **zero** inference POST requests to all targets and reports target/case IDs or diagnostic codes for the failed preflight.
+
+After successful preflight, cases run in capsule order and targets in insertion order. Each endpoint receives exactly one explicit POST per case, with identical request IDs and input serialization; no concurrency or automatic retry is used. Responses are validated against the refreshed endpoint metadata, then compared across every unordered pair in memory. Pair order is deterministic; the left endpoint is the reference side for relative tolerance. Endpoint-specific request errors affect only pairs containing that endpoint for the case; the other endpoint requests are still attempted once.
+
+Hard bounds: at most 8 targets, 2,000 inference POST attempts and 10,000 pair-case comparison records. Exceeding a bound is rejected before network access. Reports include endpoint metadata, fingerprints, pairwise diffs and bounded numeric diagnostics, but no raw tensor values or credential values. This command is a golden-output parity check, not a full policy gate, traffic replay, load test, model-accuracy claim or causal root-cause analysis. Optional `--report` output uses exclusive-create semantics and refuses to overwrite an existing file.
+
 ## Policy gate
 
 ```text
@@ -115,9 +131,10 @@ Uses only the separately supplied target. Discovery and contract lock diff occur
 | `capsule export` | `inferseal.capsule-export-result.v1` |
 | `capsule verify` | `inferseal.capsule-verification.v1` |
 | `replay` | `inferseal.capsule-replay-report.v1` |
+| `parity` (Phase 10 main only) | `inferseal.parity-matrix-report.v1` |
 | Errors in JSON mode | `inferseal.cli-error.v1` on stderr |
 
-All success-result schemas are packaged Draft 2020-12 resources in the published 1.0.0 package and listed in [SCHEMA_COMPATIBILITY.md](SCHEMA_COMPATIBILITY.md). This table describes the stable 1.0.0 CLI contract; the earlier 0.5.0 wheel remains unchanged.
+The published 1.0.0 package contains the 19 schemas listed in its release catalogue. The Phase 10 development branch adds the parity command and its twentieth result schema; neither is included in PyPI 1.0.0. All schemas are Draft 2020-12 resources and are listed in [SCHEMA_COMPATIBILITY.md](SCHEMA_COMPATIBILITY.md).
 
 ## Output and safety guarantees
 
