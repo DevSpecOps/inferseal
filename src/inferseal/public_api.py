@@ -77,7 +77,13 @@ from inferseal.application.profiled_runs import (
 from inferseal.application.replay import ReplayReport, replay_capsule
 from inferseal.configuration import load_policy, load_target_config, load_test_suite
 from inferseal.configuration.profile_loader import load_verification_profile
+from inferseal.configuration.target import (
+    BinaryTargetConfig,
+    load_transport_target_config,
+    transport_target_config_from_mapping,
+)
 from inferseal.domain.errors import UnsupportedCapabilityError
+from inferseal.domain.tensors import BinaryTensorPayload
 from inferseal.domain.verification_profile import VerificationProfile
 from inferseal.evidence.capsule import (
     CapsuleVerification,
@@ -125,8 +131,12 @@ __all__ = [
     "ModelSignature",
     "Policy",
     "TargetConfig",
+    "BinaryTargetConfig",
+    "load_transport_target_config",
+    "transport_target_config_from_mapping",
     "TensorMetadata",
     "TensorPayload",
+    "BinaryTensorPayload",
     "TestCase",
     "UnsupportedCapabilityError",
     "calculate_coverage",

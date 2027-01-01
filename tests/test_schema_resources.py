@@ -14,6 +14,7 @@ from jsonschema.exceptions import ValidationError  # type: ignore[import-untyped
 PACKAGE_SCHEMAS = Path(__file__).resolve().parents[1] / "src" / "inferseal" / "schemas"
 EXPECTED_SCHEMA_VERSIONS = {
     "target.v1.schema.json": "inferseal.target.v1",
+    "target.v2.schema.json": "inferseal.target.v2",
     "contract-draft.v1.schema.json": "inferseal.contract-draft.v1",
     "contract-lock.v1.schema.json": "inferseal.contract-lock.v1",
     "benchmark-report.v1.schema.json": "inferseal.benchmark-report.v1",
@@ -22,6 +23,7 @@ EXPECTED_SCHEMA_VERSIONS = {
     "discovery.v1.schema.json": "inferseal.discovery.v1",
     "policy.v1.schema.json": "inferseal.policy.v1",
     "suite.v1.schema.json": "inferseal.suite.v1",
+    "suite.v2.schema.json": "inferseal.suite.v2",
     "capsule-manifest.v1.schema.json": "inferseal.capsule.v1",
     "capsule-verification.v1.schema.json": "inferseal.capsule-verification.v1",
     "capsule-replay-report.v1.schema.json": "inferseal.capsule-replay-report.v1",
@@ -35,14 +37,17 @@ EXPECTED_SCHEMA_VERSIONS = {
     "parity-matrix-report.v1.schema.json": "inferseal.parity-matrix-report.v1",
     "verification-profile.v1.schema.json": "inferseal.verification-profile.v1",
     "profiled-execution-report.v1.schema.json": "inferseal.profiled-execution-report.v1",
+    "capsule-manifest.v2.schema.json": "inferseal.capsule.v2",
 }
 NON_DOCUMENT_SCHEMA_VERSION_IDS = {
     "inferseal.canonical-json.v1",
     "inferseal.target-fingerprint.v1",
+    "inferseal.target-fingerprint.v2",
 }
 
 EXPECTED_SCHEMAS = {
     "target.v1.schema.json": "urn:inferseal:schema:target:v1",
+    "target.v2.schema.json": "urn:inferseal:schema:target:v2",
     "contract-draft.v1.schema.json": "urn:inferseal:schema:contract-draft:v1",
     "contract-lock.v1.schema.json": "urn:inferseal:schema:contract-lock:v1",
     "benchmark-report.v1.schema.json": "urn:inferseal:schema:benchmark-report:v1",
@@ -51,7 +56,9 @@ EXPECTED_SCHEMAS = {
     "discovery.v1.schema.json": "urn:inferseal:schema:discovery:v1",
     "policy.v1.schema.json": "urn:inferseal:schema:policy:v1",
     "suite.v1.schema.json": "urn:inferseal:schema:suite:v1",
+    "suite.v2.schema.json": "urn:inferseal:schema:suite:v2",
     "capsule-manifest.v1.schema.json": "urn:inferseal:schema:capsule-manifest:v1",
+    "capsule-manifest.v2.schema.json": "urn:inferseal:schema:capsule-manifest:v2",
     "capsule-verification.v1.schema.json": "urn:inferseal:schema:capsule-verification:v1",
     "capsule-replay-report.v1.schema.json": "urn:inferseal:schema:capsule-replay-report:v1",
     "cli-error.v1.schema.json": "urn:inferseal:schema:cli-error:v1",
@@ -68,7 +75,7 @@ EXPECTED_SCHEMAS = {
 
 
 class SchemaResourceTests(unittest.TestCase):
-    def test_all_v1_schema_resources_are_valid_and_namespaced(self) -> None:
+    def test_all_schema_resources_are_valid_and_namespaced(self) -> None:
         self.assertEqual(
             {path.name for path in PACKAGE_SCHEMAS.glob("*.json")},
             set(EXPECTED_SCHEMAS),
@@ -134,7 +141,7 @@ class SchemaResourceTests(unittest.TestCase):
                 schema = json.loads(
                     (PACKAGE_SCHEMAS / filename).read_text(encoding="utf-8")
                 )
-                if filename == "suite.v1.schema.json":
+                if filename in {"suite.v1.schema.json", "suite.v2.schema.json"}:
                     actual = schema["$defs"]["header"]["properties"]["schema_version"][
                         "const"
                     ]
@@ -147,7 +154,7 @@ class SchemaResourceTests(unittest.TestCase):
     ) -> None:
         source_root = PACKAGE_SCHEMAS.parent
         source_ids: set[str] = set()
-        pattern = re.compile(r"[\"'](inferseal\.[a-z0-9.-]+\.v1)[\"']")
+        pattern = re.compile(r"[\"\'](inferseal\.[a-z0-9.-]+\.v[0-9]+)[\"\']")
         for source_path in source_root.rglob("*.py"):
             source = source_path.read_text(encoding="utf-8")
             source_ids.update(pattern.findall(source))

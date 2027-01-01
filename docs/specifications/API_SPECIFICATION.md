@@ -177,3 +177,14 @@ The `v1` suffix is the data-contract version and is independent of the package v
 The published 1.0.0 interface remains frozen for the 1.x line: its 53 aggregate exports, 22 application-function signatures, 23 dataclass contracts, CLI command/option/default/exit semantics and 19 schemas are unchanged. The Phase 10 main branch adds five exports (one function and four dataclasses), one CLI command and one new report schema. Phase 11 adds eleven exports (six functions and five dataclasses), optional `--profile` selectors to four commands and two new schemas. These extensions are additive and are not represented as part of the published 1.0.0 artifact. Contract snapshots cover both the preserved baseline and the new development surface. Additive public exports/commands and compatible optional extensions may be introduced with release notes; removals or incompatible behavior changes require a new major package/API/schema version. Exact argparse help whitespace/layout is not a compatibility promise.
 
 The intended policy is that `1.x` releases remain backward compatible; breaking Python API, CLI semantics or v1 data-contract changes require a new major version or a separately versioned schema contract. See [V1_COMPATIBILITY_AND_FREEZE_PLAN.md](V1_COMPATIBILITY_AND_FREEZE_PLAN.md).
+
+
+## Phase 12 additive binary tensor API (development-only)
+
+The published 1.0.0 API remains unchanged. The Phase 12 development branch adds:
+
+- `BinaryTargetConfig`, `transport_target_config_from_mapping`, `load_transport_target_config` for explicit target-v2 binary opt-in. The original `TargetConfig` and `load_target_config` remain target-v1 JSON-only.
+- `BinaryTensorPayload`, a subtype that represents FP16 and arbitrary BYTES tensor values. `TensorPayload` keeps its historical JSON validation.
+- `encode_binary_tensor` and `decode_binary_tensor` remain protocol implementation helpers; no generic serialization framework is exposed.
+
+The KServe REST client chooses its binary path only for `BinaryTargetConfig`. Target-v1 rejects `BinaryTensorPayload`; it does not convert it to base64 JSON. Binary suite data uses `inferseal.suite.v2` and arbitrary bytes are represented as canonical base64 in the local suite file. Capsules whose suite requires v2 use `inferseal.capsule.v2`; JSON-compatible suites remain v1. See [BINARY_TENSOR_REST.md](BINARY_TENSOR_REST.md) and [ADR-0024](../adr/ADR-0024-kserve-v2-rest-binary-tensor-data.md).

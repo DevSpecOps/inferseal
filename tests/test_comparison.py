@@ -5,11 +5,15 @@ from __future__ import annotations
 import json
 import unittest
 
-from inferseal.application.comparison import DifferenceClass, compare_suite
+from inferseal.application.comparison import (
+    DifferenceClass,
+    _tensor_difference,
+    compare_suite,
+)
 from inferseal.configuration.target import TargetConfig
 from inferseal.domain.errors import ValidationError
 from inferseal.domain.outcomes import CheckState, GateOutcome
-from inferseal.domain.tensors import TensorPayload
+from inferseal.domain.tensors import BinaryTensorPayload, TensorPayload
 from inferseal.domain.test_cases import TestCase as GoldenTestCase
 from tests.helpers.kserve_server import (
     FixtureResponse,
@@ -157,6 +161,38 @@ class DifferentialAtlasTests(unittest.TestCase):
         self.assertEqual(difference.mismatch_count, 0)
         self.assertAlmostEqual(difference.max_absolute_difference, 0.0005)
         self.assertEqual(difference.max_absolute_index, "$[0]")
+
+    def test_fp16_outputs_use_numeric_tolerance(self) -> None:
+        baseline = BinaryTensorPayload("half", "FP16", (2,), [1.0, 2.0])
+        within = BinaryTensorPayload("half", "FP16", (2,), [1.0078125, 2.0])
+        divergent = BinaryTensorPayload("half", "FP16", (2,), [1.25, 2.0])
+
+        tolerated = _tensor_difference(baseline, within, atol=0.01, rtol=0.0)
+        failed = _tensor_difference(baseline, divergent, atol=0.01, rtol=0.0)
+
+        self.assertIsNotNone(tolerated)
+        assert tolerated is not None
+        self.assertEqual(
+            tolerated.classification, DifferenceClass.WITHIN_TOLERANCE_CHANGE
+        )
+        self.assertEqual(tolerated.changed_count, 1)
+        self.assertEqual(tolerated.mismatch_count, 0)
+        self.assertIsNotNone(failed)
+        assert failed is not None
+        self.assertEqual(failed.classification, DifferenceClass.NUMERIC_DIVERGENCE)
+        self.assertEqual(failed.mismatch_count, 1)
+
+    def test_bytes_output_differences_remain_exact_and_unclassified(self) -> None:
+        baseline = BinaryTensorPayload("text", "BYTES", (1,), [b"alpha"])
+        identical = BinaryTensorPayload("text", "BYTES", (1,), [b"alpha"])
+        different = BinaryTensorPayload("text", "BYTES", (1,), [b"bravo"])
+
+        self.assertIsNone(_tensor_difference(baseline, identical, atol=1.0, rtol=1.0))
+        result = _tensor_difference(baseline, different, atol=1.0, rtol=1.0)
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertEqual(result.classification, DifferenceClass.UNCLASSIFIED)
+        self.assertEqual(result.changed_count, 1)
 
     def test_numeric_divergence_reports_max_absolute_relative_and_index(self) -> None:
         with (

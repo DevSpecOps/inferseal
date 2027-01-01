@@ -29,6 +29,19 @@ _MAX_AUTHORIZATION_BYTES = 8192
 _READ_CHUNK_BYTES = 64 * 1024
 
 
+def _reject_duplicate_json_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate JSON object key: {key}")
+        result[key] = value
+    return result
+
+
+def _reject_non_finite_json(value: str) -> object:
+    raise ValueError(f"non-finite JSON number is not permitted: {value}")
+
+
 @dataclass(frozen=True, slots=True)
 class HttpResponse:
     """A bounded HTTP response without any request credentials."""
@@ -187,6 +200,51 @@ class HttpTransport:
             content_type="application/json",
         )
 
+    def post_binary(
+        self,
+        path: str,
+        json_header: bytes,
+        binary_segments: tuple[bytes, ...],
+    ) -> HttpResponse:
+        """POST one bounded KServe Binary Tensor Data request exactly once."""
+        if not isinstance(json_header, bytes) or not json_header:
+            raise ConfigurationError(
+                "Binary inference JSON header must be non-empty bytes"
+            )
+        if not isinstance(binary_segments, tuple) or any(
+            not isinstance(segment, bytes) for segment in binary_segments
+        ):
+            raise ConfigurationError(
+                "Binary inference segments must be a tuple of bytes"
+            )
+        try:
+            header_value = json.loads(
+                json_header.decode("utf-8", errors="strict"),
+                object_pairs_hook=_reject_duplicate_json_keys,
+                parse_constant=_reject_non_finite_json,
+            )
+        except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+            raise ConfigurationError(
+                "Binary inference header must be strict UTF-8 JSON"
+            ) from exc
+        if not isinstance(header_value, dict):
+            raise ConfigurationError("Binary inference header must be a JSON object")
+        total_size = len(json_header) + sum(len(segment) for segment in binary_segments)
+        if total_size > self._target.max_request_bytes:
+            raise ConfigurationError(
+                "Binary inference request exceeds the configured request-byte limit"
+            )
+        body = json_header + b"".join(binary_segments)
+        return self._request_once(
+            self._request_url(path),
+            self._authorization_header(),
+            method="POST",
+            body=body,
+            content_type="application/octet-stream",
+            accept="application/octet-stream, application/json",
+            extra_headers={"Inference-Header-Content-Length": str(len(json_header))},
+        )
+
     def _validate_redirect(self, current_url: str, location: str) -> str:
         try:
             candidate = urljoin(current_url, location)
@@ -237,6 +295,8 @@ class HttpTransport:
         method: str = "GET",
         body: bytes | None = None,
         content_type: str | None = None,
+        accept: str = "application/json",
+        extra_headers: Mapping[str, str] | None = None,
     ) -> HttpResponse:
         parsed = urlsplit(url)
         try:
@@ -278,13 +338,27 @@ class HttpTransport:
                 )
 
             headers = {
-                "Accept": "application/json",
+                "Accept": accept,
                 "Accept-Encoding": "identity",
                 "Connection": "close",
                 "User-Agent": f"InferSeal/{__version__}",
             }
             if content_type is not None:
                 headers["Content-Type"] = content_type
+            if extra_headers is not None:
+                for name, value in extra_headers.items():
+                    if name != "Inference-Header-Content-Length":
+                        raise ConfigurationError(
+                            "HTTP transport received an unsupported custom header"
+                        )
+                    if (
+                        not isinstance(value, str)
+                        or re.fullmatch(r"[0-9]{1,20}", value) is None
+                    ):
+                        raise ConfigurationError(
+                            "HTTP binary framing header has an invalid value"
+                        )
+                    headers[name] = value
             if authorization is not None:
                 if (
                     parsed.scheme != "https"

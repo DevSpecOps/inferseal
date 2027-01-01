@@ -2,15 +2,22 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import json
 from pathlib import Path
 from typing import Any
 
-from inferseal.domain.errors import ConfigurationError, ValidationError
-from inferseal.domain.tensors import TensorPayload
+from inferseal.domain.errors import (
+    ConfigurationError,
+    UnsupportedCapabilityError,
+    ValidationError,
+)
+from inferseal.domain.tensors import BinaryTensorPayload, TensorPayload
 from inferseal.domain.test_cases import TestCase
 
 SUITE_SCHEMA = "inferseal.suite.v1"
+SUITE_SCHEMA_V2 = "inferseal.suite.v2"
 MAX_SUITE_BYTES = 16_777_216
 MAX_SUITE_LINE_BYTES = 1_048_576
 MAX_SUITE_CASES = 10_000
@@ -62,7 +69,9 @@ def _exact_keys(
         )
 
 
-def _tensor_from_mapping(value: object, line_number: int) -> TensorPayload:
+def _tensor_from_mapping(
+    value: object, line_number: int, *, binary_format: bool = False
+) -> TensorPayload:
     if not isinstance(value, dict):
         raise ConfigurationError(
             f"Golden suite line {line_number} tensor must be an object"
@@ -86,9 +95,36 @@ def _tensor_from_mapping(value: object, line_number: int) -> TensorPayload:
         raise ConfigurationError(
             f"Golden suite line {line_number} tensor shape must be an integer array"
         )
+    raw_data = value["data"]
+    if binary_format:
+
+        def decode_bytes(item: object) -> object:
+            if isinstance(item, list):
+                return [decode_bytes(child) for child in item]
+            if isinstance(item, dict):
+                if set(item) != {"base64"} or not isinstance(item["base64"], str):
+                    raise ConfigurationError(
+                        f"Golden suite line {line_number} has an invalid base64 BYTES value"
+                    )
+                encoded = item["base64"]
+                try:
+                    decoded = base64.b64decode(encoded.encode("ascii"), validate=True)
+                except (UnicodeEncodeError, binascii.Error, ValueError) as exc:
+                    raise ConfigurationError(
+                        f"Golden suite line {line_number} has invalid base64 BYTES data"
+                    ) from exc
+                if base64.b64encode(decoded).decode("ascii") != encoded:
+                    raise ConfigurationError(
+                        f"Golden suite line {line_number} BYTES base64 must use canonical encoding"
+                    )
+                return decoded
+            return item
+
+        raw_data = decode_bytes(raw_data)
     try:
-        return TensorPayload(
-            name=name, datatype=datatype, shape=tuple(shape), data=value["data"]
+        tensor_type = BinaryTensorPayload if binary_format else TensorPayload
+        return tensor_type(
+            name=name, datatype=datatype, shape=tuple(shape), data=raw_data
         )
     except ValidationError as exc:
         raise ConfigurationError(
@@ -96,7 +132,9 @@ def _tensor_from_mapping(value: object, line_number: int) -> TensorPayload:
         ) from exc
 
 
-def _case_from_mapping(value: dict[str, Any], line_number: int) -> TestCase:
+def _case_from_mapping(
+    value: dict[str, Any], line_number: int, *, binary_format: bool = False
+) -> TestCase:
     _exact_keys(
         value,
         required={"case_id", "inputs"},
@@ -147,16 +185,20 @@ def _case_from_mapping(value: dict[str, Any], line_number: int) -> TestCase:
         return TestCase(
             case_id=case_id,
             inputs=tuple(
-                _tensor_from_mapping(item, line_number) for item in raw_inputs
+                _tensor_from_mapping(item, line_number, binary_format=binary_format)
+                for item in raw_inputs
             ),
             expected_outputs=None
             if raw_outputs is None
-            else tuple(_tensor_from_mapping(item, line_number) for item in raw_outputs),
+            else tuple(
+                _tensor_from_mapping(item, line_number, binary_format=binary_format)
+                for item in raw_outputs
+            ),
             atol=atol,
             rtol=rtol,
             labels=tuple(labels),
         )
-    except ValidationError as exc:
+    except (ValidationError, UnsupportedCapabilityError) as exc:
         raise ConfigurationError(
             f"Golden suite line {line_number} is invalid: {exc}"
         ) from exc
@@ -184,6 +226,7 @@ def load_test_suite(path: Path) -> tuple[TestCase, ...]:
     total_bytes = 0
     line_number = 0
     header_seen = False
+    binary_format = False
     try:
         with stream:
             while True:
@@ -232,10 +275,13 @@ def load_test_suite(path: Path) -> tuple[TestCase, ...]:
                         optional=set(),
                         line_number=line_number,
                     )
-                    if header["schema_version"] != SUITE_SCHEMA:
+                    schema_version = header["schema_version"]
+                    if schema_version not in {SUITE_SCHEMA, SUITE_SCHEMA_V2}:
                         raise ConfigurationError(
-                            f"Golden suite schema_version must equal {SUITE_SCHEMA!r}"
+                            "Golden suite schema_version must equal "
+                            f"{SUITE_SCHEMA!r} or {SUITE_SCHEMA_V2!r}"
                         )
+                    binary_format = schema_version == SUITE_SCHEMA_V2
                     header_seen = True
                     continue
 
@@ -246,7 +292,11 @@ def load_test_suite(path: Path) -> tuple[TestCase, ...]:
                 if not line.strip():
                     continue
                 cases.append(
-                    _case_from_mapping(_parse_line(line, line_number), line_number)
+                    _case_from_mapping(
+                        _parse_line(line, line_number),
+                        line_number,
+                        binary_format=binary_format,
+                    )
                 )
                 if len(cases) > MAX_SUITE_CASES:
                     raise ConfigurationError(

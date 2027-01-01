@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import math
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -9,7 +10,7 @@ from typing import TypeAlias
 
 from inferseal.domain.errors import UnsupportedCapabilityError, ValidationError
 
-TensorScalar: TypeAlias = str | int | float | bool
+TensorScalar: TypeAlias = str | bytes | int | float | bool
 TensorData: TypeAlias = TensorScalar | tuple["TensorData", ...]
 
 # Explicit JSON REST profile. FP16/BF16 are deliberately excluded because the
@@ -30,6 +31,7 @@ SUPPORTED_JSON_DATATYPES = frozenset(
         "BYTES",
     }
 )
+SUPPORTED_BINARY_DATATYPES = SUPPORTED_JSON_DATATYPES | {"FP16"}
 _INTEGER_RANGES = {
     "UINT8": (0, 2**8 - 1),
     "UINT16": (0, 2**16 - 1),
@@ -57,14 +59,16 @@ def _non_empty_text(value: str, field_name: str) -> None:
 def _freeze_tensor_data(value: object) -> TensorData:
     if isinstance(value, (list, tuple)):
         return tuple(_freeze_tensor_data(item) for item in value)
-    if type(value) in (str, int, bool):
+    if type(value) in (str, bytes, int, bool):
         return value  # type: ignore[return-value]
     if type(value) is float:
         numeric_value = float(value)
         if not math.isfinite(numeric_value):
             raise ValidationError("Tensor data must not contain NaN or infinity")
         return numeric_value
-    raise ValidationError("Tensor data must contain only JSON scalar values and arrays")
+    raise ValidationError(
+        "Tensor data must contain only supported scalar values and arrays"
+    )
 
 
 def _iter_scalars(value: TensorData) -> Iterator[TensorScalar]:
@@ -75,30 +79,35 @@ def _iter_scalars(value: TensorData) -> Iterator[TensorScalar]:
         yield value
 
 
-def _validate_datatype_data(datatype: str, data: TensorData) -> None:
-    if datatype not in SUPPORTED_JSON_DATATYPES:
+def _validate_datatype_data(
+    datatype: str, data: TensorData, *, allow_binary: bool = False
+) -> None:
+    supported = SUPPORTED_BINARY_DATATYPES if allow_binary else SUPPORTED_JSON_DATATYPES
+    if datatype not in supported:
+        profile = "binary" if allow_binary else "JSON"
         raise UnsupportedCapabilityError(
-            f"JSON tensor datatype {datatype!r} is not supported by this InferSeal profile"
+            f"{profile} tensor datatype {datatype!r} is not supported by this InferSeal profile"
         )
     for value in _iter_scalars(data):
         if datatype == "BOOL":
             valid = type(value) is bool
         elif datatype == "BYTES":
-            if type(value) is not str:
-                raise ValidationError(
-                    "Tensor data values do not match declared datatype BYTES"
-                )
-            try:
-                value.encode("utf-8", errors="strict")
-            except UnicodeEncodeError as exc:
-                raise ValidationError(
-                    "BYTES tensor values must be valid Unicode"
-                ) from exc
-            valid = True
+            if type(value) is bytes:
+                valid = allow_binary
+            elif type(value) is str:
+                try:
+                    value.encode("utf-8", errors="strict")
+                except UnicodeEncodeError as exc:
+                    raise ValidationError(
+                        "BYTES tensor values must be valid Unicode"
+                    ) from exc
+                valid = True
+            else:
+                valid = False
         elif datatype in _INTEGER_RANGES:
             lower, upper = _INTEGER_RANGES[datatype]
             valid = type(value) is int and lower <= value <= upper
-        elif datatype in {"FP32", "FP64"}:
+        elif datatype in {"FP16", "FP32", "FP64"}:
             valid = type(value) in (int, float)
             if valid:
                 try:
@@ -107,7 +116,8 @@ def _validate_datatype_data(datatype: str, data: TensorData) -> None:
                     valid = False
                 else:
                     valid = math.isfinite(number) and (
-                        datatype != "FP32" or abs(number) <= _MAX_FP32
+                        datatype not in {"FP16", "FP32"}
+                        or abs(number) <= (65504.0 if datatype == "FP16" else _MAX_FP32)
                     )
         else:  # Defensive: the allowlist above is the only supported source.
             valid = False
@@ -218,7 +228,55 @@ class TensorPayload:
         }
 
 
-def _thaw_tensor_data(value: TensorData) -> TensorScalar | list[object]:
+def _normalize_binary_bytes(value: TensorData) -> TensorData:
+    if isinstance(value, tuple):
+        return tuple(_normalize_binary_bytes(item) for item in value)
+    if isinstance(value, str):
+        try:
+            return value.encode("utf-8", errors="strict")
+        except UnicodeEncodeError as exc:
+            raise ValidationError("BYTES tensor strings must be valid UTF-8") from exc
+    return value
+
+
+@dataclass(frozen=True, slots=True)
+class BinaryTensorPayload(TensorPayload):
+    """Tensor payload that additionally permits FP16 and arbitrary BYTES data.
+
+    This is used only with suite-v2/capsule-v2 and an explicitly configured
+    binary KServe transport. The original ``TensorPayload`` remains restricted
+    to the JSON datatype profile for backwards compatibility.
+    """
+
+    def __post_init__(self) -> None:
+        _non_empty_text(self.name, "Tensor name")
+        _non_empty_text(self.datatype, "Tensor datatype")
+        normalized_shape = _normalize_shape(self.shape, allow_dynamic=False)
+        frozen_data = _freeze_tensor_data(self.data)
+        if self.datatype == "BYTES":
+            frozen_data = _normalize_binary_bytes(frozen_data)
+        _validate_datatype_data(self.datatype, frozen_data, allow_binary=True)
+        expected_count = _shape_element_count(normalized_shape)
+        actual_count = _element_count(frozen_data)
+        actual_shape = _nested_shape(frozen_data)
+        is_flat_representation = (
+            len(normalized_shape) > 1
+            and isinstance(frozen_data, tuple)
+            and len(actual_shape) == 1
+        )
+        if actual_count != expected_count or not (
+            actual_shape == normalized_shape or is_flat_representation
+        ):
+            raise ValidationError(
+                f"Tensor {self.name!r} data does not match declared shape {normalized_shape!r}"
+            )
+        object.__setattr__(self, "shape", normalized_shape)
+        object.__setattr__(self, "data", frozen_data)
+
+
+def _thaw_tensor_data(value: TensorData) -> object:
     if isinstance(value, tuple):
         return [_thaw_tensor_data(item) for item in value]
+    if isinstance(value, bytes):
+        return {"base64": base64.b64encode(value).decode("ascii")}
     return value

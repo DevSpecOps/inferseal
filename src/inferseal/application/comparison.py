@@ -25,7 +25,7 @@ from inferseal.domain.errors import (
     ValidationError,
 )
 from inferseal.domain.outcomes import CheckState, GateOutcome
-from inferseal.domain.tensors import TensorData, TensorPayload
+from inferseal.domain.tensors import TensorData, TensorPayload, TensorScalar
 from inferseal.domain.test_cases import TestCase
 from inferseal.protocols.kserve_v2_rest import InferenceResponse, KServeV2RestClient
 from inferseal.transport.http_client import HttpTransport
@@ -208,7 +208,7 @@ class ComparisonReport:
 
 def _flatten_indexed(
     value: TensorData, path: str = "$"
-) -> Iterator[tuple[str, str | int | float | bool]]:
+) -> Iterator[tuple[str, TensorScalar]]:
     if isinstance(value, tuple):
         for index, item in enumerate(value):
             yield from _flatten_indexed(item, f"{path}[{index}]")
@@ -260,6 +260,7 @@ def _tensor_difference(
         "INT16",
         "INT32",
         "INT64",
+        "FP16",
         "FP32",
         "FP64",
     }

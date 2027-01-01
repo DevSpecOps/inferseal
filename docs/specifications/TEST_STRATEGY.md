@@ -89,3 +89,17 @@ The profile tests are a first-class part of the application regression suite:
 - `tests/test_schema_resources.py` validates both profile schemas, the custom profile example and the versioned profile output fixture.
 
 Acceptance requires every selected source case to appear exactly once as selected or omitted, and every started/unstarted operation case to remain visible in the report. An incomplete or duration-exceeded run must never produce top-level PASS. Gate coverage rejection and a missing `minimum_gate_coverage` must be proven to happen before any HTTP request. A profile's request budget counts inference attempts only; discovery/preflight and benchmark traffic remain covered by their own existing transport and benchmark limits.
+
+
+## KServe V2 REST Binary Tensor Data (Phase 12)
+
+Phase 12 requires both codec-level golden vectors and end-to-end wire tests:
+
+- `tests/test_kserve_v2_binary.py` pins exact little-endian bytes for every supported fixed-width datatype; it also covers row-major multidimensional flattening, BOOL domain, integer overflow, BYTES uint32 length prefixes, byte ceilings and decoder truncation/trailing data.
+- `tests/test_kserve_binary_rest.py` inspects the actual local HTTP request body and headers, checks the exact JSON prefix boundary and binary segment ordering, validates mixed JSON/binary outputs and confirms malformed response framing is rejected. Request-size rejection must happen before the first POST.
+- `tests/test_target_v2.py` confirms explicit target-v2 opt-in and target-v1 JSON default/loader stability.
+- `tests/test_suite_v2.py` verifies canonical base64 bytes and FP16 parsing while target/suite v1 continue rejecting binary-only values.
+- `tests/test_capsule_v2.py` verifies v2 manifest emission and digest preservation for binary suites, plus unchanged v1 manifest behavior for JSON suites.
+- `tests/test_schema_resources.py` validates all three new schemas and the target/suite v2 examples. `tests/test_public_contract.py` snapshots additive public API exports and preserves existing signatures.
+
+No test may accept a silent downgrade from binary to JSON. No malformed header, truncated segment, unconsumed trailing byte, incorrect `binary_data_size`, invalid BOOL byte, malformed BYTES length prefix or target-v1 binary payload may be accepted. The full pre-existing suite is required to prove the JSON REST and historical capsule paths remain compatible.

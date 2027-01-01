@@ -144,3 +144,8 @@ The published 1.0.0 package contains the 19 schemas listed in its release catalo
 Human-readable help is available on every command. Reports use versioned JSON schemas. Machine output never relies on ANSI colour or decorative glyphs. Capsule ZIP contents are untrusted: the parser uses a fixed member allowlist, rejects path traversal/duplicates/symlinks/oversized members/hash mismatches and never extracts archive-controlled paths. Hashes provide content consistency, not creator authenticity.
 
 Human mode prints the command outcome and the most useful bounded summary (including every gate check disposition). JSON mode writes the command's full versioned document to stdout; machine-readable errors use the CLI error schema on stderr. If `--report` is supplied for comparison, gate or replay, the complete report is persisted with exclusive-create semantics independently of terminal presentation. Argument-parser failures are converted to the same JSON error envelope when `--format json` appears on the command line; top-level `--help`/`--version` keep standard argparse output.
+
+
+## Phase 12 binary target support (development-only)
+
+The existing target-v1 JSON configuration remains the default. The profile-aware transport loader also accepts an explicit `inferseal.target.v2` document containing `tensor_data_format: "binary"`; the same `--target`/`--baseline-target`/`--candidate-target` flags are used. Target v2 does not create a new command and does not change the default content type. Supply a suite-v2 JSONL file for FP16 or raw BYTES values. The binary path sends KServe V2 REST octet-stream framing; a target-v1 plus binary-only tensor is rejected before inference. See [BINARY_TENSOR_REST.md](BINARY_TENSOR_REST.md).

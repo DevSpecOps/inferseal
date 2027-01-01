@@ -30,7 +30,11 @@ from inferseal.application.profiled_runs import (
     run_profiled_golden_suite,
 )
 from inferseal.application.replay import replay_capsule
-from inferseal.configuration import load_policy, load_target_config, load_test_suite
+from inferseal.configuration import (
+    load_policy,
+    load_test_suite,
+)
+from inferseal.configuration import load_transport_target_config as load_target_config
 from inferseal.configuration.profile_loader import load_verification_profile
 from inferseal.configuration.target import TargetConfig
 from inferseal.domain.errors import (

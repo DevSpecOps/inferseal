@@ -21,7 +21,7 @@ This matrix connects requirements to implementation areas and the tests required
 | FR-066, FR-071–FR-077 | `application/parity.py`, `cli.py`, `public_api.py`, `schemas/parity-matrix-report.v1.schema.json` | Verified capsule preflight, zero-POST-on-any-preflight-failure, exactly one POST per endpoint/case, deterministic all-pairs rows, left-anchored tolerance, work bounds, error isolation, response metadata validation, best-effort discovery-to-inference metadata freshness (not an atomic lock), payload/credential redaction; `tests/test_parity_matrix.py` |
 | FR-067, FR-078–FR-084 | `domain/verification_profile.py`, `configuration/profile_loader.py`, `application/profile_selection.py`, `application/profiled_execution.py`, `application/profiled_runs.py`, `application/golden_testing.py`, `application/comparison.py`, `application/parity.py`, `application/gate.py`, `cli.py`, `public_api.py`, `schemas/verification-profile.v1.schema.json`, `schemas/profiled-execution-report.v1.schema.json` | Strict input and output schemas; selector union/exclusion/order, complete omission reasons and canonical fingerprint; case/request/endpoint multiplicity bounds; explicit coverage and gate-only coverage floor; deadline expiry/in-flight operation/NOT_RUN semantics; profile execution for test/compare/parity/gate; `tests/test_profiles.py`, `tests/test_profiled_runs.py`, `tests/test_cli_profiles.py`, `tests/test_public_contract.py`, `tests/test_schema_resources.py` |
 | FR-068 | Phase 13 future module | Optional KServe V2 gRPC transport remains planned, not implemented in Phase 11. |
-| FR-069 | Phase 12 future module | KServe V2 REST binary tensor transport remains planned, not implemented in Phase 11. |
+| FR-069 | Phase 12 future module | KServe V2 REST binary tensor transport is implemented in Phase 12; see the target/suite/capsule v2 schemas and binary REST codec tests. |
 | FR-070 | Phase 14 future module | Detached DSSE/in-toto evidence signatures remain planned, not implemented in Phase 11. |
 
 ## Non-functional traceability
@@ -36,3 +36,16 @@ This matrix connects requirements to implementation areas and the tests required
 | NFR-060–NFR-065 | `inspect` onboarding alias, human default output, explicit JSON mode/error schema, non-interactive tests, complete skip/coverage output |
 | NFR-070–NFR-075 | Ruff, strict mypy, pytest, Bandit, packaging and schema regression suite |
 | NFR-080–NFR-082 | No-color and CI-output tests; diagnostic redaction/usability review |
+
+
+## Phase 12 — KServe V2 REST Binary Tensor Data
+
+| Requirement | Implementation | Verification |
+|---|---|---|
+| FR-085 | `configuration/target.py`: `BinaryTargetConfig`, `transport_target_config_from_mapping`, `load_transport_target_config`; `schemas/target.v2.schema.json`; CLI transport-aware target loader. | `tests/test_target_v2.py`; `tests/test_public_contract.py`; `tests/test_schema_resources.py`. |
+| FR-086 | `protocols/kserve_v2_binary.py`; `domain/tensors.py`: `BinaryTensorPayload`. | Exact binary vectors and negative tests in `tests/test_kserve_v2_binary.py`. |
+| FR-087–088 | `transport/http_client.py`: `post_binary`; `protocols/kserve_v2_rest.py`: binary request/response path. | Raw local HTTP framing, output mix and malformed boundary tests in `tests/test_kserve_binary_rest.py`. |
+| FR-089 | `domain/tensors.py`; JSON-v1 guard in `KServeV2RestClient.infer`. | Binary subtype tests plus unchanged `tests/test_kserve_v2_rest.py`/`tests/test_golden_execution.py`. |
+| FR-090 | `configuration/suite_loader.py`; `evidence/input_fingerprints.py`; `schemas/suite.v2.schema.json`. | `tests/test_suite_v2.py`, input schema example validation and canonical fingerprint regression. |
+| FR-091 | `evidence/capsule.py`: dynamic suite serialization and v2 manifest dispatch; `schemas/capsule-manifest.v2.schema.json`. | `tests/test_capsule_v2.py`; original v1 capsule regression. |
+| FR-092 | Explicit opt-in; existing serial/no-retry transport; package metadata unchanged. | Full regression, public snapshot, Ruff/mypy/Bandit, package validator and immutable v1 tag checks. |
