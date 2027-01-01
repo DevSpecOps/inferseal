@@ -132,16 +132,17 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 ## Phase 10 — N-way Runtime Parity Matrix (1.x development line)
 
-**Status:** implementation is in progress on the 1.x development line. This is the first Post-MVP candidate promoted into active development after the stable 1.0.0 release. It is additive to the 1.x API and does not change the immutable `v1.0.0` tag or PyPI files.
+**Status:** COMPLETE. PR #17 merged to `main` on 2027-01-01 as `c064fbbf0064c39c7ed485eeefeca5cb58c14a4f`; hosted run `53124516794` passed all three required PR baseline checks. This is additive to the 1.x API and does not change the immutable `v1.0.0` tag or PyPI files.
 
 - Add `compare_capsule_matrix` and `inferseal parity` to run a single verified `.iscapsule` against 2–8 explicitly named endpoints.
 - Enforce an all-target preflight: offline capsule verification, sequential read-only discovery, comparison of every live signature to the capsule lock, validation of every case input/expected-output tensor against every endpoint signature, and a second model-metadata fingerprint read for every discovery-eligible endpoint. Any failed freshness check blocks all inference POSTs; the check narrows but cannot eliminate a server-side TOCTOU window.
 - Execute one inference POST per endpoint/case in deterministic order; derive all unordered pair comparisons from those responses rather than re-running requests for each pair. Relative tolerance is explicitly left-anchored and recorded.
 - Bound the feature at 2,000 requests and 10,000 pair-case records; keep it sequential, redact payloads and refuse report overwrite.
 - Add the development-only twentieth JSON Schema resource `inferseal.parity-matrix-report.v1`; the published 1.0.0 wheel remains at 19 resources until a future release includes the extension.
-- Local acceptance: `tests/test_parity_matrix.py`, additive public API/CLI contract snapshots, strict schema/fixture validation, 314 full-suite tests / 449 subtests, strict quality/security, clean package install and zero known lockfile vulnerabilities. Hosted PR baseline is still pending.
+- Local acceptance: `tests/test_parity_matrix.py`, additive public API/CLI contract snapshots, strict schema/fixture validation, 314 full-suite tests / 449 subtests, strict quality/security, clean package install and zero known lockfile vulnerabilities. Hosted PR baseline `53124516794`: all three required checks SUCCESS; optional major/Apple Silicon jobs correctly SKIPPED.
+- Merge: PR #17 squash-merged as `c064fbb`; `main` and `origin/main` synchronized and clean.
 
-The feature will become a public PyPI capability only in a future release that follows the repository's fifth-patch milestone / major-release policy.
+The feature is in the main development tree but is not included in the published PyPI 1.0.0 files. The cumulative release plan to 1.5.0 is in [Roadmap to 1.5.0](ROADMAP_TO_1.5.0.md) and [ADR-0022](../adr/ADR-0022-roadmap-to-1.5.0.md).
 
 ## Post-MVP candidates
 
@@ -152,3 +153,10 @@ The feature will become a public PyPI capability only in a future release that f
 - Optional generic HTTP adapter only if it can be specified without weakening protocol guarantees.
 
 No background daemon, hosted control plane, model registry or live telemetry service is planned for the core package.
+
+
+## Phases 11–15 — cumulative development plan to 1.5.0
+
+**Status:** owner-directed execution plan accepted 2027-01-01; detailed milestone scopes and exit gates are in [ROADMAP_TO_1.5.0.md](ROADMAP_TO_1.5.0.md) and [ADR-0022](../adr/ADR-0022-roadmap-to-1.5.0.md). The sequence is: Phase 11 Verification Profiles; Phase 12 KServe V2 REST Binary Tensor Data; Phase 13 KServe V2 gRPC; Phase 14 detached evidence signatures; Phase 15 integrated interoperability and release hardening.
+
+The `1.1.0`–`1.4.0` values are planning checkpoints only, not package bumps or external releases. The package remains at 1.0.0 while development proceeds. Exactly `1.5.0` is the designated cumulative feature-milestone candidate; before its tag, the release validator/workflow must gain a narrow exact-tag exception and the candidate must pass all baseline gates plus the full 25-configuration mandatory matrix. PyPI publication remains a separate final authorization after exact-tag proof.
