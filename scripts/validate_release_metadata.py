@@ -9,7 +9,19 @@ import tomllib
 from pathlib import Path
 
 EXPECTED_NAME = "inferseal"
-EXPECTED_REQUIRES_PYTHON = ">=3.11"
+EXPECTED_REQUIRES_PYTHON = ">=3.11,<3.16"
+EXPECTED_PYTHON_CLASSIFIERS = {
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+}
+BETA_STATUS_CLASSIFIER = "Development Status :: 4 - Beta"
+STABLE_STATUS_CLASSIFIER = "Development Status :: 5 - Production/Stable"
 _STABLE_TAG = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\Z")
 
 
@@ -41,7 +53,7 @@ def validate(
     *,
     require_publishable_release: bool = False,
 ) -> list[str]:
-    """Check project name/version/Python floor and zero-dependency invariants."""
+    """Check project name/version/Python support range and zero-dependency invariants."""
     errors: list[str] = []
     if not project_file.is_file():
         return [f"Project metadata file not found: {project_file}"]
@@ -91,6 +103,38 @@ def validate(
             f"[project].requires-python must be {EXPECTED_REQUIRES_PYTHON!r}, "
             f"got {requires_python!r}"
         )
+
+    classifiers = project.get("classifiers", [])
+    if not isinstance(classifiers, list) or any(
+        not isinstance(item, str) for item in classifiers
+    ):
+        errors.append("[project].classifiers must be an array of strings")
+    else:
+        actual_python_classifiers = {
+            item
+            for item in classifiers
+            if item.startswith("Programming Language :: Python ::")
+        }
+        if actual_python_classifiers != EXPECTED_PYTHON_CLASSIFIERS:
+            missing = sorted(EXPECTED_PYTHON_CLASSIFIERS - actual_python_classifiers)
+            unexpected = sorted(actual_python_classifiers - EXPECTED_PYTHON_CLASSIFIERS)
+            errors.append(
+                "Python Trove classifiers must match CPython 3.11–3.15 exactly "
+                f"(missing={missing}, unexpected={unexpected})"
+            )
+        expected_status = (
+            BETA_STATUS_CLASSIFIER
+            if tag_match is not None and int(tag_match.group(1)) == 0
+            else STABLE_STATUS_CLASSIFIER
+        )
+        actual_status = {
+            item for item in classifiers if item.startswith("Development Status ::")
+        }
+        if actual_status != {expected_status}:
+            errors.append(
+                f"[project].classifiers must contain only {expected_status!r} "
+                f"for release channel {release_tag!r}; got {sorted(actual_status)}"
+            )
 
     dependencies = project.get("dependencies", [])
     if dependencies != []:

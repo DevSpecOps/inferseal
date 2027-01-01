@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inferseal:schema:capsule-export-result:v1",
+  "title": "InferSeal Replay Capsule Export Result v1",
+  "description": "Result of writing a bounded replay capsule archive with the selected test cases and supporting metadata.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "outcome",
+    "path",
+    "capsule_sha256",
+    "capsule_bytes",
+    "case_ids",
+    "member_names",
+    "contract_fingerprint",
+    "policy_id"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "inferseal.capsule-export-result.v1"
+    },
+    "outcome": {
+      "const": "PASS"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "capsule_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "capsule_bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 33554432
+    },
+    "case_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "member_names": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "prefixItems": [
+        {
+          "const": "contract.lock.json"
+        },
+        {
+          "const": "manifest.json"
+        },
+        {
+          "const": "policy.json"
+        },
+        {
+          "const": "suite.jsonl"
+        }
+      ],
+      "items": false
+    },
+    "contract_fingerprint": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "policy_id": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

@@ -16,8 +16,10 @@ import stat
 import struct
 import tempfile
 import zipfile
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from types import MappingProxyType
 from typing import Any, NoReturn, cast
 
 from inferseal import __version__
@@ -482,9 +484,15 @@ def _parse_manifest(raw: bytes) -> dict[str, Any]:
 
 @dataclass(frozen=True, slots=True)
 class ReplayCapsule:
-    """Verified capsule contents loaded without extracting archive paths."""
+    """Verified capsule contents; the manifest is a shallow read-only mapping."""
 
-    manifest: dict[str, Any]
+    # Expose a defensive shallow copy through a read-only mapping proxy.
+    __hash__ = None  # type: ignore[assignment]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "manifest", MappingProxyType(dict(self.manifest)))
+
+    manifest: Mapping[str, Any]
     suite: tuple[TestCase, ...]
     policy: Policy
     contract_lock: ContractLock

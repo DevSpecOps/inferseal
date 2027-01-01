@@ -1,0 +1,30 @@
+{
+  "schema_version": "inferseal.contract-freeze-result.v1",
+  "outcome": "PASS",
+  "status": "LOCKED",
+  "path": "contract.lock.json",
+  "fingerprint": "0000000000000000000000000000000000000000000000000000000000000000",
+  "model_signature": {
+    "model_name": "credit-model",
+    "model_version": "1",
+    "platform": null,
+    "inputs": [
+      {
+        "name": "features",
+        "datatype": "FP32",
+        "shape": [
+          20
+        ]
+      }
+    ],
+    "outputs": [
+      {
+        "name": "score",
+        "datatype": "FP32",
+        "shape": [
+          1
+        ]
+      }
+    ]
+  }
+}

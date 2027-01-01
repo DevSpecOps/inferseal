@@ -1,6 +1,6 @@
 # InferSeal CLI Specification
 
-Status: implemented commands are backed by the package's current `--help`; future capabilities remain explicitly outside this specification.
+Status: implemented command inventory; candidate 1.0 compatibility contract. The exact option list/defaults are snapshot-tested by `tests/test_public_contract.py`; final guarantee begins with `1.0.0`.
 
 ## Global commands
 
@@ -96,6 +96,25 @@ inferseal replay --capsule failure.iscapsule --target target.json [--report repl
 ```
 
 Uses only the separately supplied target. Discovery and contract lock diff occur before inference requests. Breaking or unclassified contract changes stop before POST; compatible/additive changes permit sequential golden replay. Each case POST is sent once without retry. A saved report uses exclusive-create semantics and omits raw tensor values.
+
+## Versioned command result documents
+
+| Command | Successful JSON document schema |
+|---|---|
+| `discover`, `inspect` | `inferseal.discovery.v1` |
+| `contract freeze` | `inferseal.contract-freeze-result.v1` |
+| `contract diff` | `inferseal.contract-diff.v1` |
+| `test` | `inferseal.golden-test-report.v1` |
+| `benchmark` | `inferseal.benchmark-report.v1` |
+| `compare` | `inferseal.comparison-report.v1` |
+| `gate` | `inferseal.gate-command-result.v1`; persisted receipt is `inferseal.gate-receipt.v1` |
+| `verify` | `inferseal.receipt-verification.v1` |
+| `capsule export` | `inferseal.capsule-export-result.v1` |
+| `capsule verify` | `inferseal.capsule-verification.v1` |
+| `replay` | `inferseal.capsule-replay-report.v1` |
+| Errors in JSON mode | `inferseal.cli-error.v1` on stderr |
+
+All success-result schemas are packaged Draft 2020-12 resources in the Phase 9 candidate and listed in [SCHEMA_COMPATIBILITY.md](SCHEMA_COMPATIBILITY.md). This table describes the intended 1.0 candidate; the already-published 0.5.0 wheel remains unchanged.
 
 ## Output and safety guarantees
 

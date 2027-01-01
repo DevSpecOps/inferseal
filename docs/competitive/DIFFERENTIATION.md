@@ -5,16 +5,17 @@
 - Research date: 2026-12-31
 - Status: directional scan, not an exhaustive product teardown
 
-## 0. Naming and package namespace preflight
+## 0. Naming and package namespace — implemented
 
-The product brand remains **InferSeal**, but the bare PyPI distribution name `inferseal` is already occupied by a different semantic-routing package (PyPI lookup on 2026-12-31). The same lookup showed `inferseal` returning HTTP 404. To avoid both distribution and import-namespace collision, the current proposal is:
+The unified identity is implemented and publicly released:
 
-- Product brand: `InferSeal`.
-- PyPI distribution: `inferseal`.
+- Product brand: **InferSeal**.
+- PyPI distribution: `inferseal` — first public release `0.5.0` published on 2026-12-31.
 - Python import package: `inferseal`.
 - Console command: `inferseal`.
+- GitHub repository: `DevSpecOps/inferseal`.
 
-The local GitHub CLI lookup for `DevSpecOps/inferseal` did not find an existing repository. Package/repository names must be rechecked before first publication/creation because availability can change.
+The earlier project-name and PyPI-name checks in the initial draft were pre-creation observations and are historical only. The project now exists on PyPI, and the OIDC Trusted Publisher is verified against repository `DevSpecOps/inferseal`, workflow `publish.yml` and environment `pypi`. See [the publishing record](../PUBLISHING.md).
 
 ## 1. Why a narrow position is necessary
 
@@ -58,7 +59,7 @@ inferseal verify    -> offline evidence integrity check
 
 - Never advertise a feature as "not available anywhere else" without a reproducible, dated competitive review.
 - Prefer wording such as "InferSeal's distinctive combination" or "designed differentiator".
-- Re-run the competitive scan before major releases and update the comparison against current competitor documentation.
+- Re-run the competitive scan before major releases and update the comparison against current competitor documentation. The Phase 9 dated refresh is in [COMPETITIVE_MATRIX.md](COMPETITIVE_MATRIX.md). The Phase 9 dated refresh is in [COMPETITIVE_MATRIX.md](COMPETITIVE_MATRIX.md).
 - The product must win on simple onboarding, trustworthy defaults, portability, transparent results, and zero runtime dependencies—not on unsupported exclusivity claims.
 
 ## 5. Acceptance of differentiators

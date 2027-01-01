@@ -86,6 +86,17 @@ class ContractLockTests(unittest.TestCase):
             with self.assertRaisesRegex(ConfigurationError, "does not match"):
                 load_contract_lock(path)
 
+    def test_loader_rejects_unknown_schema_major_version(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "contract.lock.json"
+            document = build_contract_lock(signature()).to_dict()
+            document["schema_version"] = "inferseal.contract-lock.v2"
+            path.write_text(json.dumps(document), encoding="utf-8")
+            with self.assertRaisesRegex(
+                ConfigurationError, "schema_version/status is unsupported"
+            ):
+                load_contract_lock(path)
+
     def test_output_tensor_addition_is_additive(self) -> None:
         lock = build_contract_lock(signature())
         live = signature(

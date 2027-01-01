@@ -20,8 +20,19 @@ VALID_PROJECT = """\
 [project]
 name = "inferseal"
 version = "1.2.3"
-requires-python = ">=3.11"
+requires-python = ">=3.11,<3.16"
 dependencies = []
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: Implementation :: CPython",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+]
 """
 
 
@@ -30,6 +41,16 @@ def wheel_metadata(*, requires_dist: str | None = None) -> str:
         "Metadata-Version: 2.4",
         "Name: inferseal",
         "Version: 1.2.3",
+        "Requires-Python: >=3.11,<3.16",
+        "Classifier: Development Status :: 5 - Production/Stable",
+        "Classifier: Programming Language :: Python :: 3",
+        "Classifier: Programming Language :: Python :: 3 :: Only",
+        "Classifier: Programming Language :: Python :: Implementation :: CPython",
+        "Classifier: Programming Language :: Python :: 3.11",
+        "Classifier: Programming Language :: Python :: 3.12",
+        "Classifier: Programming Language :: Python :: 3.13",
+        "Classifier: Programming Language :: Python :: 3.14",
+        "Classifier: Programming Language :: Python :: 3.15",
     ]
     if requires_dist:
         lines.append(f"Requires-Dist: {requires_dist}")
@@ -53,6 +74,38 @@ class ReleaseMetadataTests(unittest.TestCase):
         self.assertEqual(
             validate_release_metadata.validate(Path("pyproject.toml"), "v1.2.3"),
             [],
+        )
+
+    def test_rejects_untested_python_trove_classifier(self) -> None:
+        project = VALID_PROJECT.replace(
+            '"Programming Language :: Python :: 3.15",',
+            '"Programming Language :: Python :: 3.15",\n  "Programming Language :: Python :: 3.16",',
+        )
+        Path("pyproject.toml").write_text(project, encoding="utf-8")
+        errors = validate_release_metadata.validate(Path("pyproject.toml"), "v1.0.0")
+        self.assertTrue(
+            any("Python Trove classifiers" in error for error in errors), errors
+        )
+
+    def test_rejects_non_stable_development_status_for_major_release(self) -> None:
+        project = VALID_PROJECT.replace(
+            "Development Status :: 5 - Production/Stable",
+            "Development Status :: 4 - Beta",
+        )
+        Path("pyproject.toml").write_text(project, encoding="utf-8")
+        errors = validate_release_metadata.validate(Path("pyproject.toml"), "v1.0.0")
+        self.assertTrue(any("Development Status" in error for error in errors), errors)
+
+    def test_rejects_unbounded_python_range_outside_tested_matrix(self) -> None:
+        project = VALID_PROJECT.replace(
+            'requires-python = ">=3.11,<3.16"',
+            'requires-python = ">=3.11"',
+        )
+        Path("pyproject.toml").write_text(project, encoding="utf-8")
+        errors = validate_release_metadata.validate(Path("pyproject.toml"), "v1.2.3")
+        self.assertTrue(
+            any("requires-python must be '>=3.11,<3.16'" in error for error in errors),
+            errors,
         )
 
     def test_classifies_exact_first_public_major_and_fifth_patch_tags(self) -> None:
@@ -84,6 +137,10 @@ class ReleaseMetadataTests(unittest.TestCase):
 
     def test_accepts_exact_first_public_release_when_required(self) -> None:
         project = VALID_PROJECT.replace('version = "1.2.3"', 'version = "0.5.0"')
+        project = project.replace(
+            "Development Status :: 5 - Production/Stable",
+            "Development Status :: 4 - Beta",
+        )
         Path("pyproject.toml").write_text(project, encoding="utf-8")
         Path("src/inferseal/__init__.py").write_text('__version__ = "0.5.0"\n')
         self.assertEqual(
@@ -160,6 +217,10 @@ class ReleaseMetadataTests(unittest.TestCase):
 
     def test_github_output_contains_first_public_release_channel(self) -> None:
         project = VALID_PROJECT.replace('version = "1.2.3"', 'version = "0.5.0"')
+        project = project.replace(
+            "Development Status :: 5 - Production/Stable",
+            "Development Status :: 4 - Beta",
+        )
         Path("pyproject.toml").write_text(project, encoding="utf-8")
         Path("src/inferseal/__init__.py").write_text('__version__ = "0.5.0"\n')
         output = Path("github-output.txt")
@@ -250,13 +311,21 @@ class DistributionMetadataTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.temp.cleanup()
 
-    def make_wheel(self, *, requires_dist: str | None = None) -> Path:
+    def make_wheel(
+        self, *, requires_dist: str | None = None, metadata: str | None = None
+    ) -> Path:
         wheel = self.root / "inferseal-1.2.3-py3-none-any.whl"
         with zipfile.ZipFile(wheel, "w") as archive:
             archive.writestr("inferseal/__init__.py", "__version__ = '1.2.3'\n")
             archive.writestr(
                 "inferseal-1.2.3.dist-info/METADATA",
-                wheel_metadata(requires_dist=requires_dist),
+                metadata
+                if metadata is not None
+                else wheel_metadata(requires_dist=requires_dist),
+            )
+            archive.writestr(
+                "inferseal-1.2.3.dist-info/WHEEL",
+                "Wheel-Version: 1.0\nGenerator: tests\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
             )
         return wheel
 
@@ -272,6 +341,41 @@ class DistributionMetadataTests(unittest.TestCase):
     def test_accepts_wheel_without_runtime_dependencies(self) -> None:
         errors = validate_distributions.validate_wheel(self.make_wheel(), "1.2.3")
         self.assertEqual(errors, [])
+
+    def test_accepts_equivalent_requires_python_specifier_order(self) -> None:
+        metadata = wheel_metadata().replace(
+            "Requires-Python: >=3.11,<3.16",
+            "Requires-Python: <3.16,>=3.11",
+        )
+        self.assertEqual(
+            validate_distributions.validate_wheel(
+                self.make_wheel(metadata=metadata), "1.2.3"
+            ),
+            [],
+        )
+
+    def test_rejects_wheel_with_unbounded_or_unsupported_requires_python(self) -> None:
+        metadata = wheel_metadata().replace(
+            "Requires-Python: >=3.11,<3.16", "Requires-Python: >=3.11"
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "inferseal.whl"
+            path = self.make_wheel(metadata=metadata)
+            errors = validate_distributions.validate_wheel(path, "1.2.3")
+            self.assertTrue(any("Requires-Python" in error for error in errors), errors)
+
+    def test_rejects_wheel_with_uncovered_python_classifier(self) -> None:
+        metadata = wheel_metadata().replace(
+            "Classifier: Programming Language :: Python :: 3.15\n",
+            "Classifier: Programming Language :: Python :: 3.15\nClassifier: Programming Language :: Python :: 3.16\n",
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "inferseal.whl"
+            path = self.make_wheel(metadata=metadata)
+            errors = validate_distributions.validate_wheel(path, "1.2.3")
+            self.assertTrue(
+                any("Trove classifiers" in error for error in errors), errors
+            )
 
     def test_rejects_wheel_with_runtime_dependency(self) -> None:
         errors = validate_distributions.validate_wheel(

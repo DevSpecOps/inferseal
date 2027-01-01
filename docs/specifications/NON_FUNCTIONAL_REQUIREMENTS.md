@@ -2,7 +2,7 @@
 
 - Document ID: IG-NFR-001
 - Version: 0.3.0
-- Status: REVIEWED FOR 0.5.0 RELEASE PREPARATION
+- Status: 0.5.0 BASELINE REVIEWED; 1.0.0 COMPATIBILITY FREEZE IN PROGRESS
 
 ## 1. Runtime and packaging
 
@@ -10,7 +10,7 @@
 |---|---|
 | NFR-001 | Runtime implementation MUST use Python Standard Library only. |
 | NFR-002 | `[project].dependencies` MUST be an empty array in the published distribution. |
-| NFR-003 | The package MUST declare `requires-python = ">=3.11"`. |
+| NFR-003 | The package MUST declare a `requires-python` range matching only tested supported interpreter minors. The 1.0.0 candidate is `>=3.11,<3.16` and CPython-only. |
 | NFR-004 | Build, test, typing, lint and security tools MAY be third-party development dependencies but MUST NOT be imported at runtime. |
 | NFR-005 | The package MUST use a `src/` layout and publish a console command named `inferseal`. |
 | NFR-006 | Wheels and source distributions MUST be reproducible to the extent supported by the selected build backend; release artifacts MUST be validated before publication. |
@@ -20,11 +20,12 @@
 | ID | Requirement |
 |---|---|
 | NFR-010 | The intended support matrix is Linux, Windows and macOS on x86_64 and ARM64 where supported by the official Python interpreter. |
-| NFR-011 | CI MUST test every declared OS/architecture/interpreter combination in the major-release (`X.0.0`) gate, including macOS Apple Silicon ARM64. Infrastructure unavailability MUST be recorded as unavailable, never as PASS. |
+| NFR-011 | CI MUST test every required OS/architecture/interpreter combination in the major-release (`X.0.0`) gate: Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel x86_64 across every declared CPython minor (25 configurations for 3.11–3.15). Under the owner-approved temporary infrastructure exception dated 2027-01-01, macOS Apple Silicon ARM64 MUST remain an opt-in manual, non-blocking lane; when run, each supported CPython minor MUST remain individually auditable and actual failures MUST remain visible. Missing or failed optional Apple Silicon work MUST be recorded as NOT RUN/FAIL, never PASS, and MUST NOT block merge or publication. Review this exception when test-machine infrastructure normalizes. |
 | NFR-012 | The major-release Python test matrix MUST include Python 3.11 and every newer stable CPython version declared supported for that release. Newly released stable versions are added after compatibility review. |
 | NFR-013 | Runtime behavior MUST NOT depend on shell utilities, Docker, Kubernetes, GPU drivers or an ML framework. |
 | NFR-014 | Filesystem and path handling MUST be cross-platform and must not assume POSIX-only path semantics. |
-| NFR-015 | Every fifth-patch milestone (`X.Y.5`, `X.Y.10`, ...) MUST pass the single-platform full regression, static/security and packaging gates before publication; Apple Silicon is optional and non-blocking for this channel. |
+| NFR-015 | From `1.x` onward, every fifth-patch milestone (`vX.Y.5`, `vX.Y.10`, ... with X >= 1) MUST pass the single-platform full regression, static/security and packaging gates before publication; Apple Silicon is optional and non-blocking for this channel. |
+| NFR-016 | The only publishable `0.x` tag is the exact first-public release `v0.5.0`; its complete single-platform regression, static/security and packaging gates are mandatory. All other `0.x` tags MUST be rejected. |
 
 ## 3. Security and privacy
 
@@ -87,6 +88,8 @@
 | NFR-073 | No test may require a public internet endpoint; deterministic local test servers and fixtures MUST cover protocol behavior. |
 | NFR-074 | Architecture decisions, public contracts, limitations and compatibility policy MUST be documented. |
 | NFR-075 | Every public report/config/policy/capsule schema change MUST include migration or compatibility tests. |
+| NFR-076 | Before a 1.0.0 release, `Requires-Python` MUST not admit stable interpreter minors outside the explicitly tested support matrix; either add the interpreter to the matrix or set an upper bound. |
+| NFR-077 | The 1.x line MUST preserve the approved Python API, CLI semantics, exit-code meanings and existing versioned schema contracts; incompatible data formats MUST use new schema identifiers. |
 
 ## 8. Accessibility and output clarity
 
@@ -100,4 +103,4 @@
 
 - NFR-053 is implemented as bounded line-by-line JSONL parsing. The loader does not retain the raw file/text or a `splitlines()` copy; it does retain the validated `TestCase` objects (hard capped at 10,000) because downstream suite execution/fingerprinting is ordered and repeatable. This is bounded eager domain materialisation, not an unbounded streaming execution engine.
 - NFR-061 is implemented with human-readable terminal output by default, per-leaf-command `--format json`, and the versioned `cli-error.v1` machine-readable error envelope, including argparse failures. The top-level `--help`/`--version` remain argparse-managed and are not JSON report commands.
-- NFR-010–NFR-012 support intent and the 30-job major matrix are documented in [SUPPORT_CONTRACT.md](SUPPORT_CONTRACT.md). An individual matrix leg is considered passing only when GitHub records that exact job as successful.
+- NFR-010–NFR-012 support intent and the 25-configuration mandatory major gate are documented in [SUPPORT_CONTRACT.md](SUPPORT_CONTRACT.md). The Apple Silicon lane is optional/non-blocking pending test-machine infrastructure normalization. Each required platform/interpreter configuration is considered passing only when its corresponding GitHub Actions execution is successful.

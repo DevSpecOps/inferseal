@@ -1,0 +1,14 @@
+{
+  "schema_version": "inferseal.gate-command-result.v1",
+  "outcome": "PASS",
+  "receipt": "gate-receipt.json",
+  "receipt_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "coverage": {
+    "required_total": 5,
+    "passed": 5,
+    "failed": 0,
+    "errored": 0,
+    "skipped": 0,
+    "not_run": 0
+  }
+}

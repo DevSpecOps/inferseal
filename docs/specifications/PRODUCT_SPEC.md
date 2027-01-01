@@ -117,12 +117,12 @@ InferSeal does not aim to reproduce the broad metric catalogue, dashboards, trai
 - PyPI distribution: `inferseal` (PyPI API returned 404 on 2026-12-31; availability must be rechecked immediately before registration/publication).
 - Python import package: `inferseal`.
 - Public command: `inferseal`.
-- GitHub repository target: `DevSpecOps/inferseal` (not found during the 2026-12-31 organization-scoped check; recheck before creation).
+- GitHub repository: `DevSpecOps/inferseal` (public; created and active).
 - License: MIT (repository license file added).
-- Runtime: Python >=3.11.
+- Runtime: CPython 3.11+ floor. The 1.0.0 candidate contract narrows the declared range to `>=3.11,<3.16` (CPython 3.11–3.15); the already-published 0.5.0 retains its original `>=3.11` metadata.
 - Source layout: `src/inferseal/`.
 - Capsule file extension: `.iscapsule`.
-- Release policy: first public release is exactly `0.5.0` and must pass complete single-platform gates; no other `0.x` tags are eligible. From `1.x` onward, publish fifth-patch milestones (`X.Y.5`, `X.Y.10`, ...) after single-platform regression, quality/security and packaging gates; Apple Silicon is optional/non-blocking for these releases. Major releases (`X.0.0`) require the complete supported OS/CPU/CPython matrix, including Apple Silicon. Do not mark unavailable mandatory major-release legs as passing.
+- Release policy: first public release is exactly `0.5.0` and must pass complete single-platform gates; no other `0.x` tags are eligible. From `1.x` onward, publish fifth-patch milestones (`X.Y.5`, `X.Y.10`, ...) after single-platform regression, quality/security and packaging gates; Apple Silicon is optional/non-blocking for these releases. Major releases (`X.0.0`) require the 25 mandatory OS/CPU/CPython configurations across Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel x86_64. Apple Silicon ARM64 remains a manually dispatched, optional/non-blocking verification lane until test-machine infrastructure normalizes; do not report an unavailable optional run as a PASS.
 
 ## 10. Open product boundary
 

@@ -7,6 +7,7 @@ import io
 import json
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -15,6 +16,7 @@ from inferseal.cli import main
 from inferseal.configuration.suite_loader import SUITE_SCHEMA
 from inferseal.evidence.input_fingerprints import policy_document
 from tests.helpers.kserve_server import LocalKServeFixture
+from tests.schema_assertions import assert_schema_valid
 from tests.test_capsules import sample_policy
 from tests.test_replay import lock as replay_contract_lock
 from tests.test_replay import routes
@@ -112,11 +114,16 @@ class Phase6CliTests(unittest.TestCase):
                 )
             export_result = json.loads(export_stdout.getvalue())
             verify_result = json.loads(verify_stdout.getvalue())
+            with zipfile.ZipFile(capsule_path, "r") as archive:
+                manifest = json.loads(archive.read("manifest.json"))
         self.assertEqual(export_code, 0)
         self.assertEqual(verify_code, 0)
         self.assertEqual(export_result["outcome"], "PASS")
+        assert_schema_valid(self, "capsule-export-result.v1.schema.json", export_result)
+        assert_schema_valid(self, "capsule-manifest.v1.schema.json", manifest)
         self.assertEqual(verify_result["outcome"], "PASS")
         self.assertFalse(verify_result["endpoint_contacted"])
+        assert_schema_valid(self, "capsule-verification.v1.schema.json", verify_result)
 
     def test_replay_cli_uses_explicit_target_and_writes_report(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -167,6 +174,7 @@ class Phase6CliTests(unittest.TestCase):
         self.assertEqual(replay_code, 0)
         self.assertEqual(result["outcome"], "PASS")
         self.assertEqual(report["outcome"], "PASS")
+        assert_schema_valid(self, "capsule-replay-report.v1.schema.json", report)
         self.assertEqual(request_methods.count("POST"), 1)
 
     def test_capsule_verify_maps_tampering_to_integrity_exit_code(self) -> None:

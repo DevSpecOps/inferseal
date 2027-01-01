@@ -2,9 +2,33 @@
 
 All notable user-facing changes to InferSeal are recorded here.
 
+## 1.0.0 — Major release candidate (2026-12-31)
+
+Source candidate prepared on `feature/phase-9-stabilization-1.0.0`. **Not yet published.** Owner has accepted the documented Phase 9 residual risks. Release requires the 25-configuration mandatory OS/architecture × CPython 3.11–3.15 matrix, final PR review and the exact-tag release workflow. Apple Silicon ARM64 is temporarily optional/non-blocking pending normalization of test-machine infrastructure.
+
+### Compatibility contract
+
+- Freeze the documented Python exports and function/dataclass signatures for the 1.x line.
+- Define the CLI command/options/exit-code and JSON error-envelope compatibility rules.
+- Package 19 JSON Schema Draft 2020-12 resources; preserve the original 13 schemas from 0.5.0 byte-for-byte, verified by release-wheel SHA-256 baselines.
+- Unknown schema major versions and unknown properties in closed v1 formats fail closed.
+- `Requires-Python >=3.11,<3.16`, CPython-only; the support range must match every tested matrix leg.
+- Runtime remains Python Standard Library only (`dependencies = []`).
+
+### Supply-chain and security
+
+- Hash-locked development and test toolchains; `pip-audit` checks both full dependency graphs and each mandatory platform/interpreter environment.
+- Pinned setuptools 84.2.1 build backend; wheel/sdist are built with `--no-isolation` from the verified lock.
+- CI actions pinned to immutable commit SHAs and Node 24 runtime.
+- Threat model includes tested controls and explicit residual-risk register; owner accepted the documented residual risks for the 1.0.0 release on 2027-01-01.
+
+### Release boundary
+
+No `v1.0.0` tag, GitHub Release or PyPI upload has been created. The final forward-compatibility/advisory review must be repeated immediately before RC freeze.
+
 ## 0.5.0 — First public release
 
-This is the first planned public PyPI release. It packages the completed Phases 1–7 and preserves the pre-1.0 compatibility boundary: public Python APIs, CLI details and versioned schemas may still evolve incompatibly before `1.0.0`.
+This was the first public PyPI release, published on 2026-12-31. It packages the completed Phases 1–7 and preserves the pre-1.0 compatibility boundary: public Python APIs, CLI details and versioned schemas may still evolve incompatibly before `1.0.0`.
 
 ### Added
 

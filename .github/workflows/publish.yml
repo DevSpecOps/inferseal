@@ -39,7 +39,7 @@ jobs:
           --github-output "${GITHUB_OUTPUT}"
 
       - name: Install quality, test and build tools
-        run: python -m pip install ruff==0.17.8 mypy==2.5.0 bandit==1.9.4 build==1.6.1 twine==7.0.0 pytest==9.2.0
+        run: python -m pip install --require-hashes -r requirements-dev.lock
 
       - name: Ruff lint
         run: ruff check scripts src tests
@@ -48,20 +48,31 @@ jobs:
         run: ruff format --check scripts src tests
 
       - name: Strict type checking
-        run: mypy --strict src/inferseal scripts/validate_release_metadata.py scripts/validate_distributions.py
+        run: mypy --strict src/inferseal scripts/validate_release_metadata.py scripts/validate_distributions.py scripts/validate_schemas.py scripts/validate_release_matrix.py
 
       - name: Bandit
         run: bandit -q -r scripts src
 
+      - name: Audit the hash-locked development and test toolchains
+        run: |
+          pip-audit --requirement requirements-dev.lock --require-hashes --progress-spinner off
+          pip-audit --requirement requirements-test.lock --require-hashes --progress-spinner off
+
       - name: Compile Python sources
         run: python -m compileall -q src scripts tests
+
+      - name: Meta-validate every schema and output fixture
+        run: python scripts/validate_schemas.py
+
+      - name: Validate the exact major-release matrix cardinality
+        run: python scripts/validate_release_matrix.py
 
       - name: Run complete single-platform regression suite for public milestone
         if: ${{ steps.release_metadata.outputs.release_channel == 'first-public' || steps.release_metadata.outputs.release_channel == 'patch-milestone' }}
         run: python -m pytest -q
 
       - name: Build wheel and source distribution
-        run: python -m build --wheel --sdist
+        run: python -m build --no-isolation --wheel --sdist
 
       - name: Validate distribution metadata and zero dependencies
         run: >-
@@ -76,7 +87,7 @@ jobs:
           python -m venv "${RUNNER_TEMP}/inferseal-clean-venv"
           "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -m pip install --no-deps dist/*.whl
           "${RUNNER_TEMP}/inferseal-clean-venv/bin/inferseal" --version
-          "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -c 'from importlib.resources import files; package = files("inferseal"); assert package.joinpath("py.typed").is_file(); assert {item.name for item in package.joinpath("schemas").iterdir()} == {"target.v1.schema.json", "policy.v1.schema.json", "suite.v1.schema.json", "contract-draft.v1.schema.json", "contract-lock.v1.schema.json", "discovery.v1.schema.json", "benchmark-report.v1.schema.json", "comparison-report.v1.schema.json", "gate-receipt.v1.schema.json", "capsule-manifest.v1.schema.json", "capsule-verification.v1.schema.json", "capsule-replay-report.v1.schema.json", "cli-error.v1.schema.json"}; print("PEP 561 and schema resources: PASS")'
+          "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -c 'from importlib.resources import files; package = files("inferseal"); assert package.joinpath("py.typed").is_file(); assert {item.name for item in package.joinpath("schemas").iterdir()} == {"target.v1.schema.json", "policy.v1.schema.json", "suite.v1.schema.json", "contract-draft.v1.schema.json", "contract-lock.v1.schema.json", "discovery.v1.schema.json", "benchmark-report.v1.schema.json", "comparison-report.v1.schema.json", "gate-receipt.v1.schema.json", "capsule-manifest.v1.schema.json", "capsule-verification.v1.schema.json", "capsule-replay-report.v1.schema.json", "cli-error.v1.schema.json", "contract-diff.v1.schema.json", "golden-test-report.v1.schema.json", "contract-freeze-result.v1.schema.json", "gate-command-result.v1.schema.json", "receipt-verification.v1.schema.json", "capsule-export-result.v1.schema.json"}; assert len(list(package.joinpath("schemas").iterdir())) == 19; print("PEP 561 and 19 schema resources: PASS")'
           "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -m pip check
 
       - name: Upload verified distributions
@@ -88,29 +99,27 @@ jobs:
           retention-days: 7
 
   major_matrix:
-    name: Mandatory major-release OS/CPU/Python matrix (${{ matrix.platform }}, Python ${{ matrix.python-version }})
+    name: Mandatory major-release OS/CPU/Python matrix (${{ matrix.platform.name }}, Python ${{ matrix.python-version }})
     needs: build
     if: ${{ needs.build.outputs.release_channel == 'major' }}
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.platform.runner }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       max-parallel: 12
       matrix:
-        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
-        include:
-          - platform: Linux x86_64
+        platform:
+          - name: Linux x86_64
             runner: ubuntu-24.04
-          - platform: Linux ARM64
+          - name: Linux ARM64
             runner: ubuntu-24.04-arm
-          - platform: Windows x86_64
+          - name: Windows x86_64
             runner: windows-2025
-          - platform: Windows ARM64
+          - name: Windows ARM64
             runner: windows-11-arm
-          - platform: macOS Intel x86_64
+          - name: macOS Intel x86_64
             runner: macos-26-intel
-          - platform: macOS Apple Silicon ARM64
-            runner: macos-26
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
       - name: Check out release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -121,7 +130,10 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install test runner
-        run: python -m pip install pytest==9.2.0
+        run: python -m pip install --require-hashes -r requirements-test.lock
+
+      - name: Audit the selected platform/interpreter test dependencies
+        run: pip-audit --requirement requirements-test.lock --require-hashes --progress-spinner off
 
       - name: Run complete test suite
         run: python -m pytest -q

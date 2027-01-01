@@ -76,6 +76,12 @@ class TargetConfigurationTests(unittest.TestCase):
         with self.assertRaises(ConfigurationError):
             target_config_from_mapping({**self.base, "auth_env": None})
 
+    def test_rejects_unknown_schema_major_version(self) -> None:
+        with self.assertRaisesRegex(ConfigurationError, "schema_version"):
+            target_config_from_mapping(
+                {**self.base, "schema_version": "inferseal.target.v2"}
+            )
+
     def test_rejects_unknown_literal_secret_field(self) -> None:
         with self.assertRaises(ConfigurationError):
             target_config_from_mapping({**self.base, "token": "do-not-accept"})
@@ -136,6 +142,16 @@ class PolicyTests(unittest.TestCase):
         )
         self.assertEqual(policy.required_checks, ("server.ready", "model.ready"))
         self.assertEqual(policy.atol, 0.0001)
+
+    def test_rejects_unknown_schema_major_version(self) -> None:
+        with self.assertRaisesRegex(ConfigurationError, "schema_version"):
+            policy_from_mapping(
+                {
+                    "schema_version": "inferseal.policy.v2",
+                    "policy_id": "ci",
+                    "required_checks": ["server.ready"],
+                }
+            )
 
     def test_rejects_empty_duplicate_and_invalid_check_ids(self) -> None:
         valid = {
@@ -273,7 +289,9 @@ class GoldenSuiteTests(unittest.TestCase):
     def test_rejects_wrong_header_and_empty_suite(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "golden.jsonl"
-            path.write_text('{"schema_version":"wrong"}\n', encoding="utf-8")
+            path.write_text(
+                '{"schema_version":"inferseal.suite.v2"}\n', encoding="utf-8"
+            )
             with self.assertRaises(ConfigurationError):
                 load_test_suite(path)
             path.write_text(

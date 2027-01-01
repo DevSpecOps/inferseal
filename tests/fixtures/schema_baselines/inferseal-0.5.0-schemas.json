@@ -1,0 +1,21 @@
+{
+  "baseline_distribution": "inferseal==0.5.0",
+  "baseline_artifact": "inferseal-0.5.0-py3-none-any.whl",
+  "baseline_artifact_sha256": "90f8442963482a20978704c11ceb92400c57aea6159a7a0a0128654d86ae3a9e",
+  "schema_count": 13,
+  "schemas_sha256": {
+    "benchmark-report.v1.schema.json": "a4855cf691203f90be3a509ed132bc61947c2119dd221eca318cd81d4cb982fe",
+    "capsule-manifest.v1.schema.json": "24187733448b0560a90271bc583e783e59a58c13c5d09403b51ca5f409549921",
+    "capsule-replay-report.v1.schema.json": "5f19c2a1ae47f1eeb9df7db7a3c712ef3fc532c4f36fa2b42f09b1a8208dfd50",
+    "capsule-verification.v1.schema.json": "12b84a6061865faf32c1503071fe52e8d24b69ddfd907afc67d5b02b1ab629f4",
+    "cli-error.v1.schema.json": "f0318f3a5d009b9843a2c41187e7f48330797910a9d1eab627c1da8285a4e607",
+    "comparison-report.v1.schema.json": "f49331c81274b7b8f1d760f4c377d6d59e46b57ab09cda84478a2682ad87c779",
+    "contract-draft.v1.schema.json": "bf738edada35e876c1629a875ead3b5af2dded8933f1d0d090203564f3f2663c",
+    "contract-lock.v1.schema.json": "2a74babf5836e8625051c97878639411e356ecd93784f768f874793e3618fbb9",
+    "discovery.v1.schema.json": "f5420dd798b7aeae591e2d2c732723e8a5b507df2871fd9d99a4c37f1ee0dded",
+    "gate-receipt.v1.schema.json": "057cc77ff4cddd31a16cd1f65b55534f3cccb181588cdfd5e0d9b51785b95562",
+    "policy.v1.schema.json": "8221b2ecd3c476b00cca566dc8fa6dc4b6a226efbce5c839e2f5fdd0ea9b781b",
+    "suite.v1.schema.json": "5feb0a0142ea0bc2da7de22cfdb64b313b296c75561a70be4998ae014befae63",
+    "target.v1.schema.json": "cf3616c3142366d8219efad63b78cabc55ac59902d916df63e4408f6cdc35184"
+  }
+}

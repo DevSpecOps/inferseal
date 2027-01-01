@@ -4,7 +4,7 @@
 
 InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deployed ML inference endpoints. It is designed to inspect serving health and model metadata, lock input/output contracts, run golden inference cases, compare baseline and candidate endpoints, measure sequential latency, and produce auditable release-gate evidence.
 
-> **Project status (2026-12-31):** Phases 1–7 are merged through PR #10. The first public `0.5.0` release candidate is being prepared on a dedicated branch; it is not published until the release workflow and PyPI OIDC publication both succeed. The `0.x` API and schemas remain pre-1.0 and may change incompatibly.
+> **Project status (2027-01-01):** Phases 1–8 are merged (through PR #11). `inferseal==0.5.0` is the latest public PyPI release; its wheel and sdist publisher attestations were verified. Phase 9 has prepared the `1.0.0` Production/Stable candidate in the `feature/phase-9-stabilization-1.0.0` branch. It is not published: the major-release PR must pass all 25 mandatory OS/architecture × CPython configurations, plus the exact-tag release gate, before a `v1.0.0` tag can be created. Apple Silicon is temporarily optional/non-blocking until test-machine infrastructure normalizes.
 
 ## Unified project identity
 
@@ -15,11 +15,20 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 - GitHub: `DevSpecOps/inferseal`
 - Replay capsule: `.iscapsule`
 
-The public GitHub repository is [DevSpecOps/inferseal](https://github.com/DevSpecOps/inferseal). The PyPI Trusted Publisher is configured, but the PyPI project has not yet been created by a successful publication. Name checks are point-in-time observations, not reservations.
+The public GitHub repository is [DevSpecOps/inferseal](https://github.com/DevSpecOps/inferseal). The PyPI project was created by the successful first Trusted Publishing upload; the active publisher identity is the `DevSpecOps/inferseal` repository, `publish.yml` workflow and `pypi` environment.
 
 ## Publication status
 
-No PyPI package has been published yet. The first public release is exactly `0.5.0` and uses a dedicated `first-public` channel with the complete Linux x86_64 / CPython 3.11 regression, quality/security and packaging gate. No other `0.x` tag is publishable. Subsequent fifth-patch milestones apply only from `1.x` onward; major releases (`X.0.0`, X >= 1) require the full supported OS/CPU/Python matrix before publication.
+Published release: [`inferseal 0.5.0`](https://pypi.org/project/inferseal/0.5.0/) · [GitHub Release](https://github.com/DevSpecOps/inferseal/releases/tag/v0.5.0). Install it with:
+
+```console
+python -m pip install inferseal==0.5.0
+inferseal --version
+```
+
+The wheel and source distribution were uploaded using GitHub OIDC Trusted Publishing. PyPI PEP 740 attestations for both files were verified against `DevSpecOps/inferseal`; the package declares no runtime dependencies. The exact `v0.5.0` tag is the only publishable `0.x` version. Fifth-patch milestones begin from `1.x`; major releases require the full supported OS/CPU/Python matrix.
+
+The source candidate targets `1.0.0` with `Requires-Python >=3.11,<3.16`, CPython-only classifiers and no runtime dependencies. The latest published version remains `0.5.0` until the major-release gates pass.
 
 ## Why InferSeal?
 
@@ -27,7 +36,7 @@ A successful deployment does not by itself prove that the serving endpoint expos
 
 ## Design principles
 
-- Python `>=3.11`.
+- CPython `>=3.11,<3.16` for the current 1.0.0 candidate support matrix.
 - Zero runtime dependencies; Python Standard Library only.
 - KServe / Open Inference Protocol V2 REST as the initial serving protocol.
 - No model artifact loading, deserialization or execution.
@@ -36,7 +45,7 @@ A successful deployment does not by itself prove that the serving endpoint expos
 - Versioned JSON contracts, reports and portable replay capsules.
 - Explicit coverage accounting: no silent skips and no vacuous PASS.
 
-## Core capabilities in the 0.5.0 release candidate
+## Core capabilities in 0.5.0
 
 1. **Discover-to-Contract** — inspect endpoint metadata and generate reviewed draft configuration/contract files without issuing inference requests.
 2. **Contract Lock / Drift Sentinel** — fingerprint model input/output signatures and classify contract drift.
@@ -122,6 +131,10 @@ inferseal test --target target.json --suite golden.jsonl
 
 Tests run sequentially, each inference POST is sent exactly once, and POST redirects/retries are not followed. Numeric comparison is performed only where expected outputs are present. See [the Phase 3 foundation/API contract](docs/specifications/FOUNDATION_API.md), [ADR-0010](docs/adr/ADR-0010-contract-lock.md) and [ADR-0016](docs/adr/ADR-0016-kserve-json-tensor-profile.md).
 
+## Python API and compatibility
+
+The implemented Python interface is exported from `inferseal` and `inferseal.public_api`; the exact `0.5.0` surface is listed in the [Python API specification](docs/specifications/API_SPECIFICATION.md). There is no `InferSeal` client/facade class in `0.5.0`. The exported API remains provisional until the `1.0.0` compatibility freeze.
+
 ## CLI output modes
 
 Commands print readable summaries by default. Add `--format json` for machine-readable results and the versioned `cli-error.v1` error envelope. `inspect` is an alias for `discover`:
@@ -135,7 +148,7 @@ See the [CLI specification](docs/specifications/CLI_SPECIFICATION.md) and [runti
 
 ## Read-only discovery
 
-After installing the local development package (`python -m pip install -e .`), create a target configuration using the versioned format in [`docs/examples/target.json`](docs/examples/target.json), then run:
+After installing the published package (`python -m pip install inferseal==0.5.0`), create a target configuration using the versioned format in [`docs/examples/target.json`](docs/examples/target.json), then run:
 
 ```console
 inferseal discover --target target.json
@@ -146,7 +159,7 @@ Remote targets require HTTPS. Cleartext HTTP is limited to loopback targets with
 
 ## Continuous integration and publishing
 
-Every pull request runs the full test suite on Linux x86_64 / Python 3.11, static quality/security checks and wheel/sdist clean-install validation. The first public `0.5.0` release and subsequent fifth-patch milestones use this complete single-platform gate; Apple Silicon testing is optional and non-blocking for these channels. Major releases (`X.0.0`) require the full 30-job matrix: six OS/CPU combinations (Linux x86_64/ARM64, Windows x86_64/ARM64, macOS Intel/Apple Silicon) across Python 3.11–3.15. GitHub Actions publishes verified artifacts through PyPI Trusted Publishing (OIDC). See [the publishing guide](docs/PUBLISHING.md). No PyPI API token is stored in GitHub Secrets.
+Every pull request runs the full test suite on Linux x86_64 / Python 3.11, static quality/security checks and wheel/sdist clean-install validation. The first public `0.5.0` release and subsequent fifth-patch milestones use this complete single-platform gate; Apple Silicon testing is optional and non-blocking for these channels. Major releases (`X.0.0`) require 25 mandatory OS/CPU/CPython configurations across Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel x86_64, for CPython 3.11–3.15. Apple Silicon ARM64 is retained as a manually dispatched, sequential five-version verification lane, but remains optional/non-blocking while test-machine infrastructure normalizes. GitHub Actions publishes verified artifacts through PyPI Trusted Publishing (OIDC). See [the publishing guide](docs/PUBLISHING.md). No PyPI API token is stored in GitHub Secrets.
 
 ## License
 

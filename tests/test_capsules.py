@@ -29,6 +29,7 @@ from inferseal.evidence.capsule import (
     load_capsule,
     verify_capsule,
 )
+from tests.schema_assertions import assert_schema_valid
 
 
 def sample_policy() -> Policy:
@@ -145,6 +146,8 @@ class CapsuleRoundTripTests(unittest.TestCase):
             result = export_to(path, case_ids=("case-beta", "case-alpha"))
             capsule = load_capsule(path)
             verification = verify_capsule(path)
+            members = read_members(path)
+            manifest = json.loads(members[MANIFEST_MEMBER].decode("utf-8"))
         self.assertEqual(result["outcome"], "PASS")
         self.assertEqual(
             [case.case_id for case in capsule.suite], ["case-beta", "case-alpha"]
@@ -154,6 +157,11 @@ class CapsuleRoundTripTests(unittest.TestCase):
         self.assertEqual(verification.to_dict()["outcome"], "PASS")
         self.assertFalse(verification.to_dict()["endpoint_contacted"])
         self.assertEqual(verification.member_count, 4)
+        assert_schema_valid(self, "capsule-export-result.v1.schema.json", result)
+        assert_schema_valid(
+            self, "capsule-verification.v1.schema.json", verification.to_dict()
+        )
+        assert_schema_valid(self, "capsule-manifest.v1.schema.json", manifest)
 
     def test_offline_verify_does_not_instantiate_http_transport(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -290,6 +298,17 @@ class CapsuleMaliciousArchiveTests(unittest.TestCase):
             members = self._source(root)
             manifest = json.loads(members[MANIFEST_MEMBER].decode("utf-8"))
             manifest["format_version"] = 2
+            from inferseal.evidence.canonical_json import canonical_json_bytes
+
+            members[MANIFEST_MEMBER] = canonical_json_bytes(manifest) + b"\n"
+            self._verify_malicious(root, members)
+
+    def test_rejects_unknown_manifest_schema_major_version(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            members = self._source(root)
+            manifest = json.loads(members[MANIFEST_MEMBER].decode("utf-8"))
+            manifest["schema_version"] = "inferseal.capsule.v2"
             from inferseal.evidence.canonical_json import canonical_json_bytes
 
             members[MANIFEST_MEMBER] = canonical_json_bytes(manifest) + b"\n"

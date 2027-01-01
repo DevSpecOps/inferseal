@@ -13,6 +13,7 @@ from inferseal.application.contract_lock import load_contract_lock
 from inferseal.cli import main
 from inferseal.configuration.suite_loader import SUITE_SCHEMA
 from tests.helpers.kserve_server import FixtureResponse, LocalKServeFixture
+from tests.schema_assertions import assert_schema_valid
 from tests.test_kserve_v2_rest import MODEL_METADATA, routes_with_defaults
 
 
@@ -68,10 +69,16 @@ class Phase3CliTests(unittest.TestCase):
                     )
             self.assertEqual(freeze_code, 0)
             self.assertEqual(diff_code, 0)
-            self.assertEqual(json.loads(freeze_stdout.getvalue())["status"], "LOCKED")
-            self.assertEqual(
-                json.loads(diff_stdout.getvalue())["classification"], "compatible"
+            freeze_result = json.loads(freeze_stdout.getvalue())
+            diff_result = json.loads(diff_stdout.getvalue())
+            lock_document = json.loads(lock_path.read_text(encoding="utf-8"))
+            self.assertEqual(freeze_result["status"], "LOCKED")
+            self.assertEqual(diff_result["classification"], "compatible")
+            assert_schema_valid(
+                self, "contract-freeze-result.v1.schema.json", freeze_result
             )
+            assert_schema_valid(self, "contract-lock.v1.schema.json", lock_document)
+            assert_schema_valid(self, "contract-diff.v1.schema.json", diff_result)
             self.assertEqual(
                 load_contract_lock(lock_path).signature.model_name, "demo-model"
             )
@@ -126,6 +133,7 @@ class Phase3CliTests(unittest.TestCase):
         self.assertEqual(diff_code, 1)
         self.assertEqual(diff_report["classification"], "breaking")
         self.assertEqual(diff_report["outcome"], "FAIL")
+        assert_schema_valid(self, "contract-diff.v1.schema.json", diff_report)
 
     def test_contract_freeze_refuses_to_replace_existing_lock(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -226,6 +234,7 @@ class Phase3CliTests(unittest.TestCase):
         self.assertEqual(report["outcome"], "PASS")
         self.assertEqual(report["summary"]["passed"], 1)
         self.assertEqual(report["summary"]["comparison_performed"], 1)
+        assert_schema_valid(self, "golden-test-report.v1.schema.json", report)
 
 
 if __name__ == "__main__":

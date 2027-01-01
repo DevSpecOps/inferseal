@@ -4,7 +4,7 @@ InferSeal uses PyPI Trusted Publishing (GitHub Actions OIDC). No PyPI API token 
 
 ## Trusted Publisher configuration
 
-The pending publisher configured on PyPI must match these values exactly:
+The publisher identity was exercised successfully during the first upload and now applies to the created PyPI project. Its exact values are:
 
 | Field | Value |
 |---|---|
@@ -23,7 +23,7 @@ InferSeal uses three narrowly defined public release channels:
 |---|---|---|
 | First public release | Exact tag `v0.5.0` only | Complete test suite on Linux x86_64 / CPython 3.11, static quality and security checks, wheel/sdist build, metadata validation, Twine and clean wheel installation. The full OS/CPU matrix is not required. |
 | Fifth-patch milestone | `vX.Y.5`, `vX.Y.10`, `vX.Y.15`, ... with X >= 1 and a positive patch multiple of five | Same complete single-platform regression, quality/security and packaging gate. The full OS/CPU matrix is not required. |
-| Major release | `vX.0.0` where X >= 1 | Full mandatory OS/CPU/Python matrix, plus static quality/security and packaging gates. Apple Silicon is mandatory. |
+| Major release | `vX.0.0` where X >= 1 | 25 mandatory OS/CPU/Python configurations, plus static quality/security and packaging gates. Apple Silicon is temporarily optional/non-blocking. |
 
 Examples accepted by the publisher include `v0.5.0`, `v1.0.5`, `v1.2.10` and `v2.0.0`. No other `0.x` tag is eligible, including `v0.1.5`, `v0.5.1` and `v0.5.5`. Tags such as `v1.0.1`, `v1.2.0`, `v1.2.4`, `v1.0.5rc1` and other non-milestone versions are rejected. Only stable semantic versions are published.
 
@@ -54,24 +54,39 @@ The `major-release` label on the release PR triggers the full matrix. The publis
 | Windows | x86_64 | `windows-2025` |
 | Windows | ARM64 | `windows-11-arm` |
 | macOS | Intel x86_64 | `macos-26-intel` |
-| macOS | Apple Silicon ARM64 | `macos-26` |
 
-Each platform/architecture combination is tested on CPython 3.11, 3.12, 3.13, 3.14 and 3.15 (30 matrix jobs). Infrastructure allocation failures, missing interpreters or unavailable runners are not passes; unresolved matrix legs block a major publication.
+The five mandatory platform/architecture combinations are tested on CPython 3.11, 3.12, 3.13, 3.14 and 3.15 (25 release-blocking configurations). Apple Silicon ARM64 (`macos-26`) remains a separate manually dispatched best-effort lane that tests all five Python versions sequentially on one native M1 runner. Until test-machine infrastructure normalizes, this lane is non-blocking for merge and PyPI publication: it may be unavailable, queued or fail without blocking the release. Its status must still be reported honestly as PASS, FAIL or NOT RUN; it must never be represented as a successful mandatory configuration. The owner-approved temporary exception is dated 2027-01-01 and must be reviewed when test machines normalize.
 
-The runner labels are pinned to explicit OS/architecture variants rather than `*-latest` aliases. Review GitHub's current [hosted runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) before a major release because runner availability and labels can change.
+The mandatory runner labels are pinned to explicit OS/architecture variants rather than `*-latest` aliases. Apple Silicon uses `macos-26` only when the optional lane is manually dispatched. Review GitHub's current [hosted runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) before a major release because runner availability and labels can change.
 
 ## Release procedure
 
 1. Complete implementation and review the release notes, public API/schema changes, upstream protocol compatibility, security findings and migration notes.
 2. For a fifth-patch milestone, confirm the patch number is a positive multiple of five. For a major release, use `X.0.0` and add the `major-release` label to its PR.
 3. Ensure `[project].version` in `pyproject.toml` exactly matches the planned tag without its leading `v`.
-4. Ensure `[project].name = "inferseal"`, `requires-python = ">=3.11"`, and `dependencies = []`.
-5. Confirm the appropriate release-channel gates have passed. Do not waive failures in required jobs. Apple Silicon is optional and non-blocking for the first-public and fifth-patch channels; it is mandatory for major releases.
-6. Create and publish a non-prerelease GitHub Release with the eligible tag. The publish workflow rejects tags outside the two supported patterns.
-7. Review the `Publish to PyPI` Actions run. Its OIDC publish job starts only after the Linux build/quality/package gate and, for major releases, the entire mandatory matrix have succeeded.
+4. Ensure `[project].name = "inferseal"`, `dependencies = []`, and that `requires-python` exactly matches the tested release support range. For the current `1.0.0` candidate this is `>=3.11,<3.16`; recheck the supported interpreter list before RC.
+5. Confirm the appropriate release-channel gates have passed. Do not waive failures in required jobs. Apple Silicon is optional and non-blocking for every release channel under the temporary infrastructure exception; no publish job may depend on its result.
+6. Create and publish a non-prerelease GitHub Release with the eligible tag. The publish workflow rejects tags outside the three supported release channels.
+7. Review the `Publish to PyPI` Actions run. Its OIDC publish job starts only after the Linux build/quality/package gate and, for major releases, the 25-configuration mandatory parallel matrix has succeeded. It must not depend on Apple Silicon.
 8. Verify the uploaded files and metadata on PyPI after publication.
 
-Do not create a release tag merely to test Trusted Publishing. The `0.5.0` candidate is publishable only as the exact first-public channel and only after its release PR is merged and all local/hosted gates pass. No other `0.x` tag is eligible. Major release `1.0.0` remains subject to full cross-platform closure.
+Do not create a release tag merely to test Trusted Publishing. The exact `v0.5.0` first-public release is complete and immutable. No other `0.x` tag is eligible. Future major release `1.0.0` remains subject to the 25-configuration mandatory cross-platform gate; Apple Silicon is temporarily non-blocking under the owner-approved infrastructure exception.
+
+## First public release record — 2026-12-31
+
+The first public release completed successfully through the exact `v0.5.0` tag and GitHub Release.
+
+- GitHub Release: https://github.com/DevSpecOps/inferseal/releases/tag/v0.5.0
+- Merge/tag commit: `d64c9b8839495787180a5712b3d6cb879ab5cea2`
+- Publish workflow: https://github.com/DevSpecOps/inferseal/actions/runs/52996464535 (all applicable jobs successful)
+- PyPI package: https://pypi.org/project/inferseal/0.5.0/
+- Wheel: `inferseal-0.5.0-py3-none-any.whl`, SHA-256 `90f8442963482a20978704c11ceb92400c57aea6159a7a0a0128654d86ae3a9e`
+- Source distribution: `inferseal-0.5.0.tar.gz`, SHA-256 `17d5aaef6231c3d104aecbed503d679e61758b88a3e100fb77c5c8977c8212fb`
+- PyPI Integrity API identifies publisher `GitHub`, repository `DevSpecOps/inferseal`, workflow `publish.yml`, environment `pypi`; one transparency entry is present for each distribution.
+- The PyPI publish attestation for both files was cryptographically verified using `pypi-attestations verify pypi --repository https://github.com/DevSpecOps/inferseal`.
+- A fresh virtual environment installed `inferseal==0.5.0` from PyPI; CLI version, 13 packaged schemas, zero runtime dependencies and `pip check` were verified.
+
+PyPI's [Integrity API](https://docs.pypi.org/api/integrity/) exposes per-file provenance. See also the official [attestation consumption guide](https://docs.pypi.org/attestations/consuming-attestations/).
 
 ## GitHub Environment
 

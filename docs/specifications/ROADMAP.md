@@ -20,7 +20,7 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 **Implementation status:** merged in PR #2 (`880f911`). See [Foundation API and Input Contracts](FOUNDATION_API.md).
 
 - src-layout package and pyproject metadata.
-- Python >=3.11; empty runtime dependencies.
+- Python floor >=3.11; the 1.0.0 candidate support range is CPython 3.11–3.15 (`>=3.11,<3.16`); empty runtime dependencies.
 - CLI parser and stable outcome/error types.
 - Typed domain models and canonical JSON.
 - JSON target/policy loaders and JSONL suite loader.
@@ -88,11 +88,11 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 ## Phase 7 — Quality and security closure
 
-**Implementation status:** merged in PR #10 (`b8f4e25`). Local gates and all three required hosted baseline jobs passed. The full 30-job matrix remains configured for the `1.0.0` major-release checkpoint and has not been run yet.
+**Implementation status:** merged in PR #10 (`b8f4e25`). Local gates and all three required hosted baseline jobs passed. The 25-configuration matrix is mandatory for the `1.0.0` major-release checkpoint; Apple Silicon remains optional/non-blocking under the temporary infrastructure exception.
 
 - Human-readable CLI default, `--format json`, `inspect` alias and versioned CLI error envelope.
 - Bounded line-by-line JSONL suite parsing; no full source-text/splitlines duplication.
-- Support contract for CPython 3.11–3.15 and six OS/architecture pairs; distinguish configured matrix from completed test evidence.
+- Support intent for CPython 3.11–3.15 across six OS/architecture pairs; distinguish the 25-configuration mandatory release gate from optional Apple Silicon evidence and from completed test results.
 - Full tests, type/lint/security and filesystem supply-chain scan; wheel/sdist, metadata, clean install and all schema resources.
 - Review NFR/FR traceability, threat model, KServe protocol compatibility and platform lifecycle.
 
@@ -100,27 +100,33 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 ## Phase 8 — First public release `0.5.0`
 
-**Implementation status:** implementation and full local release validation PASS on `feature/phase-8-first-public-release`; hosted PR checks remain pending. Pre-RC compatibility/security review is recorded in `PRE_RC_COMPATIBILITY_REVIEW.md`. No tag or PyPI publication has been created.
+**Implementation status:** COMPLETE — published on 2026-12-31. PR #11 merged as `d64c9b8`; tag `v0.5.0` and GitHub Release are live. PyPI OIDC workflow `52996464535` succeeded, both wheel/sdist PEP 740 publisher attestations were verified, and a clean external PyPI install passed. Release evidence and SHA-256 values are recorded in `PUBLISHING.md`.
 
-- Dedicated first-public channel: exact `v0.5.0` only; no other `0.x` tag is eligible.
-- Complete Linux x86_64 / CPython 3.11 tests, static/security and wheel/sdist/clean-install gate remains mandatory.
-- Refresh first-party GitHub Actions to currently reviewed immutable SHAs; keep PyPI Trusted Publishing OIDC isolated to the publish job.
-- Publish the first release notes and confirm the `0.x` API/schema compatibility boundary.
-- Create a tag and GitHub Release only after the release PR is merged and the full release gate passes.
-- Verify the created PyPI project, uploaded artifacts, metadata, provenance/attestation information where available, and a clean `pip install inferseal==0.5.0`.
+- Exact `v0.5.0` first-public channel was enforced; all other `0.x` tags are rejected.
+- Local release gate passed: 250 tests / 108 subtests; static/security, schema, package metadata, Twine, clean install and CLI gates passed.
+- All three required hosted PR #11 baseline checks passed.
+- Annotated `v0.5.0` tag and GitHub Release were created only from merged `main`.
+- PyPI OIDC workflow `52996464535` uploaded wheel and sdist successfully.
+- Both PEP 740 publish attestations were verified; clean external PyPI install passed; zero runtime dependencies and 13 shipped schemas verified.
 
-**Exit gate:** published wheel and sdist for exact version `0.5.0`, zero runtime dependencies, correct schemas/CLI, and successful clean external installation verified from PyPI.
+**Exit gate:** COMPLETE. Release proof and artifact digests are recorded in `PUBLISHING.md`.
 
 ## Phase 9 — Stabilization and `1.0.0` major-release closure
 
+**Implementation status:** `1.0.0` Production/Stable candidate prepared on `feature/phase-9-stabilization-1.0.0`; local acceptance passed and version metadata is set. The owner-approved mandatory major-release matrix contains 25 configurations; Apple Silicon is temporarily optional/non-blocking until test-machine infrastructure normalizes. No 1.0.0 API/schema freeze is declared until the accepted compatibility decisions, all 25 mandatory legs and final owner review are complete.
+
+- Reconcile and freeze the public API export list, exception guarantees, dataclass mutability and function signatures; back the decisions with compatibility tests. Candidate decisions and tests are recorded in ADR-0019 and `tests/test_public_contract.py`; final review remains open.
+- Bound interpreter metadata to the actually tested CPython set (or expand the matrix before advertising additional interpreters).
+- Freeze CLI command/option behavior, stable exit codes and error envelope with automated contract snapshots.
+- Freeze the existing v1 schema contracts; introduce new schema IDs for genuinely breaking or forward-incompatible data-format changes. Nineteen resources and fail-closed v2/unknown-field tests are in place; migration policy review remains open.
 - Collect and triage feedback from the first public `0.5.0` release; fix defects without weakening current security or fail-closed behavior.
-- Review and freeze the public Python API, CLI semantics, JSON/JSONL schemas, error envelope, report/receipt/capsule contracts and compatibility/deprecation policy.
-- Refresh the competitive and threat-model reviews; resolve all critical/high findings or document explicitly approved mitigations.
-- Re-run the KServe/Open Inference Protocol, CPython lifecycle, GitHub runner/action, JSON Schema and PyPI OIDC forward-compatibility review before RC freeze.
-- Run all 30 mandatory OS/architecture × CPython 3.11–3.15 legs against the exact `v1.0.0` candidate/tag. Every leg, including macOS Intel and Apple Silicon, must pass.
+- Approve a documented 1.x deprecation and migration policy; preserve frozen contracts for the full 1.x line.
+- Refresh the competitive and threat-model reviews; resolve all critical/high findings or document explicitly approved mitigations. Initial Phase 9 refreshes are in `docs/competitive/COMPETITIVE_MATRIX.md` and `docs/security/THREAT_MODEL.md`; repeat the source/advisory review before RC.
+- Re-run the KServe/Open Inference Protocol, CPython lifecycle, GitHub runner/action, JSON Schema, dependency/security advisory and PyPI OIDC forward-compatibility review before RC freeze. The initial 2026-12-31 review is recorded in `PHASE9_FORWARD_COMPATIBILITY_REVIEW.md`; it is not the final RC review.
+- Run all 25 mandatory OS/architecture × CPython 3.11–3.15 configurations against the exact `v1.0.0` candidate/tag across Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel. Apple Silicon remains a manually dispatched optional/non-blocking lane across five Python versions until test-machine infrastructure normalizes.
 - Publish `1.0.0` only after the full exact-tag matrix, baseline tests, static/security and packaging gates pass.
 
-**Exit gate:** documented API/schema compatibility freeze, migration/deprecation policy, full 30-job exact-tag matrix PASS, and successful OIDC PyPI publication of `1.0.0`.
+**Exit gate:** documented API/schema compatibility freeze, migration/deprecation policy, all 25 mandatory configurations passing on the exact tag, and successful OIDC PyPI publication of `1.0.0`. Apple Silicon is non-blocking under the temporary owner-approved exception.
 
 ## Post-MVP candidates
 

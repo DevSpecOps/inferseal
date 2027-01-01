@@ -10,6 +10,18 @@ import zipfile
 from pathlib import Path
 
 EXPECTED_NAME = "inferseal"
+EXPECTED_REQUIRES_PYTHON = ">=3.11,<3.16"
+EXPECTED_REQUIRES_PYTHON_PARTS = frozenset({">=3.11", "<3.16"})
+EXPECTED_PYTHON_CLASSIFIERS = {
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+}
 
 
 def parse_metadata(raw: str, artifact: Path, expected_version: str) -> list[str]:
@@ -22,6 +34,41 @@ def parse_metadata(raw: str, artifact: Path, expected_version: str) -> list[str]
             f"{artifact.name}: Version must match {expected_version!r}, "
             f"got {message.get('Version')!r}"
         )
+    actual_requires_python = message.get("Requires-Python", "")
+    actual_requires_python_parts = frozenset(
+        part.strip() for part in actual_requires_python.split(",") if part.strip()
+    )
+    if actual_requires_python_parts != EXPECTED_REQUIRES_PYTHON_PARTS:
+        errors.append(
+            f"{artifact.name}: Requires-Python must be semantically "
+            f"{EXPECTED_REQUIRES_PYTHON!r}, got {actual_requires_python!r}"
+        )
+    classifiers = set(message.get_all("Classifier", []))
+    python_classifiers = {
+        item
+        for item in classifiers
+        if item.startswith("Programming Language :: Python ::")
+    }
+    if python_classifiers != EXPECTED_PYTHON_CLASSIFIERS:
+        errors.append(
+            f"{artifact.name}: Python Trove classifiers do not match CPython 3.11–3.15 "
+            f"(missing={sorted(EXPECTED_PYTHON_CLASSIFIERS - python_classifiers)}, "
+            f"unexpected={sorted(python_classifiers - EXPECTED_PYTHON_CLASSIFIERS)})"
+        )
+    expected_status = (
+        "Development Status :: 4 - Beta"
+        if expected_version.startswith("0.")
+        else "Development Status :: 5 - Production/Stable"
+    )
+    statuses = {
+        item for item in classifiers if item.startswith("Development Status ::")
+    }
+    if statuses != {expected_status}:
+        errors.append(
+            f"{artifact.name}: Development Status classifier must be {expected_status!r}; "
+            f"got {sorted(statuses)}"
+        )
+
     requirements = message.get_all("Requires-Dist", [])
     if requirements:
         errors.append(

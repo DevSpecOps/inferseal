@@ -30,6 +30,9 @@ def _discovery_outcome(report: DiscoveryReport) -> GateOutcome:
 class ReplayReport:
     """Safe replay result; explicit fixture values remain out of the report."""
 
+    # The report contains a ReplayCapsule and optional ContractDiff.
+    __hash__ = None  # type: ignore[assignment]
+
     capsule: ReplayCapsule
     target: TargetConfig
     discovery: DiscoveryReport | None

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from time import monotonic
+from types import MappingProxyType
 from typing import Any
 
 from inferseal import __version__
@@ -175,6 +176,18 @@ def _gate_outcome(
 @dataclass(frozen=True, slots=True)
 class GateReport:
     """Complete immutable gate evaluation with its generated integrity receipt."""
+
+    # Mapping fields are shallow read-only values, not hash-stable state.
+    __hash__ = None  # type: ignore[assignment]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "details", MappingProxyType(dict(self.details)))
+        object.__setattr__(
+            self, "fingerprints", MappingProxyType(dict(self.fingerprints))
+        )
+        object.__setattr__(
+            self, "run_parameters", MappingProxyType(dict(self.run_parameters))
+        )
 
     outcome: GateOutcome
     policy: Policy
