@@ -17,14 +17,14 @@ from inferseal.application.benchmarking import (
     MAX_WARMUP_REQUESTS,
     run_benchmark,
 )
-from inferseal.application.comparison import compare_suite
+from inferseal.application.comparison import _compare_suite_with_deadline
 from inferseal.application.contract_lock import (
     ChangeClass,
     diff_contract,
     load_contract_lock,
 )
 from inferseal.application.discovery import DiscoveryReport, discover_target
-from inferseal.application.golden_testing import run_golden_suite
+from inferseal.application.golden_testing import _run_golden_suite_with_deadline
 from inferseal.configuration.target import TargetConfig
 from inferseal.domain.checks import CheckResult, calculate_coverage
 from inferseal.domain.errors import (
@@ -260,7 +260,7 @@ class GateReport:
         return receipt
 
 
-def run_gate(
+def _run_gate_with_deadline(
     target: TargetConfig,
     policy: Policy,
     *,
@@ -272,8 +272,9 @@ def run_gate(
     benchmark_warmups: int = 10,
     benchmark_max_duration_seconds: float = 300.0,
     environ: Mapping[str, str] | None = None,
-) -> GateReport:
-    """Run each required check in policy order and produce a fail-closed ledger."""
+    deadline: float | None = None,
+) -> tuple[GateReport, dict[str, object], dict[str, int]]:
+    """Run checks with an optional monotonic deadline for profile execution."""
     if len(policy.required_checks) > MAX_GATE_CHECKS:
         raise ConfigurationError(
             f"Policy exceeds the maximum of {MAX_GATE_CHECKS} checks"
@@ -315,6 +316,18 @@ def run_gate(
     started_at = _utc_now()
     results: list[CheckResult] = []
     details: dict[str, object] = {}
+    profile_started: dict[str, list[str]] = {
+        "gate.golden": [],
+        "gate.comparison": [],
+    }
+    profile_not_run: dict[str, list[str]] = {
+        "gate.golden": [],
+        "gate.comparison": [],
+    }
+    profile_requests: dict[str, int] = {
+        "gate.golden": 0,
+        "gate.comparison": 0,
+    }
     discovery: DiscoveryReport | None = None
     lock_document: dict[str, Any] | None = None
     lock = None
@@ -351,9 +364,26 @@ def run_gate(
             )
         )
 
-    for check_id in policy.required_checks:
+    for check_index, check_id in enumerate(policy.required_checks):
         if any(item.check_id == check_id for item in results):
             continue
+        if deadline is not None and monotonic() >= deadline:
+            add(
+                check_id,
+                check_id.split(".", 1)[0],
+                CheckState.ERROR,
+                "Profile duration budget was exhausted before this required check",
+                "PROFILE_DURATION_BUDGET_EXCEEDED",
+            )
+            for remaining_id in policy.required_checks[check_index + 1 :]:
+                add(
+                    remaining_id,
+                    remaining_id.split(".", 1)[0],
+                    CheckState.NOT_RUN,
+                    "Required check was not started because the profile duration budget was exhausted",
+                    "PROFILE_DURATION_BUDGET_EXCEEDED",
+                )
+            break
         if check_id in skips:
             add(
                 check_id,
@@ -455,16 +485,44 @@ def run_gate(
                         "GOLDEN_SUITE_NOT_SUPPLIED",
                     )
                 else:
-                    golden_report = run_golden_suite(
-                        target, suite, policy=policy, environ=environ
-                    )
+                    try:
+                        golden_report, started_ids, not_run_ids, requests = (
+                            _run_golden_suite_with_deadline(
+                                target,
+                                suite,
+                                policy=policy,
+                                environ=environ,
+                                deadline=deadline,
+                            )
+                        )
+                    except InferSealError:
+                        profile_not_run["gate.golden"].extend(
+                            case.case_id for case in suite
+                        )
+                        raise
+                    profile_started["gate.golden"].extend(started_ids)
+                    profile_not_run["gate.golden"].extend(not_run_ids)
+                    profile_requests["gate.golden"] += requests
                     details[check_id] = golden_report.to_dict()
+                    incomplete = bool(not_run_ids)
+                    state = (
+                        CheckState.ERROR
+                        if incomplete
+                        else _state_from_outcome(golden_report.outcome)
+                    )
                     add(
                         check_id,
                         "golden",
-                        _state_from_outcome(golden_report.outcome),
-                        f"Golden suite completed: {golden_report.passed} passed, {golden_report.failed} failed, {golden_report.errored} errored",
-                        None
+                        state,
+                        (
+                            "Golden suite stopped at the profile duration budget; "
+                            f"{len(not_run_ids)} selected case(s) were not run"
+                            if incomplete
+                            else f"Golden suite completed: {golden_report.passed} passed, {golden_report.failed} failed, {golden_report.errored} errored"
+                        ),
+                        "PROFILE_DURATION_BUDGET_EXCEEDED"
+                        if incomplete
+                        else None
                         if golden_report.outcome is GateOutcome.PASS
                         else "GOLDEN_SUITE_NOT_PASS",
                     )
@@ -478,12 +536,27 @@ def run_gate(
                         "BENCHMARK_SUITE_NOT_SUPPLIED",
                     )
                 else:
+                    effective_benchmark_duration = benchmark_max_duration_seconds
+                    if deadline is not None:
+                        remaining = deadline - monotonic()
+                        if remaining < 0.01:
+                            add(
+                                check_id,
+                                "benchmark",
+                                CheckState.ERROR,
+                                "Profile duration budget was exhausted before the benchmark started",
+                                "PROFILE_DURATION_BUDGET_EXCEEDED",
+                            )
+                            continue
+                        effective_benchmark_duration = min(
+                            benchmark_max_duration_seconds, remaining
+                        )
                     benchmark_report = run_benchmark(
                         target,
                         suite[0],
                         request_count=benchmark_requests,
                         warmup_count=benchmark_warmups,
-                        max_duration_seconds=benchmark_max_duration_seconds,
+                        max_duration_seconds=effective_benchmark_duration,
                         environ=environ,
                     )
                     details[check_id] = benchmark_report.to_dict()
@@ -518,21 +591,46 @@ def run_gate(
                         "COMPARISON_INPUTS_NOT_SUPPLIED",
                     )
                 else:
-                    comparison_report = compare_suite(
-                        baseline_target,
-                        target,
-                        suite,
-                        atol=policy.atol,
-                        rtol=policy.rtol,
-                        environ=environ,
-                    )
+                    try:
+                        comparison_report, started_ids, not_run_ids, requests = (
+                            _compare_suite_with_deadline(
+                                baseline_target,
+                                target,
+                                suite,
+                                atol=policy.atol,
+                                rtol=policy.rtol,
+                                environ=environ,
+                                deadline=deadline,
+                            )
+                        )
+                    except InferSealError:
+                        profile_not_run["gate.comparison"].extend(
+                            case.case_id for case in suite
+                        )
+                        raise
+                    profile_started["gate.comparison"].extend(started_ids)
+                    profile_not_run["gate.comparison"].extend(not_run_ids)
+                    profile_requests["gate.comparison"] += requests
                     details[check_id] = comparison_report.to_dict()
+                    incomplete = bool(not_run_ids)
+                    state = (
+                        CheckState.ERROR
+                        if incomplete
+                        else _state_from_outcome(comparison_report.outcome)
+                    )
                     add(
                         check_id,
                         "comparison",
-                        _state_from_outcome(comparison_report.outcome),
-                        f"Differential comparison completed with {comparison_report.outcome.value}",
-                        None
+                        state,
+                        (
+                            "Differential comparison stopped at the profile duration budget; "
+                            f"{len(not_run_ids)} selected case(s) were not run"
+                            if incomplete
+                            else f"Differential comparison completed with {comparison_report.outcome.value}"
+                        ),
+                        "PROFILE_DURATION_BUDGET_EXCEEDED"
+                        if incomplete
+                        else None
                         if comparison_report.outcome is GateOutcome.PASS
                         else "COMPARISON_NOT_PASS",
                     )
@@ -565,7 +663,7 @@ def run_gate(
         contract_lock_document=lock_document,
         baseline_target=baseline_target,
     )
-    return GateReport(
+    gate_report = GateReport(
         outcome=outcome,
         policy=policy,
         target=target,
@@ -587,3 +685,50 @@ def run_gate(
             "baseline_target_supplied": baseline_target is not None,
         },
     )
+    progress = {
+        operation: tuple(dict.fromkeys(case_ids))
+        for operation, case_ids in profile_started.items()
+    }
+    not_run = {
+        operation: tuple(dict.fromkeys(case_ids))
+        for operation, case_ids in profile_not_run.items()
+    }
+    # The internal caller needs the case IDs and exact selected-case POST count;
+    # the public wrapper intentionally exposes only the frozen GateReport type.
+    return (
+        gate_report,
+        {
+            "started_case_ids": progress,
+            "not_run_case_ids": not_run,
+        },
+        profile_requests,
+    )
+
+
+def run_gate(
+    target: TargetConfig,
+    policy: Policy,
+    *,
+    suite: tuple[TestCase, ...] | None = None,
+    contract_lock_path: Path | None = None,
+    baseline_target: TargetConfig | None = None,
+    skip_checks: Sequence[str] = (),
+    benchmark_requests: int = 100,
+    benchmark_warmups: int = 10,
+    benchmark_max_duration_seconds: float = 300.0,
+    environ: Mapping[str, str] | None = None,
+) -> GateReport:
+    """Run each required check in policy order and produce a fail-closed ledger."""
+    report, _progress, _requests = _run_gate_with_deadline(
+        target,
+        policy,
+        suite=suite,
+        contract_lock_path=contract_lock_path,
+        baseline_target=baseline_target,
+        skip_checks=skip_checks,
+        benchmark_requests=benchmark_requests,
+        benchmark_warmups=benchmark_warmups,
+        benchmark_max_duration_seconds=benchmark_max_duration_seconds,
+        environ=environ,
+    )
+    return report

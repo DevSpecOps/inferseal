@@ -141,3 +141,8 @@ The strongest differentiator is the complete chain:
 `discover -> contract lock -> golden tests -> differential atlas -> replay capsule -> evidence receipt -> offline verify`
 
 This is the product experience InferSeal should become known for: no heavy runtime stack, no hosted dependency, no mystery PASS, and no lost regression reproducer.
+
+
+## Verification Profiles — Phase 11
+
+The Phase 11 development branch adds deterministic suite slicing through existing case labels and explicit case IDs. The new input and output schemas record the exact selected/omitted cases, selection reasons, coverage, request multiplier, actual inference attempts and `NOT_RUN` cases. A gate profile must carry its own explicit coverage floor; incomplete or over-budget work cannot pass. The implementation is additive and is not included in the published 1.0.0 package. Full semantics and limits are documented in [VERIFICATION_PROFILES.md](VERIFICATION_PROFILES.md).

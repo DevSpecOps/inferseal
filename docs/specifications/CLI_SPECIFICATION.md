@@ -3,7 +3,7 @@
 - Owner ratification date: 2027-01-01
 - Release status: `1.0.0` published 2027-01-01
 
-Status: FROZEN FOR 1.x — OWNER RATIFIED AND EFFECTIVE IN PUBLISHED 1.0.0. The exact command paths, aliases, option names/defaults, format choices and exit-code semantics are snapshot-tested by `tests/test_public_contract.py`; argparse help whitespace/layout is not frozen.
+Status: 1.0.0 COMMAND CONTRACT FROZEN. Phase 11 profile options below are additive development-only extensions and are not included in the published PyPI 1.0.0 wheel. The exact command paths, aliases, option names/defaults, format choices and exit-code semantics are snapshot-tested by `tests/test_public_contract.py`; argparse help whitespace/layout is not frozen.
 
 ## Global commands
 
@@ -37,10 +37,10 @@ inferseal contract diff --target target.json --lock contract.lock.json [--format
 ## Golden testing
 
 ```text
-inferseal test --target target.json --suite golden.jsonl [--format human|json]
+inferseal test --target target.json --suite golden.jsonl [--profile smoke|standard|deep|profile.json] [--report result.json] [--format human|json]
 ```
 
-Runs test cases sequentially, validates inputs/responses against model metadata and compares optional expected outputs. A case without expected outputs performs response validation only and explicitly does not claim numeric comparison. Each inference POST is sent once with no automatic retry.
+Without `--profile`, runs the complete test suite exactly as in the published 1.0.0 CLI contract. Phase 11 adds optional `--profile` selection and an optional exclusive-create `--report`. Built-ins are `smoke` (label `smoke`), `standard` (labels `smoke` or `standard`) and `deep` (all cases); a path may name a strict `inferseal.verification-profile.v1` JSON file. It validates inputs/responses against model metadata and compares optional expected outputs. A case without expected outputs performs response validation only and explicitly does not claim numeric comparison. Each inference POST is sent once with no automatic retry. A profile report records selected and omitted cases, reasons, coverage, profile fingerprint and request/time budget. A complete selected subset may PASS only for that explicit scope; the report never presents it as full-suite coverage when cases were omitted. Budget-limited execution, deadline overrun or selected cases left `NOT_RUN` cannot produce PASS.
 
 ## Benchmark
 
@@ -53,10 +53,10 @@ Runs one selected case (first suite case by default) sequentially. Warm-ups are 
 ## Differential comparison
 
 ```text
-inferseal compare --baseline-target baseline.json --candidate-target candidate.json --suite golden.jsonl [--atol 0] [--rtol 0] [--report comparison.json] [--max-mismatch-examples 10] [--format human|json]
+inferseal compare --baseline-target baseline.json --candidate-target candidate.json --suite golden.jsonl [--atol 0] [--rtol 0] [--profile smoke|standard|deep|profile.json] [--report comparison.json] [--max-mismatch-examples 10] [--format human|json]
 ```
 
-Discovers both endpoints and sends each case to baseline first, candidate second, with the same request ID and serialized input tensors. The report includes contract drift, model identity/version, response status, output structure and numeric differences. `--report` writes complete JSON evidence using exclusive-create semantics; `--max-mismatch-examples` limits terminal detail only and requires `--report`. Numeric comparison does not imply causal root-cause attribution.
+With no `--profile`, runs all cases as before. Optional `--profile` applies the same deterministic selection rules and counts two inference request attempts per selected case (baseline and candidate). The saved/stdout JSON document becomes `inferseal.profiled-execution-report.v1` and embeds the unchanged `inferseal.comparison-report.v1`. `--max-mismatch-examples` is not accepted with `--profile`; the profile JSON evidence preserves full details. Discovers both endpoints and sends each selected case to baseline first, candidate second, with the same request ID and serialized input tensors. The report includes contract drift, model identity/version, response status, output structure and numeric differences. `--report` writes complete JSON evidence using exclusive-create semantics; `--max-mismatch-examples` limits terminal detail only and requires `--report`. Numeric comparison does not imply causal root-cause attribution.
 
 
 
@@ -65,10 +65,12 @@ Discovers both endpoints and sends each case to baseline first, candidate second
 This command is present on the Phase 10 development branch and is **not included in the published PyPI `1.0.0` package**. It is an additive 1.x capability; all existing 1.0.0 command paths and semantics remain unchanged.
 
 ```text
-inferseal parity --capsule verified.iscapsule --target cpu=cpu-target.json --target cuda=cuda-target.json [--target NAME=PATH ...] [--report parity-report.json] [--format human|json]
+inferseal parity --capsule verified.iscapsule --target cpu=cpu-target.json --target cuda=cuda-target.json [--target NAME=PATH ...] [--profile smoke|standard|deep|profile.json] [--report parity-report.json] [--format human|json]
 ```
 
 Provide 2–8 unique named target configurations. The capsule is loaded and fully verified offline; target configuration and credentials are supplied separately and are never read from the archive. Every target is discovered in caller order, its signature is compared with the capsule contract, and every case input/expected-output tensor is validated against that signature. The command then re-fetches metadata from every discovery-eligible target and confirms that the contract fingerprint has not changed. If any target fails discovery, contract, case-input or metadata-freshness preflight, the command sends **zero** inference POST requests to all targets and reports target/case IDs or diagnostic codes for the failed preflight.
+
+An optional `--profile` selects a deterministic subset from the verified capsule. Its request budget is multiplied by the number of named targets (2–8). The output becomes `inferseal.profiled-execution-report.v1` with the original capsule digest, selected/omitted case ledger and the unchanged nested parity matrix report. Time budget checks apply between cases; preflight and an active network operation complete under configured endpoint timeouts. Any resulting time overrun or unstarted selected case yields top-level ERROR, never PASS. A complete selected subset may PASS only for its explicit profile scope; omitted cases remain visible and the report does not call it full-suite coverage. Without `--profile`, the current parity command behavior is unchanged.
 
 After successful preflight, cases run in capsule order and targets in insertion order. Each endpoint receives exactly one explicit POST per case, with identical request IDs and input serialization; no concurrency or automatic retry is used. Responses are validated against the refreshed endpoint metadata, then compared across every unordered pair in memory. Pair order is deterministic; the left endpoint is the reference side for relative tolerance. Endpoint-specific request errors affect only pairs containing that endpoint for the case; the other endpoint requests are still attempted once.
 
@@ -77,10 +79,10 @@ Hard bounds: at most 8 targets, 2,000 inference POST attempts and 10,000 pair-ca
 ## Policy gate
 
 ```text
-inferseal gate --target target.json --policy policy.json [--suite golden.jsonl] [--contract-lock contract.lock.json] [--baseline-target baseline.json] [--skip-check CHECK_ID] [--benchmark-requests 100] [--benchmark-warmups 10] [--benchmark-max-duration-seconds 300] --report gate-receipt.json [--format human|json]
+inferseal gate --target target.json --policy policy.json [--suite golden.jsonl] [--contract-lock contract.lock.json] [--baseline-target baseline.json] [--skip-check CHECK_ID] [--benchmark-requests 100] [--benchmark-warmups 10] [--benchmark-max-duration-seconds 300] [--profile smoke|standard|deep|profile.json] --report gate-receipt.json [--format human|json]
 ```
 
-Executes the policy's required checks in declared order and writes a versioned receipt for PASS, FAIL or ERROR. Every required check appears in the coverage ledger. Skipped/unsupported required checks cannot silently become PASS; policy controls each behavior as `ERROR` or `FAIL`, defaulting to `ERROR`. The receipt is self-hashed and records fingerprints of redacted input artifacts.
+Without `--profile`, executes the policy's required checks in declared order and writes the unchanged `inferseal.gate-receipt.v1` for PASS, FAIL or ERROR. With `--profile`, `--suite` is required and the policy must require `golden.suite` or `differential.comparison`. The deterministic selected cases are shared by these policy checks; the request multiplier is 1 for golden suite plus 2 for differential comparison when required. `max_requests` covers only those selected-case inference attempts; benchmark samples retain their separate request budget. The profile wall-clock budget is best-effort at policy-check/case boundaries; an active request completes under endpoint timeout and any overrun becomes ERROR. The required `--report` then stores `inferseal.profiled-execution-report.v1`, embedding the original gate receipt without changing its schema. Gate profile mode reports exact selected, omitted and NOT_RUN coverage; partial execution never passes. Every required check appears in the coverage ledger. Skipped/unsupported required checks cannot silently become PASS; policy controls each behavior as `ERROR` or `FAIL`, defaulting to `ERROR`. The receipt is self-hashed and records fingerprints of redacted input artifacts.
 
 Supported check IDs: `endpoint.discovery`, `contract.lock`, `golden.suite`, `latency.benchmark`, `differential.comparison`.
 
@@ -132,9 +134,10 @@ Uses only the separately supplied target. Discovery and contract lock diff occur
 | `capsule verify` | `inferseal.capsule-verification.v1` |
 | `replay` | `inferseal.capsule-replay-report.v1` |
 | `parity` (Phase 10 main only) | `inferseal.parity-matrix-report.v1` |
+| `test`, `compare`, `parity`, `gate` with `--profile` (Phase 11 main only) | `inferseal.profiled-execution-report.v1` |
 | Errors in JSON mode | `inferseal.cli-error.v1` on stderr |
 
-The published 1.0.0 package contains the 19 schemas listed in its release catalogue. The Phase 10 development branch adds the parity command and its twentieth result schema; neither is included in PyPI 1.0.0. All schemas are Draft 2020-12 resources and are listed in [SCHEMA_COMPATIBILITY.md](SCHEMA_COMPATIBILITY.md).
+The published 1.0.0 package contains the 19 schemas listed in its release catalogue. The Phase 10 development branch adds the parity command and its twentieth result schema. Phase 11 adds two profile schemas and optional profile-aware execution; these development additions are not included in PyPI 1.0.0. All schemas are Draft 2020-12 resources and are listed in [SCHEMA_COMPATIBILITY.md](SCHEMA_COMPATIBILITY.md).
 
 ## Output and safety guarantees
 

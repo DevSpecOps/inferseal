@@ -2,9 +2,9 @@
 
 - Document ID: IG-API-001
 - Published implementation baseline: `1.0.0` (`v1.0.0`, released 2027-01-01)
-- Main development extension: Phase 10 N-way Runtime Parity Matrix (not included in the published 1.0.0 files)
+- Main development extensions: Phase 10 N-way Runtime Parity Matrix and Phase 11 Verification Profiles (neither is included in the published 1.0.0 files)
 - Review / owner-ratification date: 2027-01-01
-- Status: 1.0.0 BASELINE FROZEN; PHASE 10 API IS ADDITIVE 1.x DEVELOPMENT, NOT YET PUBLISHED
+- Status: 1.0.0 BASELINE FROZEN; PHASES 10–11 API ADDITIONS ARE DEVELOPMENT-ONLY AND NOT YET PUBLISHED
 
 ## 1. Scope and compatibility status
 
@@ -26,7 +26,7 @@ This root namespace is intentionally smaller than the full application API.
 
 ### 2.2 `inferseal.public_api`
 
-The published `1.0.0` wheel contains 53 aggregate public names. The current Phase 10 main branch adds five backward-compatible exports (58 total in this source tree): the `compare_capsule_matrix` function and four parity report dataclasses. These additions are not present in the immutable PyPI `1.0.0` wheel; they are intended for a future eligible 1.x release. The published `0.5.0` package remains the historical pre-1.0 API baseline.
+The published `1.0.0` wheel contains 53 aggregate public names. The Phase 10 main branch added five backward-compatible exports (58 total): `compare_capsule_matrix` and four parity report dataclasses. Phase 11 adds eleven more (69 total): six profile functions and five profile dataclasses. Neither development extension is present in the immutable PyPI `1.0.0` wheel; both are intended for a future eligible 1.x release. The published `0.5.0` package remains the historical pre-1.0 API baseline.
 
 **Discovery**
 
@@ -69,16 +69,23 @@ The published `1.0.0` wheel contains 53 aggregate public names. The current Phas
 - Types: `ParityTargetReport`, `ParityCaseComparison`, `ParityPairReport`, `ParityMatrixReport`.
 - This is additive to the 1.0.0 export set and is not included in the PyPI 1.0.0 release. See [RUNTIME_PARITY_MATRIX.md](RUNTIME_PARITY_MATRIX.md) and [ADR-0021](../adr/ADR-0021-runtime-parity-matrix.md).
 
+**Verification Profiles — Phase 11 development extension**
+
+- Functions: `load_verification_profile`, `select_profile_cases`, `run_profiled_golden_suite`, `compare_profiled_suite`, `compare_profiled_capsule_matrix`, `run_profiled_gate`.
+- Types: `VerificationProfile`, `OmittedProfileCase`, `ProfileCaseSelection`, `ProfileOperationProgress`, `ProfiledExecutionReport`.
+- Built-ins: `smoke`, `standard`, `deep`. Include selectors use case-ID OR label semantics; exclusions take precedence; source order is preserved and all omissions have reason codes. `max_requests` counts selected-case inference POST attempts with endpoint multiplicity; profile time is best-effort at case/check boundaries and active operations complete under target timeouts. Omitted or not-run work cannot produce top-level PASS.
+- The profile formats are new, independent versioned documents `inferseal.verification-profile.v1` and `inferseal.profiled-execution-report.v1`; `suite.v1` and existing report/receipt schemas remain unchanged. See [VERIFICATION_PROFILES.md](VERIFICATION_PROFILES.md) and [ADR-0023](../adr/ADR-0023-verification-profiles.md).
+
 **Configuration loaders and errors**
 
 - Functions: `load_policy`, `load_target_config`, `load_test_suite`.
 - Exceptions: `InferSealError`, `HttpStatusError`, `UnsupportedCapabilityError`.
 
-The published 1.0.0 export list remains the stable 53-name baseline. The Phase 10 source tree has 58 entries after the five additive parity exports. Private implementation modules and symbols not included in the applicable `__all__` are not documented as public API.
+The published 1.0.0 export list remains the stable 53-name baseline. The Phase 10 source tree has 58 entries after five additive parity exports; Phase 11 raises the development-only aggregate count to 69 after eleven additive profile exports. Private implementation modules and symbols not included in the applicable `__all__` are not documented as public API.
 
 ## 3. Current application function signatures
 
-The following signatures are the published `1.0.0` baseline. Phase 10 adds one application-function signature on the main branch; it is recorded separately below and does not change any existing signature.
+The following signatures are the published `1.0.0` baseline. Phase 10 and Phase 11 additions are recorded separately below and do not change any existing signature.
 
 ```python
 calculate_coverage(expected_required_check_ids: Sequence[str], results: Iterable[CheckResult]) -> GateCoverage
@@ -111,6 +118,17 @@ write_contract_draft(path: Path, signature: ModelSignature) -> Path
 compare_capsule_matrix(capsule_path: Path, targets: Mapping[str, TargetConfig], *, environ: Mapping[str, str] | None = None) -> ParityMatrixReport
 ```
 
+### Phase 11 additive signatures (development branch; not in PyPI 1.0.0)
+
+```python
+load_verification_profile(source: str | Path) -> VerificationProfile
+select_profile_cases(suite: tuple[TestCase, ...], profile: VerificationProfile, *, request_multiplier: int = 1, minimum_coverage_floor: float | None = None) -> ProfileCaseSelection
+run_profiled_golden_suite(target: TargetConfig, suite: tuple[TestCase, ...], profile: VerificationProfile, *, policy: Policy | None = None, expected_signature: ModelSignature | None = None, environ: Mapping[str, str] | None = None) -> ProfiledExecutionReport
+compare_profiled_suite(baseline_target: TargetConfig, candidate_target: TargetConfig, suite: tuple[TestCase, ...], profile: VerificationProfile, *, atol: float = 0.0, rtol: float = 0.0, environ: Mapping[str, str] | None = None) -> ProfiledExecutionReport
+compare_profiled_capsule_matrix(capsule_path: Path, targets: Mapping[str, TargetConfig], profile: VerificationProfile, *, environ: Mapping[str, str] | None = None) -> ProfiledExecutionReport
+run_profiled_gate(target: TargetConfig, policy: Policy, suite: tuple[TestCase, ...], profile: VerificationProfile, *, contract_lock_path: Path | None = None, baseline_target: TargetConfig | None = None, skip_checks: tuple[str, ...] = (), benchmark_requests: int = 100, benchmark_warmups: int = 10, benchmark_max_duration_seconds: float = 300.0, environ: Mapping[str, str] | None = None) -> ProfiledExecutionReport
+```
+
 File-oriented functions currently accept `pathlib.Path`. Network-oriented application functions accept an optional environment mapping for explicit credential resolution and testability. Exact constructor signatures for value classes are defined by their dataclass/enum implementations; their fields are reviewed for 1.0 in the freeze plan.
 
 ## 4. Domain values, enum values and errors
@@ -123,23 +141,23 @@ File-oriented functions currently accept `pathlib.Path`. Network-oriented applic
 
 Exported expected errors include `InferSealError` as the base, plus `HttpStatusError` and `UnsupportedCapabilityError`. Other implementation exception subtypes derive from `InferSealError`, but are not individually part of the current explicit public export list. Applications that need a stable catch-all should catch `InferSealError`.
 
-The current exported report/value dataclasses are declared frozen. The published `1.0.0` contract preserves frozen attribute assignment and tuple-valued collections. The root `Mapping` fields on `GateReport` and `ReplayCapsule.manifest` are defensively copied and exposed through read-only mapping proxies; nested mapping/list values are not recursively frozen and must be treated as read-only by consumers. APIs returning dictionaries (`build_contract_draft`, `export_capsule`, `verify_gate_receipt`) return detached JSON-compatible documents; caller edits do not mutate InferSeal internal state. Six published 1.0.0 dataclasses that can contain mappings or open-ended JSON values (`ContractDifference`, `ContractDiff`, `ComparisonReport`, `GateReport`, `ReplayCapsule`, `ReplayReport`) are explicitly unhashable. Phase 10 adds three unhashable parity report containers (`ParityTargetReport`, `ParityPairReport`, `ParityMatrixReport`) and one hashable leaf value (`ParityCaseComparison`) in the source tree. The remaining immutable value dataclasses are hashable when their typed fields are valid hashable values. Constructor signatures, field order/types, equality and hashability are snapshot-tested.
+The current exported report/value dataclasses are declared frozen. The published `1.0.0` contract preserves frozen attribute assignment and tuple-valued collections. The root `Mapping` fields on `GateReport` and `ReplayCapsule.manifest` are defensively copied and exposed through read-only mapping proxies; nested mapping/list values are not recursively frozen and must be treated as read-only by consumers. APIs returning dictionaries (`build_contract_draft`, `export_capsule`, `verify_gate_receipt`) return detached JSON-compatible documents; caller edits do not mutate InferSeal internal state. Six published 1.0.0 dataclasses that can contain mappings or open-ended JSON values (`ContractDifference`, `ContractDiff`, `ComparisonReport`, `GateReport`, `ReplayCapsule`, `ReplayReport`) are explicitly unhashable. Phase 10 adds three unhashable parity report containers (`ParityTargetReport`, `ParityPairReport`, `ParityMatrixReport`) and one hashable leaf value (`ParityCaseComparison`). Phase 11 adds two unhashable report containers (`ProfileCaseSelection`, `ProfiledExecutionReport`) and three hashable leaves/value objects (`VerificationProfile`, `OmittedProfileCase`, `ProfileOperationProgress`) in the development source tree. The remaining immutable value dataclasses are hashable when their typed fields are valid hashable values. Constructor signatures, field order/types, equality and hashability are snapshot-tested.
 
 ## 5. CLI boundary
 
-The CLI entry point is `inferseal` / `python -m inferseal`. It is specified separately in [CLI_SPECIFICATION.md](CLI_SPECIFICATION.md). The published 1.0.0 command tree is `discover` (`inspect` alias), `contract freeze`, `contract diff`, `test`, `benchmark`, `compare`, `gate`, `verify`, `capsule export`, `capsule verify` and `replay`. Phase 10 adds `parity` on the main development branch (not in the 1.0.0 wheel). Every leaf command supports `--format human|json`. Stable exit-code values and the `inferseal.cli-error.v1` envelope are part of the frozen 1.x public contract.
+The CLI entry point is `inferseal` / `python -m inferseal`. It is specified separately in [CLI_SPECIFICATION.md](CLI_SPECIFICATION.md). The published 1.0.0 command tree is `discover` (`inspect` alias), `contract freeze`, `contract diff`, `test`, `benchmark`, `compare`, `gate`, `verify`, `capsule export`, `capsule verify` and `replay`. Phase 10 adds `parity` and Phase 11 adds optional `--profile` selection to `test`, `compare`, `parity` and `gate` on the development branch (not in the 1.0.0 wheel). Profile commands retain the previous behavior when `--profile` is omitted. Every leaf command supports `--format human|json`. Stable exit-code values and the `inferseal.cli-error.v1` envelope are part of the frozen 1.x public contract.
 
 Python library functions do not call `sys.exit`; exit-code mapping belongs to the CLI adapter.
 
 ## 6. Versioned configuration and evidence schemas
 
-The published 1.0.0 package contains **19 JSON Schema Draft 2020-12 resources** under `inferseal/schemas/`. The Phase 10 main branch adds a twentieth, additive `inferseal.parity-matrix-report.v1` result schema; it is not included in the immutable PyPI 1.0.0 wheel. The `0.5.0` release has 13 of these resources; the six additional result schemas listed below are Phase 9 additions and are not represented as contents of the already-published wheel.
+The published 1.0.0 package contains **19 JSON Schema Draft 2020-12 resources** under `inferseal/schemas/`. The Phase 10 main branch adds a twentieth, additive `inferseal.parity-matrix-report.v1` result schema. Phase 11 adds `inferseal.verification-profile.v1` and `inferseal.profiled-execution-report.v1`, bringing the development tree to 22 schemas. None of these three new Phase 10–11 resources is included in the immutable PyPI 1.0.0 wheel. The `0.5.0` release has 13 of these resources; the six additional result schemas listed below are Phase 9 additions and are not represented as contents of the already-published wheel.
 
 The published 1.0.0 registry covers: `inferseal.target.v1`, `inferseal.policy.v1`, `inferseal.suite.v1`, `inferseal.contract-draft.v1`, `inferseal.contract-lock.v1`, `inferseal.contract-diff.v1`, `inferseal.contract-freeze-result.v1`, `inferseal.discovery.v1`, `inferseal.golden-test-report.v1`, `inferseal.benchmark-report.v1`, `inferseal.comparison-report.v1`, `inferseal.gate-command-result.v1`, `inferseal.gate-receipt.v1`, `inferseal.receipt-verification.v1`, `inferseal.capsule.v1`, `inferseal.capsule-export-result.v1`, `inferseal.capsule-verification.v1`, `inferseal.capsule-replay-report.v1` and `inferseal.cli-error.v1`.
 
 The schema inventory, format roles, source mapping and compatibility policy are documented in [SCHEMA_COMPATIBILITY.md](SCHEMA_COMPATIBILITY.md). The JSONL suite schema validates individual header/case lines; stream ordering, line/file limits, UTF-8 handling and unique case IDs are enforced by the loader. Object schemas reject undeclared properties unless they are explicitly extensible.
 
-The published `0.5.0` package contains the original 13 resources. The published `1.0.0` package contains all 19 resources. The current Phase 10 source tree contains 20 resources after adding the parity-matrix result schema; this is a development-only additive extension until included in a future release. Six result schemas added in Phase 9 close previously undocumented, versioned JSON result envelopes. The release validator checked every schema against the Draft 2020-12 meta-schema and validated representative output fixtures.
+The published `0.5.0` package contains the original 13 resources. The published `1.0.0` package contains all 19 resources. The Phase 10 source tree contains 20 resources after adding the parity-matrix result schema; Phase 11 adds two profile-specific resources for 22 total. These are development-only additive extensions until included in a future release. Six result schemas added in Phase 9 close previously undocumented, versioned JSON result envelopes. The release validator checked every schema against the Draft 2020-12 meta-schema and validated representative output fixtures.
 
 The `v1` suffix is the data-contract version and is independent of the package version. The published `1.x` line freezes these v1 IDs and meanings; incompatible contract changes must use a new schema ID/version rather than silently changing the meaning of an existing v1 field.
 
@@ -156,6 +174,6 @@ The `v1` suffix is the data-contract version and is independent of the package v
 
 ## 8. Compatibility maintenance for 1.x
 
-The published 1.0.0 interface remains frozen for the 1.x line: its 53 aggregate exports, 22 application-function signatures, 23 dataclass contracts, CLI command/option/default/exit semantics and 19 schemas are unchanged. The Phase 10 main branch adds five exports (one function and four dataclasses), one CLI command and one new report schema; the extension is additive and is not represented as part of the published 1.0.0 artifact. Contract snapshots cover both the preserved baseline and the new development surface. Additive public exports/commands and compatible optional extensions may be introduced with release notes; removals or incompatible behavior changes require a new major package/API/schema version. Exact argparse help whitespace/layout is not a compatibility promise.
+The published 1.0.0 interface remains frozen for the 1.x line: its 53 aggregate exports, 22 application-function signatures, 23 dataclass contracts, CLI command/option/default/exit semantics and 19 schemas are unchanged. The Phase 10 main branch adds five exports (one function and four dataclasses), one CLI command and one new report schema. Phase 11 adds eleven exports (six functions and five dataclasses), optional `--profile` selectors to four commands and two new schemas. These extensions are additive and are not represented as part of the published 1.0.0 artifact. Contract snapshots cover both the preserved baseline and the new development surface. Additive public exports/commands and compatible optional extensions may be introduced with release notes; removals or incompatible behavior changes require a new major package/API/schema version. Exact argparse help whitespace/layout is not a compatibility promise.
 
 The intended policy is that `1.x` releases remain backward compatible; breaking Python API, CLI semantics or v1 data-contract changes require a new major version or a separately versioned schema contract. See [V1_COMPATIBILITY_AND_FREEZE_PLAN.md](V1_COMPATIBILITY_AND_FREEZE_PLAN.md).

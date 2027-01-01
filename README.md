@@ -179,3 +179,16 @@ Every pull request runs the full test suite on Linux x86_64 / Python 3.11, stati
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+
+## Verification Profiles — Phase 11 development preview
+
+The active 1.x development branch adds optional deterministic suite profiles to `test`, `compare`, `parity` and `gate`:
+
+```bash
+inferseal test --target target.json --suite golden.jsonl --profile smoke --report smoke-report.json
+inferseal compare --baseline-target baseline.json --candidate-target candidate.json --suite golden.jsonl --profile standard
+inferseal parity --capsule verified.iscapsule --target cpu=cpu.json --target gpu=gpu.json --profile deep --report parity-report.json
+```
+
+Built-ins are `smoke`, `standard` and `deep`. Reports record selected and omitted cases, request budgets and `NOT_RUN` execution. A profile-driven gate requires an explicit `minimum_gate_coverage`; a complete selected subset may PASS only for that scope when the gate coverage floor is met, while deadline-limited or `NOT_RUN` work cannot pass and omitted cases are never hidden. These are Phase 11 development features and are **not included** in the published PyPI `inferseal==1.0.0` package. See [Verification Profiles](docs/specifications/VERIFICATION_PROFILES.md) and the [roadmap to 1.5.0](docs/specifications/ROADMAP_TO_1.5.0.md).

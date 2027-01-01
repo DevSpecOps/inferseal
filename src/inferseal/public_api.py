@@ -59,9 +59,26 @@ from inferseal.application.parity import (
     ParityTargetReport,
     compare_capsule_matrix,
 )
+from inferseal.application.profile_selection import (
+    OmittedProfileCase,
+    ProfileCaseSelection,
+    select_profile_cases,
+)
+from inferseal.application.profiled_execution import (
+    ProfiledExecutionReport,
+    ProfileOperationProgress,
+)
+from inferseal.application.profiled_runs import (
+    compare_profiled_capsule_matrix,
+    compare_profiled_suite,
+    run_profiled_gate,
+    run_profiled_golden_suite,
+)
 from inferseal.application.replay import ReplayReport, replay_capsule
 from inferseal.configuration import load_policy, load_target_config, load_test_suite
+from inferseal.configuration.profile_loader import load_verification_profile
 from inferseal.domain.errors import UnsupportedCapabilityError
+from inferseal.domain.verification_profile import VerificationProfile
 from inferseal.evidence.capsule import (
     CapsuleVerification,
     ReplayCapsule,
@@ -80,6 +97,11 @@ __all__ = [
     "ParityMatrixReport",
     "ParityPairReport",
     "ParityTargetReport",
+    "OmittedProfileCase",
+    "ProfileCaseSelection",
+    "ProfileOperationProgress",
+    "ProfiledExecutionReport",
+    "VerificationProfile",
     "CaseComparison",
     "ComparisonReport",
     "DifferenceClass",
@@ -111,6 +133,8 @@ __all__ = [
     "build_contract_lock",
     "compare_suite",
     "compare_capsule_matrix",
+    "compare_profiled_capsule_matrix",
+    "compare_profiled_suite",
     "export_capsule",
     "load_capsule",
     "replay_capsule",
@@ -121,6 +145,10 @@ __all__ = [
     "load_contract_lock",
     "run_gate",
     "run_golden_suite",
+    "run_profiled_gate",
+    "run_profiled_golden_suite",
+    "select_profile_cases",
+    "load_verification_profile",
     "verify_capsule",
     "verify_gate_receipt",
     "write_contract_lock",

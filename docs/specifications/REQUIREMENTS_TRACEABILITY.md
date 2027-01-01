@@ -4,7 +4,7 @@
 - Version: 0.1.0-draft
 - Status: DRAFT
 
-This matrix connects requirements to implementation areas and the tests required to accept them. Test file paths are proposed targets and may be refined as implementation is created.
+This matrix connects requirements to implementation areas and the tests required to accept them. Phase 11 profile entries below map to the implemented source and test modules; the remaining roadmap capabilities are still future work.
 
 | Requirement IDs | Implementation area | Required test evidence |
 |---|---|---|
@@ -19,7 +19,10 @@ This matrix connects requirements to implementation areas and the tests required
 | FR-057–FR-061 | `evidence/capsule.py`, `application/replay.py` | Deterministic four-member ZIP, canonical manifest/self-hash, round trip, traversal/absolute/duplicate/symlink/oversize/unsupported-version/hash rejection, offline verify, contract-gated replay |
 | FR-062–FR-065 | `cli.py`, `public_api.py`, `schemas/cli-error.v1.schema.json` | CLI command and alias tests, human/JSON parity, stable machine error envelope, typed API and CI suitability |
 | FR-066, FR-071–FR-077 | `application/parity.py`, `cli.py`, `public_api.py`, `schemas/parity-matrix-report.v1.schema.json` | Verified capsule preflight, zero-POST-on-any-preflight-failure, exactly one POST per endpoint/case, deterministic all-pairs rows, left-anchored tolerance, work bounds, error isolation, response metadata validation, best-effort discovery-to-inference metadata freshness (not an atomic lock), payload/credential redaction; `tests/test_parity_matrix.py` |
-| FR-067–FR-070 | Future modules | Explicit budget profiles, gRPC, binary tensor transport and detached evidence signatures remain deferred |
+| FR-067, FR-078–FR-084 | `domain/verification_profile.py`, `configuration/profile_loader.py`, `application/profile_selection.py`, `application/profiled_execution.py`, `application/profiled_runs.py`, `application/golden_testing.py`, `application/comparison.py`, `application/parity.py`, `application/gate.py`, `cli.py`, `public_api.py`, `schemas/verification-profile.v1.schema.json`, `schemas/profiled-execution-report.v1.schema.json` | Strict input and output schemas; selector union/exclusion/order, complete omission reasons and canonical fingerprint; case/request/endpoint multiplicity bounds; explicit coverage and gate-only coverage floor; deadline expiry/in-flight operation/NOT_RUN semantics; profile execution for test/compare/parity/gate; `tests/test_profiles.py`, `tests/test_profiled_runs.py`, `tests/test_cli_profiles.py`, `tests/test_public_contract.py`, `tests/test_schema_resources.py` |
+| FR-068 | Phase 13 future module | Optional KServe V2 gRPC transport remains planned, not implemented in Phase 11. |
+| FR-069 | Phase 12 future module | KServe V2 REST binary tensor transport remains planned, not implemented in Phase 11. |
+| FR-070 | Phase 14 future module | Detached DSSE/in-toto evidence signatures remain planned, not implemented in Phase 11. |
 
 ## Non-functional traceability
 

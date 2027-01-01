@@ -138,7 +138,20 @@ Priority labels: `MUST` = required for MVP acceptance; `SHOULD` = implement if i
 
 | ID | Priority | Requirement | Target |
 |---|---|---|---|
-| FR-067 | MAY | Risk-labelled smoke/standard/deep profiles with transparent deterministic case selection and explicit coverage. | Post-MVP |
+| FR-067 | MUST (Phase 11) | The application shall support built-in `smoke`, `standard` and `deep` verification profiles over existing suite-v1 labels, with deterministic case selection and explicit coverage evidence. | `tests/test_profiles.py`; profile schema and execution-report schema validation; CLI/API profile integration tests. |
 | FR-068 | MAY | gRPC adapter. | Post-MVP |
 | FR-069 | MAY | KServe V2 binary tensor transport. | Post-MVP |
 | FR-070 | MAY | Detached signature for evidence receipts/capsules using standard external signing workflows. | Post-MVP |
+
+
+## M. Verification Profiles (Phase 11)
+
+| ID | Priority | Requirement | Acceptance evidence |
+|---|---|---|---|
+| FR-078 | MUST (Phase 11) | The application shall load a strict, versioned `inferseal.verification-profile.v1` document, reject unknown/duplicate keys, invalid types, non-finite numbers, oversized files and unsupported versions, and shall provide the `smoke`, `standard` and `deep` built-ins. | `tests/test_profiles.py`; `tests/test_schema_resources.py`; `verification-profile.v1` schema and documented example. |
+| FR-079 | MUST (Phase 11) | Profile includes shall use case-ID OR label semantics; exclusions shall override includes; source suite order shall be preserved; selection shall be deterministic and non-random; every source case shall be recorded exactly once as selected or omitted with a stable reason. Empty selections shall fail closed. | Selector union/exclusion/order/fingerprint tests and exact selected/omitted accounting tests in `tests/test_profiles.py`. |
+| FR-080 | MUST (Phase 11) | The application shall enforce case and inference request limits before network execution, counting one attempt per selected test case, two for comparison, one per parity target, and one or two gate operation attempts per required golden/comparison check. Hard ceilings shall be 10,000 cases and 2,000 inference attempts. | Target-multiplicity and hard-bound tests in `tests/test_profiles.py`, `tests/test_profiled_runs.py`, `tests/test_cli_profiles.py`. |
+| FR-081 | MUST (Phase 11) | The application shall enforce a monotonic best-effort duration budget at case/check boundaries, complete an active operation under existing endpoint timeouts, mark unstarted selected cases `NOT_RUN`, and return top-level ERROR for any overrun or incomplete selected execution. | Expired-before-start and in-flight-case-overrun integration tests; no subsequent inference POST assertions. |
+| FR-082 | MUST (Phase 11) | Profiled gate execution shall require an explicit `minimum_gate_coverage` greater than zero and shall enforce the greater of this value and `minimum_coverage` against the complete suite before any network call. Profiles shall not skip policy checks or weaken policy thresholds. | Missing-floor and insufficient-coverage tests in `tests/test_profiled_runs.py`; gate integration tests confirm zero network requests on rejection. |
+| FR-083 | MUST (Phase 11) | Profile-aware CLI execution shall be available for `test`, `compare`, `parity` and `gate`, and the additive Python API shall expose profile loading, deterministic selection and profiled execution. When `--profile` is absent, existing command/API behavior and frozen public signatures shall remain unchanged. | `tests/test_cli_profiles.py`, `tests/test_public_contract.py`, and existing no-profile CLI/API regression suite. |
+| FR-084 | MUST (Phase 11) | A profile run shall emit a versioned `inferseal.profiled-execution-report.v1` envelope containing the profile fingerprint, selected/omitted/NOT_RUN coverage, request plan and actual attempts, duration semantics and the unchanged nested legacy report. It shall omit raw tensors and credentials. | `tests/test_profiled_runs.py`, `tests/test_cli_profiles.py`, schema fixtures and payload/privacy assertions. |

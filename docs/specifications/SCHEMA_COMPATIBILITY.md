@@ -95,3 +95,8 @@ For the published 1.0.0 release, the following verification was required and com
 ## 8. Frozen contract and maintenance
 
 The 19 schema IDs and field definitions shipped in the published 1.0.0 wheel are the stable baseline and remain unchanged. The Phase 10 parity report schema is a new additive development resource on `main`; once released, its own v1 ID and field semantics will be frozen for the remaining 1.x line. The owner ratified this policy on 2027-01-01; it became publicly effective with the published `1.0.0` release. All packaged schemas, fixtures and the 25-configuration major-release gate passed before publication. Future breaking or forward-incompatible formats require explicit v2 schema IDs, readers/writers and migration guidance; no automatic migration framework is promised. Apple Silicon remains optional/non-blocking under ADR-0020.
+
+
+## Phase 11 development-only schemas
+
+The published PyPI 1.0.0 artifact remains frozen with its original 19 schema resources. The Phase 10 main development line adds `inferseal.parity-matrix-report.v1` (20 resources). Phase 11 adds two more resources without modifying any earlier schema: `inferseal.verification-profile.v1` is a new input document, and `inferseal.profiled-execution-report.v1` is a new outer result envelope that embeds the original legacy report unchanged. The current development inventory therefore contains 22 resources. These new documents are not present in the immutable 1.0.0 wheel and do not imply an in-place migration of suite, policy, target, capsule or existing report formats.

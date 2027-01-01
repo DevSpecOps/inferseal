@@ -1,0 +1,73 @@
+{
+  "schema_version": "inferseal.profiled-execution-report.v1",
+  "operation": "test",
+  "outcome": "PASS",
+  "selection": {
+    "profile": {
+      "schema_version": "inferseal.verification-profile.v1",
+      "profile_id": "smoke",
+      "minimum_coverage": 0.0,
+      "include_labels": [
+        "smoke"
+      ],
+      "minimum_gate_coverage": 0.1,
+      "max_cases": 50,
+      "max_requests": 100,
+      "max_duration_seconds": 60.0
+    },
+    "profile_sha256": "d247adf779e49b73be48c0b4e8f5de5e61916a7a797a23db04e9fcd749662cdf",
+    "summary": {
+      "total_case_count": 1,
+      "eligible_case_count": 1,
+      "selected_case_count": 1,
+      "omitted_case_count": 0,
+      "coverage_ratio": 1.0,
+      "minimum_coverage": 0.0,
+      "minimum_gate_coverage": 0.1,
+      "request_multiplier": 1,
+      "planned_request_count": 1,
+      "effective_max_requests": 100
+    },
+    "selected_case_ids": [
+      "profile-case-1"
+    ],
+    "omitted_cases": []
+  },
+  "execution": {
+    "report": {
+      "schema_version": "inferseal.golden-test-report.v1",
+      "outcome": "PASS"
+    },
+    "operation_progress": [
+      {
+        "operation": "test",
+        "started_case_ids": [
+          "profile-case-1"
+        ],
+        "not_run_case_ids": [],
+        "inference_requests_attempted": 1
+      }
+    ],
+    "summary": {
+      "started_case_count": 1,
+      "not_run_case_count": 0,
+      "inference_requests_attempted": 1
+    },
+    "duration_budget": {
+      "limit_seconds": 60.0,
+      "elapsed_seconds": 0.25,
+      "exceeded": false,
+      "enforcement": "best-effort checks at case and gate-check boundaries; discovery/preflight and active network operations complete under configured endpoint timeouts; any overrun is ERROR"
+    }
+  },
+  "semantics": {
+    "selection_order": "original-suite-order",
+    "include_selector_logic": "case-id-or-any-label",
+    "exclusions_override_inclusions": true,
+    "no_random_sampling": true,
+    "profiled_request_budget_scope": "selected-case-inference-posts; discovery-gets-and-benchmark-samples-use-their-own-budgets",
+    "automatic_post_retries": false,
+    "partial_or_budget_limited_execution_is_incomplete": true,
+    "profiled_result_is_full_suite_coverage": true
+  }
+}
