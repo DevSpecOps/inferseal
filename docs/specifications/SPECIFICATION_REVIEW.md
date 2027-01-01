@@ -76,3 +76,8 @@ This section supersedes earlier statements in this design register that the API/
 - The temporary Apple Silicon ARM64 non-blocking policy remains unchanged under ADR-0020; a future policy change requires the documented explicit GitHub confirmation, native five-version run and separate owner-approved PR.
 
 **Release outcome: COMPLETE.** InferSeal `1.0.0` is published on PyPI and its GitHub Release is public.
+
+
+## Phase 10 scope promotion — 2027-01-01
+
+The earlier design-review item that deferred Runtime Parity Matrix describes the pre-1.0 product boundary; it is superseded by the approved Phase 10 implementation scope. ADR-0021 now defines the additive N-way feature. It is not part of the published 1.0.0 wheel and does not change its frozen API/CLI/schema contracts. The development branch preflights every endpoint and every capsule case tensor before any inference POST, and enforces deterministic sequential all-pairs execution with the documented hard limits. See `RUNTIME_PARITY_MATRIX.md` and `FUNCTIONAL_REQUIREMENTS.md` FR-066/FR-071–FR-075.

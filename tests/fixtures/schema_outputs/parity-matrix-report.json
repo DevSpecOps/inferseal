@@ -1,0 +1,345 @@
+{
+  "schema_version": "inferseal.parity-matrix-report.v1",
+  "inferseal_version": "1.0.0",
+  "outcome": "PASS",
+  "capsule": {
+    "sha256": "7ae863ceb7a053e57590ae2f122b427b047563890c95beb73fdc2866482ed179",
+    "contract_fingerprint": "1da7055026f8bb13627bb26829ae213cb94e611a2fee63999561deb0f67ae903",
+    "policy_id": "replay-policy",
+    "case_ids": [
+      "parity-case-000"
+    ]
+  },
+  "targets": [
+    {
+      "target_id": "cpu",
+      "discovery": {
+        "schema_version": "inferseal.discovery.v1",
+        "outcome": "PASS",
+        "target": {
+          "protocol": "kserve-v2-rest",
+          "base_url": "http://127.0.0.1:8001",
+          "model_name": "replay-model",
+          "model_version": null
+        },
+        "checks": [
+          {
+            "check_id": "server.live",
+            "category": "health",
+            "state": "PASS",
+            "required": true,
+            "summary": "Server live probe passed",
+            "http_status_code": 200,
+            "elapsed_seconds": 0.001,
+            "evidence_source": "http_status"
+          },
+          {
+            "check_id": "server.ready",
+            "category": "health",
+            "state": "PASS",
+            "required": true,
+            "summary": "Server ready probe passed",
+            "http_status_code": 200,
+            "elapsed_seconds": 0.001,
+            "evidence_source": "json_body"
+          },
+          {
+            "check_id": "server.metadata",
+            "category": "metadata",
+            "state": "PASS",
+            "required": true,
+            "summary": "Server metadata validated",
+            "http_status_code": 200,
+            "elapsed_seconds": 0.001,
+            "evidence_source": "json_body"
+          },
+          {
+            "check_id": "model.ready",
+            "category": "health",
+            "state": "PASS",
+            "required": true,
+            "summary": "Model ready probe passed",
+            "http_status_code": 200,
+            "elapsed_seconds": 0.001,
+            "evidence_source": "json_body"
+          },
+          {
+            "check_id": "model.metadata",
+            "category": "metadata",
+            "state": "PASS",
+            "required": true,
+            "summary": "Model metadata and tensor signature validated",
+            "http_status_code": 200,
+            "elapsed_seconds": 0.001,
+            "evidence_source": "json_body"
+          }
+        ],
+        "coverage": {
+          "required_total": 5,
+          "passed": 5,
+          "failed": 0,
+          "errored": 0,
+          "skipped": 0,
+          "not_run": 0
+        },
+        "elapsed_seconds": 0.005,
+        "server_metadata": {
+          "name": "fixture-inference-server",
+          "version": "1.2.3",
+          "extensions": [
+            "model_repository",
+            "classification"
+          ]
+        },
+        "model_signature": {
+          "model_name": "replay-model",
+          "model_version": null,
+          "platform": "onnxruntime_onnx",
+          "inputs": [
+            {
+              "name": "x",
+              "datatype": "FP32",
+              "shape": [
+                -1
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "name": "y",
+              "datatype": "FP32",
+              "shape": [
+                -1
+              ]
+            }
+          ]
+        }
+      },
+      "preflight_outcome": "PASS",
+      "capsule_contract_diff": {
+        "schema_version": "inferseal.contract-diff.v1",
+        "outcome": "PASS",
+        "classification": "compatible",
+        "baseline_fingerprint": "1da7055026f8bb13627bb26829ae213cb94e611a2fee63999561deb0f67ae903",
+        "candidate_fingerprint": "1da7055026f8bb13627bb26829ae213cb94e611a2fee63999561deb0f67ae903",
+        "change_count": 0,
+        "changes": []
+      },
+      "contract_fingerprint": "1da7055026f8bb13627bb26829ae213cb94e611a2fee63999561deb0f67ae903",
+      "case_input_preflight": {
+        "outcome": "PASS",
+        "invalid_case_ids": []
+      },
+      "metadata_freshness_check": {
+        "outcome": "PASS",
+        "contract_fingerprint": "1da7055026f8bb13627bb26829ae213cb94e611a2fee63999561deb0f67ae903"
+      }
+    },
+    {
+      "target_id": "cuda",
+      "discovery": {
+        "schema_version": "inferseal.discovery.v1",
+        "outcome": "PASS",
+        "target": {
+          "protocol": "kserve-v2-rest",
+          "base_url": "http://127.0.0.1:8002",
+          "model_name": "replay-model",
+          "model_version": null
+        },
+        "checks": [
+          {
+            "check_id": "server.live",
+            "category": "health",
+            "state": "PASS",
+            "required": true,
+            "summary": "Server live probe passed",
+            "http_status_code": 200,
+            "elapsed_seconds": 0.001,
+            "evidence_source": "http_status"
+          },
+          {
+            "check_id": "server.ready",
+            "category": "health",
+            "state": "PASS",
+            "required": true,
+            "summary": "Server ready probe passed",
+            "http_status_code": 200,
+            "elapsed_seconds": 0.001,
+            "evidence_source": "json_body"
+          },
+          {
+            "check_id": "server.metadata",
+            "category": "metadata",
+            "state": "PASS",
+            "required": true,
+            "summary": "Server metadata validated",
+            "http_status_code": 200,
+            "elapsed_seconds": 0.001,
+            "evidence_source": "json_body"
+          },
+          {
+            "check_id": "model.ready",
+            "category": "health",
+            "state": "PASS",
+            "required": true,
+            "summary": "Model ready probe passed",
+            "http_status_code": 200,
+            "elapsed_seconds": 0.001,
+            "evidence_source": "json_body"
+          },
+          {
+            "check_id": "model.metadata",
+            "category": "metadata",
+            "state": "PASS",
+            "required": true,
+            "summary": "Model metadata and tensor signature validated",
+            "http_status_code": 200,
+            "elapsed_seconds": 0.001,
+            "evidence_source": "json_body"
+          }
+        ],
+        "coverage": {
+          "required_total": 5,
+          "passed": 5,
+          "failed": 0,
+          "errored": 0,
+          "skipped": 0,
+          "not_run": 0
+        },
+        "elapsed_seconds": 0.005,
+        "server_metadata": {
+          "name": "fixture-inference-server",
+          "version": "1.2.3",
+          "extensions": [
+            "model_repository",
+            "classification"
+          ]
+        },
+        "model_signature": {
+          "model_name": "replay-model",
+          "model_version": null,
+          "platform": "onnxruntime_onnx",
+          "inputs": [
+            {
+              "name": "x",
+              "datatype": "FP32",
+              "shape": [
+                -1
+              ]
+            }
+          ],
+          "outputs": [
+            {
+              "name": "y",
+              "datatype": "FP32",
+              "shape": [
+                -1
+              ]
+            }
+          ]
+        }
+      },
+      "preflight_outcome": "PASS",
+      "capsule_contract_diff": {
+        "schema_version": "inferseal.contract-diff.v1",
+        "outcome": "PASS",
+        "classification": "compatible",
+        "baseline_fingerprint": "1da7055026f8bb13627bb26829ae213cb94e611a2fee63999561deb0f67ae903",
+        "candidate_fingerprint": "1da7055026f8bb13627bb26829ae213cb94e611a2fee63999561deb0f67ae903",
+        "change_count": 0,
+        "changes": []
+      },
+      "contract_fingerprint": "1da7055026f8bb13627bb26829ae213cb94e611a2fee63999561deb0f67ae903",
+      "case_input_preflight": {
+        "outcome": "PASS",
+        "invalid_case_ids": []
+      },
+      "metadata_freshness_check": {
+        "outcome": "PASS",
+        "contract_fingerprint": "1da7055026f8bb13627bb26829ae213cb94e611a2fee63999561deb0f67ae903"
+      }
+    }
+  ],
+  "matrix": {
+    "target_order": [
+      "cpu",
+      "cuda"
+    ],
+    "pair_count": 1,
+    "pairs": [
+      {
+        "left_target_id": "cpu",
+        "right_target_id": "cuda",
+        "direction": "left-to-right",
+        "execution_status": "COMPLETED",
+        "outcome": "PASS",
+        "summary": {
+          "case_count": 1,
+          "passed": 1,
+          "failed": 0,
+          "errored": 0
+        },
+        "cases": [
+          {
+            "case_id": "parity-case-000",
+            "state": "PASS",
+            "classification": "identical",
+            "summary": "Output tensors are identical",
+            "differences": [],
+            "left_status_code": 200,
+            "right_status_code": 200,
+            "left_model_name": "replay-model",
+            "right_model_name": "replay-model",
+            "left_model_version": "v1",
+            "right_model_version": "v1"
+          }
+        ],
+        "contract_diff": {
+          "schema_version": "inferseal.contract-diff.v1",
+          "outcome": "PASS",
+          "classification": "compatible",
+          "baseline_fingerprint": "1da7055026f8bb13627bb26829ae213cb94e611a2fee63999561deb0f67ae903",
+          "candidate_fingerprint": "1da7055026f8bb13627bb26829ae213cb94e611a2fee63999561deb0f67ae903",
+          "change_count": 0,
+          "changes": []
+        }
+      }
+    ]
+  },
+  "summary": {
+    "target_count": 2,
+    "pair_count": 1,
+    "case_count": 1,
+    "pair_case_count": 1,
+    "pair_cases_passed": 1,
+    "pair_cases_failed": 0,
+    "pair_cases_errored": 0,
+    "requests_attempted": 2,
+    "pairs_not_run": 0
+  },
+  "semantics": {
+    "capsule_loaded_and_verified_offline": true,
+    "capsule_authenticity_verified": false,
+    "target_settings_loaded_from_capsule": false,
+    "all_target_discoveries_before_inference": true,
+    "all_target_case_preflights_completed_before_inference": true,
+    "no_inference_on_preflight_failure": true,
+    "execution_order": "case-order-then-target-order",
+    "pairwise_mode": "all-unordered-pairs",
+    "pair_order": "target-insertion-order-combinations",
+    "comparison_direction": "left-to-right",
+    "relative_tolerance_reference": "left-output",
+    "same_request_id_and_input_serialization": true,
+    "inference_responses_validated_against_model_metadata": true,
+    "inference_requests_per_target_per_case": 1,
+    "automatic_post_retries": false,
+    "concurrency": 1,
+    "raw_input_or_output_values_in_report": false,
+    "full_policy_gate_reexecuted": false,
+    "causal_root_cause_claimed": false,
+    "model_correctness_or_accuracy_claimed": false,
+    "all_target_metadata_rechecked_before_inference": true,
+    "atomic_deployment_snapshot_provided": false
+  },
+  "elapsed_seconds": 0.02
+}

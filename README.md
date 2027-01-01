@@ -45,7 +45,7 @@ A successful deployment does not by itself prove that the serving endpoint expos
 - Versioned JSON contracts, reports and portable replay capsules.
 - Explicit coverage accounting: no silent skips and no vacuous PASS.
 
-## Core capabilities in 0.5.0
+## Core capabilities in 1.0.0
 
 1. **Discover-to-Contract** — inspect endpoint metadata and generate reviewed draft configuration/contract files without issuing inference requests.
 2. **Contract Lock / Drift Sentinel** — fingerprint model input/output signatures and classify contract drift.
@@ -114,6 +114,21 @@ inferseal compare --baseline-target baseline.json --candidate-target candidate.j
 
 Reports distinguish client-observed request latency from server-side compute time, disclose low sample counts, and include only evidence-backed output differences—not causal guesses. See [ADR-0012](docs/adr/ADR-0012-differential-failure-atlas.md) and [ADR-0017](docs/adr/ADR-0017-sequential-benchmarking.md).
 
+
+
+## N-way Runtime Parity Matrix — Phase 10 development
+
+The main development branch adds `inferseal parity` for replaying one verified `.iscapsule` against 2–8 named endpoints and comparing every unordered pair. It completes all discovery, capsule-contract and case-tensor validation checks, re-fetches model metadata from every discovery-eligible endpoint and confirms the signatures are unchanged before the first inference POST. It then calls each endpoint once per case, validates each response against live server metadata and computes pairwise diagnostics from the same captured responses. Hard limits are 2,000 requests and 10,000 pair-case rows; execution is sequential with no automatic POST retries.
+
+```console
+inferseal parity --capsule release.iscapsule \
+  --target cpu=cpu-target.json \
+  --target cuda=cuda-target.json \
+  --report parity-report.json --format json
+```
+
+**Release boundary:** this Phase 10 capability is under development on `main` and is not included in the already-published PyPI `inferseal==1.0.0`. It will be available from a future eligible 1.x release after its full validation/PR gate. See [Runtime Parity Matrix specification](docs/specifications/RUNTIME_PARITY_MATRIX.md) and [ADR-0021](docs/adr/ADR-0021-runtime-parity-matrix.md).
+
 ## Contract lock and golden tests
 
 After discovery, explicitly freeze a reviewed model interface:
@@ -133,7 +148,7 @@ Tests run sequentially, each inference POST is sent exactly once, and POST redir
 
 ## Python API and compatibility
 
-The implemented Python interface is exported from `inferseal` and `inferseal.public_api`; the exact `0.5.0` surface is listed in the [Python API specification](docs/specifications/API_SPECIFICATION.md). There is no `InferSeal` client/facade class in `0.5.0`. The exported API remains provisional until the `1.0.0` compatibility freeze.
+The stable published Python interface is exported from `inferseal` and `inferseal.public_api`; its 1.0.0 baseline is listed in the [Python API specification](docs/specifications/API_SPECIFICATION.md). The pre-1.0 `0.5.0` surface is retained as historical context. There is no `InferSeal` client/facade class in the published 1.x API. The owner-ratified Python API, CLI and schema compatibility contracts are frozen for 1.x; Phase 10 parity additions are additive development scope and are not included in the 1.0.0 PyPI files.
 
 ## CLI output modes
 

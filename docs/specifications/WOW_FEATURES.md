@@ -106,7 +106,7 @@ Run the same suite against baseline and candidate endpoints. Report:
 
 ## 6. Runtime Parity Matrix — compare one model contract across a fleet
 
-Post-MVP extension: replay one capsule against N configured endpoints (for example CPU and GPU, two serving runtimes, staging and production) and produce an N-way/pairwise parity matrix.
+Phase 10 implementation on the main development branch: replay one verified capsule against 2–8 explicitly named endpoints (for example CPU and GPU, two serving runtimes, staging and production) and produce an all-unordered-pairs parity matrix. The `inferseal parity` command and additive `compare_capsule_matrix` API are not included in the published PyPI `1.0.0` package yet.
 
 The matrix identifies which endpoint pairs diverge, where tensor values diverge and whether their signatures differ. Reports include endpoint metadata and conditions so hardware/backend changes are not hidden.
 
@@ -114,7 +114,7 @@ The matrix identifies which endpoint pairs diverge, where tensor values diverge 
 
 **Guardrail:** no claim of bitwise equality unless the test's explicit policy requires it; floating-point runtime differences are evaluated under declared tolerances.
 
-**MVP:** no; schedule after two-endpoint comparison is stable.
+**Status:** Phase 10 implementation in progress; 1.0.0 remains immutable and contains only two-endpoint `compare`.
 
 ## 7. Verification Profiles with honest budgets
 

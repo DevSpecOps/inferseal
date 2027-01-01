@@ -128,9 +128,23 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 **Exit gate: COMPLETE.** Final Pre-RC compatibility/advisory review, owner release authorization, all 25 mandatory exact-tag configurations, baseline/static/security/package checks and OIDC PyPI publication all passed. `inferseal==1.0.0` is published and both artifact attestations were verified. The owner-approved 1.x API/CLI/schema freeze is active. Apple Silicon remains non-blocking under ADR-0020 until the explicit GitHub confirmation and native-run criteria are fulfilled.
 
+
+
+## Phase 10 — N-way Runtime Parity Matrix (1.x development line)
+
+**Status:** implementation is in progress on the 1.x development line. This is the first Post-MVP candidate promoted into active development after the stable 1.0.0 release. It is additive to the 1.x API and does not change the immutable `v1.0.0` tag or PyPI files.
+
+- Add `compare_capsule_matrix` and `inferseal parity` to run a single verified `.iscapsule` against 2–8 explicitly named endpoints.
+- Enforce an all-target preflight: offline capsule verification, sequential read-only discovery, comparison of every live signature to the capsule lock, validation of every case input/expected-output tensor against every endpoint signature, and a second model-metadata fingerprint read for every discovery-eligible endpoint. Any failed freshness check blocks all inference POSTs; the check narrows but cannot eliminate a server-side TOCTOU window.
+- Execute one inference POST per endpoint/case in deterministic order; derive all unordered pair comparisons from those responses rather than re-running requests for each pair. Relative tolerance is explicitly left-anchored and recorded.
+- Bound the feature at 2,000 requests and 10,000 pair-case records; keep it sequential, redact payloads and refuse report overwrite.
+- Add the development-only twentieth JSON Schema resource `inferseal.parity-matrix-report.v1`; the published 1.0.0 wheel remains at 19 resources until a future release includes the extension.
+- Local acceptance: `tests/test_parity_matrix.py`, additive public API/CLI contract snapshots, strict schema/fixture validation, 314 full-suite tests / 449 subtests, strict quality/security, clean package install and zero known lockfile vulnerabilities. Hosted PR baseline is still pending.
+
+The feature will become a public PyPI capability only in a future release that follows the repository's fifth-patch milestone / major-release policy.
+
 ## Post-MVP candidates
 
-- N-way Runtime Parity Matrix across endpoints/backends/hardware.
 - Explicit smoke/standard/deep budget profiles with transparent selection and coverage.
 - gRPC adapter.
 - KServe V2 binary tensor transport.

@@ -52,6 +52,13 @@ from inferseal.application.golden_testing import (
     GoldenSuiteReport,
     run_golden_suite,
 )
+from inferseal.application.parity import (
+    ParityCaseComparison,
+    ParityMatrixReport,
+    ParityPairReport,
+    ParityTargetReport,
+    compare_capsule_matrix,
+)
 from inferseal.application.replay import ReplayReport, replay_capsule
 from inferseal.configuration import load_policy, load_target_config, load_test_suite
 from inferseal.domain.errors import UnsupportedCapabilityError
@@ -69,6 +76,10 @@ __all__ = [
     "CapsuleVerification",
     "ReplayCapsule",
     "ReplayReport",
+    "ParityCaseComparison",
+    "ParityMatrixReport",
+    "ParityPairReport",
+    "ParityTargetReport",
     "CaseComparison",
     "ComparisonReport",
     "DifferenceClass",
@@ -99,6 +110,7 @@ __all__ = [
     "calculate_coverage",
     "build_contract_lock",
     "compare_suite",
+    "compare_capsule_matrix",
     "export_capsule",
     "load_capsule",
     "replay_capsule",

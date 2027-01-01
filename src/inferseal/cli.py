@@ -21,15 +21,17 @@ from inferseal.application.contract_lock import (
 from inferseal.application.discovery import discover_target, write_contract_draft
 from inferseal.application.gate import run_gate
 from inferseal.application.golden_testing import run_golden_suite
+from inferseal.application.parity import compare_capsule_matrix
 from inferseal.application.replay import replay_capsule
 from inferseal.configuration import load_policy, load_target_config, load_test_suite
+from inferseal.configuration.target import TargetConfig
 from inferseal.domain.errors import (
     ConfigurationError,
     InferSealError,
     IntegrityError,
     ValidationError,
 )
-from inferseal.domain.outcomes import ExitCode, GateOutcome
+from inferseal.domain.outcomes import CheckState, ExitCode, GateOutcome
 from inferseal.evidence.capsule import export_capsule, load_capsule, verify_capsule
 from inferseal.evidence.receipt_verifier import verify_gate_receipt
 from inferseal.evidence.report_writer import write_json_report
@@ -231,6 +233,21 @@ def build_parser() -> argparse.ArgumentParser:
         help="limit per-tensor details in terminal output when --report stores the full JSON evidence",
     )
     _add_output_format(compare)
+
+    parity = commands.add_parser(
+        "parity",
+        help="replay one verified capsule across multiple named endpoints and compare every pair",
+    )
+    parity.add_argument("--capsule", type=Path, required=True)
+    parity.add_argument(
+        "--target",
+        action="append",
+        required=True,
+        metavar="NAME=PATH",
+        help="named target configuration; repeat for each endpoint (2–8 targets)",
+    )
+    parity.add_argument("--report", type=Path)
+    _add_output_format(parity)
 
     gate = commands.add_parser(
         "gate",
@@ -553,6 +570,88 @@ def _run_compare(
     return int(ExitCode.EXECUTION_ERROR)
 
 
+def _run_parity(
+    capsule_path: Path,
+    target_specs: Sequence[str],
+    report_path: Path | None,
+    output_format: str,
+) -> int:
+    if report_path is not None and (
+        not report_path.parent.exists()
+        or not report_path.parent.is_dir()
+        or report_path.exists()
+        or report_path.is_symlink()
+    ):
+        raise ConfigurationError(
+            "Parity report parent must exist and output path must not already exist"
+        )
+
+    targets: dict[str, TargetConfig] = {}
+    for spec in target_specs:
+        name, separator, raw_path = spec.partition("=")
+        if not separator or not name or not raw_path:
+            raise ConfigurationError(
+                "Each --target must use NAME=PATH with a non-empty name and path"
+            )
+        if name in targets:
+            raise ConfigurationError(f"Duplicate parity target ID: {name!r}")
+        targets[name] = load_target_config(Path(raw_path))
+
+    report = compare_capsule_matrix(capsule_path, targets)
+    document = report.to_dict()
+    if report_path is not None:
+        write_json_report(report_path, document)
+
+    if output_format == "json":
+        _emit_document(document, output_format, [])
+    else:
+        summary = document["summary"]
+        if not isinstance(summary, dict):
+            raise ConfigurationError("Parity report summary is invalid")
+        lines = [
+            f"InferSeal runtime parity: {report.outcome.value}",
+            f"Targets: {summary['target_count']}; pairs: {summary['pair_count']}",
+            f"Capsule cases: {summary['case_count']}; inference POST attempts: {summary['requests_attempted']}",
+        ]
+        if report_path is not None:
+            lines.append(f"Complete JSON report: {report_path}")
+        for target in report.targets:
+            lines.append(
+                f"[PREFLIGHT {target.preflight_outcome.value}] {target.target_id}: "
+                f"discovery={target.discovery.outcome.value}; "
+                f"metadata_refresh={target.metadata_freshness_outcome}; "
+                f"case_inputs={target.case_input_preflight_outcome}"
+            )
+        for pair in report.pairs:
+            pair_summary = pair.summary
+            lines.append(
+                f"[{pair.outcome.value}] {pair.left_target_id} -> {pair.right_target_id}: "
+                f"{pair.execution_status}; passed={pair_summary['passed']}; "
+                f"failed={pair_summary['failed']}; errored={pair_summary['errored']}"
+            )
+            shown_cases = 0
+            for case in pair.cases:
+                if case.state is CheckState.PASS:
+                    continue
+                if shown_cases >= 5:
+                    lines.append(
+                        "  ... additional non-PASS cases saved in the full report"
+                    )
+                    break
+                lines.append(
+                    f"  [{case.state.value}] {case.case_id}: "
+                    f"{case.classification.value} - {case.summary}"
+                )
+                shown_cases += 1
+        print("\n".join(lines))
+
+    if report.outcome is GateOutcome.PASS:
+        return int(ExitCode.SUCCESS)
+    if report.outcome is GateOutcome.FAIL:
+        return int(ExitCode.VERIFICATION_FAILED)
+    return int(ExitCode.EXECUTION_ERROR)
+
+
 def _run_gate(
     target_path: Path,
     policy_path: Path,
@@ -852,6 +951,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                 arguments.rtol,
                 arguments.report,
                 arguments.max_mismatch_examples,
+                arguments.output_format,
+            )
+        if arguments.command == "parity":
+            return _run_parity(
+                arguments.capsule,
+                arguments.target,
+                arguments.report,
                 arguments.output_format,
             )
         if arguments.command == "gate":
