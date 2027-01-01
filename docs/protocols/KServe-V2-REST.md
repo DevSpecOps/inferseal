@@ -119,7 +119,7 @@ Result: all five discovery checks passed (`server.live`, `server.ready`, `server
 This is one real-server interoperability smoke test, not a substitute for the complete multi-server/platform matrix planned for major-release validation.
 
 
-## 13. Upstream compatibility review — 2026-12-31
+## 13. Upstream compatibility review — 2026-12-31; final Pre-RC recheck 2027-01-01
 
 The V2 REST adapter was checked against the current Open Inference Protocol REST specification and KServe V2 protocol guide on this date. The implemented HTTP routes and inference request/response field requirements are consistent with the V2 protocol profile. Health response-body variants remain intentionally tolerant only for documented server-ready spellings (`ready` and historical `live`), while HTTP status is always authoritative. Unknown model metadata extensions remain descriptive input and are never executed.
 
@@ -128,4 +128,4 @@ References:
 - <https://github.com/kserve/open-inference-protocol/blob/main/specification/protocol/inference_rest.md>
 - <https://kserve.github.io/website/latest/modelserving/data_plane/v2_protocol/>
 
-Re-run this upstream review before each major release candidate, and record protocol changes, deprecations, security advisories and compatibility gaps in the major-release checkpoint. The Phase 8 pre-RC review on 2026-12-31 reconfirmed the same six REST endpoint patterns, optional model-version path behavior, JSON tensor array representation and health-response compatibility notes. No endpoint removal, breaking route change or newly required field was identified in the current upstream prose/OpenAPI profile; the existing bounded JSON implementation profile remains applicable.
+The final Pre-RC recheck on 2027-01-01 consulted the current KServe V2 guide and the upstream Open Inference Protocol repository. The six REST endpoint patterns and optional model-version path behavior remain unchanged; the upstream repository's `main` currently resolves to `d49cc23f89d709d87b210ef9449e273ae243984e` (2025-05-12). The current KServe guide still distinguishes the HTTP/REST and gRPC interfaces and documents an extension mechanism. InferSeal's published support remains the bounded JSON-over-HTTP client profile described above; it does not claim gRPC, binary tensor or arbitrary vendor-extension execution. Its health-body compatibility behavior is unchanged. No source/schema change is required. Re-run this upstream review before every major release candidate and record protocol changes, deprecations, security advisories and compatibility gaps in the major-release checkpoint.
