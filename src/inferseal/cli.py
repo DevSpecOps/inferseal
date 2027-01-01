@@ -47,6 +47,10 @@ from inferseal.domain.outcomes import CheckState, ExitCode, GateOutcome
 from inferseal.evidence.capsule import export_capsule, load_capsule, verify_capsule
 from inferseal.evidence.receipt_verifier import verify_gate_receipt
 from inferseal.evidence.report_writer import write_json_report
+from inferseal.evidence.signatures import (
+    sign_evidence_artifact,
+    verify_evidence_signature,
+)
 
 
 def _add_output_format(parser: argparse.ArgumentParser) -> None:
@@ -395,6 +399,39 @@ def build_parser() -> argparse.ArgumentParser:
     replay.add_argument("--target", type=Path, required=True)
     replay.add_argument("--report", type=Path)
     _add_output_format(replay)
+
+    sign = commands.add_parser(
+        "sign", help="create a detached DSSE/in-toto signature for a receipt or capsule"
+    )
+    sign.add_argument("--artifact", type=Path, required=True)
+    sign.add_argument(
+        "--artifact-kind", choices=("gate-receipt", "capsule"), required=True
+    )
+    sign.add_argument(
+        "--private-key",
+        type=Path,
+        action="append",
+        required=True,
+        help="PKCS#8 Ed25519 PEM key; repeat to create a multi-signature envelope",
+    )
+    sign.add_argument("--out", type=Path, required=True)
+    sign.add_argument(
+        "--password-env",
+        help="environment variable containing the PEM passphrase (never a literal password)",
+    )
+    _add_output_format(sign)
+
+    verify_signature = commands.add_parser(
+        "verify-signature",
+        help="verify a detached DSSE signature against an explicit offline trust policy",
+    )
+    verify_signature.add_argument("--artifact", type=Path, required=True)
+    verify_signature.add_argument(
+        "--artifact-kind", choices=("gate-receipt", "capsule"), required=True
+    )
+    verify_signature.add_argument("--signature", type=Path, required=True)
+    verify_signature.add_argument("--trust-policy", type=Path, required=True)
+    _add_output_format(verify_signature)
     return parser
 
 
@@ -1051,6 +1088,66 @@ def _run_replay(
     return int(ExitCode.EXECUTION_ERROR)
 
 
+def _run_sign(
+    artifact_path: Path,
+    artifact_kind: str,
+    private_key_paths: Sequence[Path],
+    output_path: Path,
+    password_env: str | None,
+    output_format: str,
+) -> int:
+    report = sign_evidence_artifact(
+        artifact_path,
+        artifact_kind=artifact_kind,
+        private_key_paths=private_key_paths,
+        output_path=output_path,
+        password_env=password_env,
+    )
+    document = report.to_dict()
+    _emit_document(
+        document,
+        output_format,
+        [
+            "Detached signature: PASS",
+            f"Artifact kind: {report.artifact_kind}",
+            f"Artifact SHA-256: {report.artifact_sha256}",
+            f"Signatures written: {report.signature_count}",
+            f"Sidecar: {output_path}",
+            "Private key material emitted: no",
+        ],
+    )
+    return int(ExitCode.SUCCESS)
+
+
+def _run_verify_signature(
+    artifact_path: Path,
+    artifact_kind: str,
+    signature_path: Path,
+    trust_policy_path: Path,
+    output_format: str,
+) -> int:
+    report = verify_evidence_signature(
+        artifact_path,
+        artifact_kind=artifact_kind,
+        signature_path=signature_path,
+        trust_policy_path=trust_policy_path,
+    )
+    _emit_document(
+        report.to_dict(),
+        output_format,
+        [
+            "Detached signature verification: PASS",
+            f"Artifact kind: {report.artifact_kind}",
+            f"Artifact SHA-256: {report.artifact_sha256}",
+            f"Trusted distinct keys: {report.distinct_trusted_key_count}",
+            f"Required threshold: {report.threshold}",
+            "Trust policy source: explicitly supplied offline file",
+            "Endpoint contacted: no",
+        ],
+    )
+    return int(ExitCode.SUCCESS)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the CLI and return a stable process exit code."""
     parser = build_parser()
@@ -1176,6 +1273,23 @@ def main(argv: Sequence[str] | None = None) -> int:
                 arguments.capsule,
                 arguments.target,
                 arguments.report,
+                arguments.output_format,
+            )
+        if arguments.command == "sign":
+            return _run_sign(
+                arguments.artifact,
+                arguments.artifact_kind,
+                arguments.private_key,
+                arguments.out,
+                arguments.password_env,
+                arguments.output_format,
+            )
+        if arguments.command == "verify-signature":
+            return _run_verify_signature(
+                arguments.artifact,
+                arguments.artifact_kind,
+                arguments.signature,
+                arguments.trust_policy,
                 arguments.output_format,
             )
         parser.error("unknown command")

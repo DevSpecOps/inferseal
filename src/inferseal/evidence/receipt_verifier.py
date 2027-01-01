@@ -545,25 +545,10 @@ def _recompute_external_fingerprints(
     return supplied
 
 
-def verify_gate_receipt(
-    receipt_path: Path,
-    *,
-    policy_path: Path | None = None,
-    target_path: Path | None = None,
-    suite_path: Path | None = None,
-    contract_lock_path: Path | None = None,
-    baseline_target_path: Path | None = None,
-) -> dict[str, object]:
-    """Verify a receipt and any supplied original artifacts; never opens a socket."""
-    try:
-        size = receipt_path.stat().st_size
-        if size > MAX_RECEIPT_BYTES:
-            _fail(f"Gate receipt exceeds the {MAX_RECEIPT_BYTES}-byte limit")
-        raw = receipt_path.read_bytes()
-    except IntegrityError:
-        raise
-    except OSError as exc:
-        raise IntegrityError("Could not read gate receipt") from exc
+def _load_verified_gate_receipt_bytes(raw: bytes) -> dict[str, Any]:
+    """Parse and verify the receipt's own structure/hash from one exact byte buffer."""
+    if not isinstance(raw, bytes):
+        raise IntegrityError("Gate receipt bytes must be an immutable byte string")
     if len(raw) > MAX_RECEIPT_BYTES:
         _fail(f"Gate receipt exceeds the {MAX_RECEIPT_BYTES}-byte limit")
     try:
@@ -596,7 +581,21 @@ def verify_gate_receipt(
     actual_hash = canonical_sha256(unsigned_receipt)
     if actual_hash != expected_hash:
         _fail("Gate receipt SHA-256 integrity check failed")
+    return receipt
 
+
+def verify_gate_receipt_bytes(
+    raw: bytes,
+    *,
+    policy_path: Path | None = None,
+    target_path: Path | None = None,
+    suite_path: Path | None = None,
+    contract_lock_path: Path | None = None,
+    baseline_target_path: Path | None = None,
+) -> dict[str, object]:
+    """Verify a receipt from an exact in-memory byte buffer without reopening it."""
+    receipt = _load_verified_gate_receipt_bytes(raw)
+    expected_hash = receipt["integrity"]["receipt_sha256"]
     verified_artifacts = _recompute_external_fingerprints(
         receipt,
         policy_path=policy_path,
@@ -614,3 +613,32 @@ def verify_gate_receipt(
         "endpoint_contacted": False,
         "model_correctness_or_accuracy_attested": False,
     }
+
+
+def verify_gate_receipt(
+    receipt_path: Path,
+    *,
+    policy_path: Path | None = None,
+    target_path: Path | None = None,
+    suite_path: Path | None = None,
+    contract_lock_path: Path | None = None,
+    baseline_target_path: Path | None = None,
+) -> dict[str, object]:
+    """Verify a receipt and any supplied original artifacts; never opens a socket."""
+    try:
+        size = receipt_path.stat().st_size
+        if size > MAX_RECEIPT_BYTES:
+            _fail(f"Gate receipt exceeds the {MAX_RECEIPT_BYTES}-byte limit")
+        raw = receipt_path.read_bytes()
+    except IntegrityError:
+        raise
+    except OSError as exc:
+        raise IntegrityError("Could not read gate receipt") from exc
+    return verify_gate_receipt_bytes(
+        raw,
+        policy_path=policy_path,
+        target_path=target_path,
+        suite_path=suite_path,
+        contract_lock_path=contract_lock_path,
+        baseline_target_path=baseline_target_path,
+    )

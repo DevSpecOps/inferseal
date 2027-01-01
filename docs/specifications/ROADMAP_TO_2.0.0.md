@@ -6,7 +6,7 @@
 - Version: 1.0.0
 - Status: OWNER-DIRECTED EXECUTION ROADMAP (2027-01-01)
 - Starting release line: cumulative 1.5.0
-- Current implementation stage: Phase 12 — KServe V2 REST Binary Tensor Data
+- Current implementation stage: Phase 14 — Detached Evidence Signatures (local implementation and regression complete; hosted signing matrix pending)
 
 This roadmap starts after the cumulative `1.5.0` milestone. It deliberately separates architecture/contract decisions from implementation and reserves a full, hands-on self-test cycle before the `2.0.0` release candidate. A major version is not a version-number-only event: all breaking changes must be specified, tested, documented and accompanied by an explicit 1.x-to-2.x migration path.
 
@@ -18,7 +18,7 @@ This roadmap starts after the cumulative `1.5.0` milestone. It deliberately sepa
 | 11 | Verification Profiles | Complete; merged to `main` in PR #19 (`f853449`). |
 | 12 | KServe V2 REST Binary Tensor Data | Complete; merged to `main` in PR #20 (`02c2ffc`). |
 | 13 | KServe V2 gRPC | Complete; merged to `main` in PR #22 (`66875cf`). Hosted CI run `53181027096`: all four PR baseline/transport jobs and the 20-cell optional gRPC matrix passed; local regression 424 tests / 661 subtests; independent OpenVINO discovery/golden smoke passed. |
-| 14 | Detached Evidence Signatures | Planned; DSSE/in-toto signed evidence with offline verification. |
+| 14 | Detached Evidence Signatures | Implemented locally on `feature/phase-14-detached-signatures`; DSSE/in-toto Ed25519, offline trust threshold, CLI/API, four schemas, bounded file handling and local regression PASS; hosted signing matrix pending. |
 | 15 | Integrated interoperability and 1.5.0 release hardening | Planned; cumulative integration and full release gate. |
 
 The `1.1.0`–`1.4.0` values remain engineering checkpoints only, not package versions or public releases. The one cumulative feature milestone remains `1.5.0`. See [Roadmap to 1.5.0](ROADMAP_TO_1.5.0.md) and [ADR-0022](../adr/ADR-0022-roadmap-to-1.5.0.md) for its scope and release gates.

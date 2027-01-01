@@ -1,0 +1,2 @@
+# Exact optional runtime dependency for DSSE/in-toto Ed25519 signing.
+cryptography==51.0.1

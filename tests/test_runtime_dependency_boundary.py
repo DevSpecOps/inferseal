@@ -22,6 +22,7 @@ class RuntimeDependencyBoundaryTests(unittest.TestCase):
                 Path("protocols/_generated/open_inference_grpc_pb2_grpc.py"),
             },
             "google": {Path("protocols/_generated/open_inference_grpc_pb2.py")},
+            "cryptography": {Path("evidence/signatures.py")},
         }
         violations: list[str] = []
         for path in PACKAGE.rglob("*.py"):
@@ -50,12 +51,14 @@ class RuntimeDependencyBoundaryTests(unittest.TestCase):
     ) -> None:
         code = (
             "import sys; import inferseal; "
+            "from inferseal.public_api import sign_evidence_artifact, verify_evidence_signature; "
             "from inferseal.configuration.target import TargetConfig; "
             "from inferseal.protocols.client import create_inference_client; "
             "target=TargetConfig(base_url='http://127.0.0.1:9000', model_name='m'); "
             "create_inference_client(target); "
             "assert 'grpc' not in sys.modules; "
-            "assert 'google.protobuf' not in sys.modules"
+            "assert 'google.protobuf' not in sys.modules; "
+            "assert 'cryptography' not in sys.modules"
         )
         completed = subprocess.run(
             [sys.executable, "-c", code],

@@ -16,6 +16,10 @@ EXPECTED_SCHEMA_VERSIONS = {
     "target.v1.schema.json": "inferseal.target.v1",
     "target.v2.schema.json": "inferseal.target.v2",
     "target.v3.schema.json": "inferseal.target.v3",
+    "signature-trust.v1.schema.json": "inferseal.signature-trust.v1",
+    "dsse-envelope.v1.schema.json": "inferseal.dsse-envelope.v1",
+    "in-toto-statement.v1.schema.json": "inferseal.in-toto-statement.v1",
+    "signature-operation-report.v1.schema.json": "inferseal.signature-operation-report.v1",
     "contract-draft.v1.schema.json": "inferseal.contract-draft.v1",
     "contract-lock.v1.schema.json": "inferseal.contract-lock.v1",
     "benchmark-report.v1.schema.json": "inferseal.benchmark-report.v1",
@@ -52,12 +56,19 @@ NON_DOCUMENT_SCHEMA_VERSION_IDS = {
     "inferseal.target-fingerprint.v1",
     "inferseal.target-fingerprint.v2",
     "inferseal.target-fingerprint.v3",
+    # Standard DSSE envelopes and in-toto Statements use their own version fields.
+    "inferseal.dsse-envelope.v1",
+    "inferseal.in-toto-statement.v1",
 }
 
 EXPECTED_SCHEMAS = {
     "target.v1.schema.json": "urn:inferseal:schema:target:v1",
     "target.v2.schema.json": "urn:inferseal:schema:target:v2",
     "target.v3.schema.json": "urn:inferseal:schema:target:v3",
+    "signature-trust.v1.schema.json": "urn:inferseal:schema:signature-trust:v1",
+    "dsse-envelope.v1.schema.json": "urn:inferseal:schema:dsse-envelope:v1",
+    "in-toto-statement.v1.schema.json": "urn:inferseal:schema:in-toto-statement:v1",
+    "signature-operation-report.v1.schema.json": "urn:inferseal:schema:signature-operation-report:v1",
     "contract-draft.v1.schema.json": "urn:inferseal:schema:contract-draft:v1",
     "contract-lock.v1.schema.json": "urn:inferseal:schema:contract-lock:v1",
     "benchmark-report.v1.schema.json": "urn:inferseal:schema:benchmark-report:v1",
@@ -162,9 +173,22 @@ class SchemaResourceTests(unittest.TestCase):
                     actual = schema["$defs"]["header"]["properties"]["schema_version"][
                         "const"
                     ]
+                    self.assertEqual(actual, expected_version)
+                elif filename == "dsse-envelope.v1.schema.json":
+                    self.assertEqual(
+                        schema["properties"]["payloadType"]["const"],
+                        "application/vnd.in-toto+json",
+                    )
+                    self.assertEqual(schema["$id"], EXPECTED_SCHEMAS[filename])
+                elif filename == "in-toto-statement.v1.schema.json":
+                    self.assertEqual(
+                        schema["properties"]["_type"]["const"],
+                        "https://in-toto.io/Statement/v1",
+                    )
+                    self.assertEqual(schema["$id"], EXPECTED_SCHEMAS[filename])
                 else:
                     actual = schema["properties"]["schema_version"]["const"]
-                self.assertEqual(actual, expected_version)
+                    self.assertEqual(actual, expected_version)
 
     def test_every_source_schema_version_constant_has_a_resource_or_explicit_non_document_role(
         self,

@@ -106,3 +106,13 @@
 - NFR-053 is implemented as bounded line-by-line JSONL parsing. The loader does not retain the raw file/text or a `splitlines()` copy; it does retain the validated `TestCase` objects (hard capped at 10,000) because downstream suite execution/fingerprinting is ordered and repeatable. This is bounded eager domain materialisation, not an unbounded streaming execution engine.
 - NFR-061 is implemented with human-readable terminal output by default, per-leaf-command `--format json`, and the versioned `cli-error.v1` machine-readable error envelope, including argparse failures. The top-level `--help`/`--version` remain argparse-managed and are not JSON report commands.
 - NFR-010–NFR-012 support intent and the 25-configuration mandatory major gate are documented in [SUPPORT_CONTRACT.md](SUPPORT_CONTRACT.md). The Apple Silicon lane is optional/non-blocking pending test-machine infrastructure normalization. Each required platform/interpreter configuration is considered passing only when its corresponding GitHub Actions execution is successful.
+
+
+## Phase 14 cryptographic evidence requirements
+
+- Signed evidence MUST use DSSE PAE over the exact payloadType and serialized in-toto Statement bytes; implementations MUST NOT sign a normalized/reconstructed statement after decoding a different payload buffer.
+- Trust MUST come only from the caller-supplied offline trust policy. An envelope `keyid` MUST NOT establish trust. Duplicate public key material MUST be rejected and thresholds MUST count distinct trusted keys only.
+- A valid signature MUST authenticate the exact bounded receipt/capsule byte stream and its size/schema/artifact kind. The existing receipt/capsule validators MUST consume the same in-memory artifact bytes used for digest verification.
+- Private key material and passphrases MUST remain outside all public reports, logs, receipts, envelopes and trust files. Literal passwords MUST NOT be accepted on the command line.
+- Signing MUST remain an explicitly selected optional extra; the base package and ordinary non-signing commands MUST NOT import cryptography.
+- Verification MUST be offline by default and MUST NOT claim online revocation freshness, trusted time, model correctness or accuracy from a signature alone.

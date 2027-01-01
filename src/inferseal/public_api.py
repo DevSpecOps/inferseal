@@ -95,6 +95,11 @@ from inferseal.evidence.capsule import (
     verify_capsule,
 )
 from inferseal.evidence.receipt_verifier import verify_gate_receipt
+from inferseal.evidence.signatures import (
+    SignatureOperationReport,
+    sign_evidence_artifact,
+    verify_evidence_signature,
+)
 
 __all__ = [
     "BenchmarkReport",
@@ -165,6 +170,9 @@ __all__ = [
     "load_verification_profile",
     "verify_capsule",
     "verify_gate_receipt",
+    "SignatureOperationReport",
+    "sign_evidence_artifact",
+    "verify_evidence_signature",
     "write_contract_lock",
     "load_policy",
     "load_target_config",

@@ -95,6 +95,8 @@ This plan turns the accepted post-MVP candidates into five ordered engineering m
 
 ## Phase 14 — Detached Signatures for Evidence (1.4.0 checkpoint)
 
+**Architecture:** ADR-0028 accepted on 2027-01-01. Implementation uses DSSE v1.0.2 / in-toto Statement v1, Ed25519 only and an offline caller-supplied trust threshold. See [DETACHED_SIGNATURES.md](DETACHED_SIGNATURES.md).
+
 ### Deliverables
 
 - Define a DSSE v1 envelope carrying an in-toto Statement v1 whose subject is the exact SHA-256 digest and byte size of a receipt or capsule. Use artifact-specific, authenticated payload types. Sign the exact serialized payload bytes using DSSE Pre-Authentication Encoding; do not rely on reparsing/canonicalizing an envelope after signature verification.

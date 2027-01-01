@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inferseal:schema:signature-operation-report:v1",
+  "title": "InferSeal Detached Signature Operation Report v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operation",
+    "outcome",
+    "artifact_kind",
+    "artifact_schema_version",
+    "artifact_sha256",
+    "artifact_size_bytes",
+    "payload_type",
+    "signature_count",
+    "endpoint_contacted",
+    "model_correctness_claimed",
+    "accuracy_claimed",
+    "trusted_time_claimed"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "inferseal.signature-operation-report.v1"
+    },
+    "operation": {
+      "enum": [
+        "sign",
+        "verify"
+      ]
+    },
+    "outcome": {
+      "const": "PASS"
+    },
+    "artifact_kind": {
+      "enum": [
+        "gate-receipt",
+        "capsule"
+      ]
+    },
+    "artifact_schema_version": {
+      "enum": [
+        "inferseal.gate-receipt.v1",
+        "inferseal.gate-receipt.v2",
+        "inferseal.capsule.v1",
+        "inferseal.capsule.v2"
+      ]
+    },
+    "artifact_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "artifact_size_bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 33554432
+    },
+    "payload_type": {
+      "const": "application/vnd.in-toto+json"
+    },
+    "signature_count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64
+    },
+    "signature_key_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[a-f0-9]{64}$"
+      },
+      "uniqueItems": true
+    },
+    "verified_key_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^sha256:[a-f0-9]{64}$"
+      },
+      "uniqueItems": true
+    },
+    "threshold": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 64
+    },
+    "distinct_trusted_key_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 64
+    },
+    "sidecar_written": {
+      "type": "boolean"
+    },
+    "endpoint_contacted": {
+      "const": false
+    },
+    "model_correctness_claimed": {
+      "const": false
+    },
+    "accuracy_claimed": {
+      "const": false
+    },
+    "trusted_time_claimed": {
+      "const": false
+    }
+  }
+}

@@ -32,3 +32,4 @@
 | [0027](ADR-0027-kserve-v2-grpc.md) | KServe V2 gRPC transport and optional dependency boundary | Accepted for Phase 13 implementation; 2027-01-01 |
 
 ADR-0020's temporary exception remains active until GitHub explicitly confirms hosted macOS ARM64 capacity/scheduling normalization, the full five-version native ARM64 lane passes, and a separate owner-approved policy PR changes the required matrix. Accepted in principle means the product direction is approved; the exact public schema/command contract remains subject to specification review and implementation tests. ADR-0010, ADR-0011 and ADR-0016 are fully accepted with Phase 3; ADR-0012 and ADR-0017 are fully accepted with Phase 4; ADR-0013 is accepted with Phase 5.
+| [0028](ADR-0028-detached-evidence-signatures.md) | Detached DSSE/in-toto evidence signatures, Ed25519 and offline trust thresholds | Accepted for Phase 14 implementation; 2027-01-01 |

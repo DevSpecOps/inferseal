@@ -1,0 +1,16 @@
+{
+  "schema_version": "inferseal.signature-trust.v1",
+  "threshold": 1,
+  "keys": [
+    {
+      "keyid": "sha256:4a72994602e1abf98c53f31bb705662ad4c963663d44431721c94b5c0e7fedce",
+      "algorithm": "ed25519",
+      "public_key": "SerrmDmMx1hT8ccDbug5YCheLWwioLrs2BfBz3NK2ek=",
+      "status": "active",
+      "artifact_kinds": [
+        "gate-receipt",
+        "capsule"
+      ]
+    }
+  ]
+}

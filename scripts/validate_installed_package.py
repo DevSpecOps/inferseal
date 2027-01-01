@@ -12,6 +12,7 @@ EXPECTED_OPTIONAL_REQUIREMENTS = {
     'grpcio==1.86.1; extra == "grpc"',
     'protobuf==7.37.1; extra == "grpc"',
     'typing-extensions==4.16.0; extra == "grpc"',
+    'cryptography==51.0.1; extra == "signing"',
 }
 
 
@@ -46,7 +47,7 @@ def validate_installed_package(*, schema_dir: Path, expected_version: str) -> li
     requirements = set(installed.requires or [])
     if requirements != EXPECTED_OPTIONAL_REQUIREMENTS:
         errors.append(
-            "Installed distribution Requires-Dist must contain only the explicit grpc extra "
+            "Installed distribution Requires-Dist must contain only the explicit approved optional extras "
             f"(missing={sorted(EXPECTED_OPTIONAL_REQUIREMENTS - requirements)}, "
             f"unexpected={sorted(requirements - EXPECTED_OPTIONAL_REQUIREMENTS)})"
         )
@@ -98,7 +99,7 @@ def main() -> int:
     print(
         f"Installed package validation PASS: inferseal {args.expected_version}; "
         f"{count} schema resources; PEP 561 marker present; no mandatory runtime dependencies; "
-        "three grpc dependencies are marked optional"
+        "three grpc dependencies and one signing dependency are marked optional"
     )
     return 0
 
