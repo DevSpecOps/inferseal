@@ -42,6 +42,7 @@ from inferseal.application.contract_lock import (
 from inferseal.application.discovery import (
     DiscoveryCheck,
     DiscoveryReport,
+    GrpcDiscoveryCheck,
     build_contract_draft,
     discover_target,
     write_contract_draft,
@@ -79,6 +80,7 @@ from inferseal.configuration import load_policy, load_target_config, load_test_s
 from inferseal.configuration.profile_loader import load_verification_profile
 from inferseal.configuration.target import (
     BinaryTargetConfig,
+    GrpcTargetConfig,
     load_transport_target_config,
     transport_target_config_from_mapping,
 )
@@ -122,6 +124,7 @@ __all__ = [
     "CheckResult",
     "CheckState",
     "DiscoveryCheck",
+    "GrpcDiscoveryCheck",
     "DiscoveryReport",
     "ExitCode",
     "GateCoverage",
@@ -132,6 +135,7 @@ __all__ = [
     "Policy",
     "TargetConfig",
     "BinaryTargetConfig",
+    "GrpcTargetConfig",
     "load_transport_target_config",
     "transport_target_config_from_mapping",
     "TensorMetadata",

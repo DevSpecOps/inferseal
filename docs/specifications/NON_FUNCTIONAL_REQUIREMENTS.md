@@ -10,7 +10,7 @@
 
 | ID | Requirement |
 |---|---|
-| NFR-001 | Runtime implementation MUST use Python Standard Library only. |
+| NFR-001 | The base runtime and REST-only import path MUST use the Python Standard Library only and declare no mandatory third-party runtime dependencies. Optional extras are narrowly scoped, explicitly selected, separately pinned/audited and may not be imported by base/REST paths. |
 | NFR-002 | `[project].dependencies` MUST be an empty array in the published distribution. |
 | NFR-003 | The package MUST declare a `requires-python` range matching only tested supported interpreter minors. The published 1.0.0 package is `>=3.11,<3.16` and CPython-only. |
 | NFR-004 | Build, test, typing, lint and security tools MAY be third-party development dependencies but MUST NOT be imported at runtime. |

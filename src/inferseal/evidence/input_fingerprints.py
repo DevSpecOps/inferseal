@@ -6,7 +6,11 @@ import base64
 import hashlib
 from typing import Any
 
-from inferseal.configuration.target import BinaryTargetConfig, TargetConfig
+from inferseal.configuration.target import (
+    BinaryTargetConfig,
+    GrpcTargetConfig,
+    TargetConfig,
+)
 from inferseal.domain.policy import Policy
 from inferseal.domain.test_cases import TestCase
 from inferseal.evidence.canonical_json import canonical_sha256
@@ -36,7 +40,23 @@ def redacted_target_document(target: TargetConfig) -> dict[str, object]:
             else hashlib.sha256(str(target.ca_bundle).encode("utf-8")).hexdigest()
         ),
     }
-    if isinstance(target, BinaryTargetConfig):
+    if isinstance(target, GrpcTargetConfig):
+        document["schema_version"] = "inferseal.target-fingerprint.v3"
+        document["client_certificate_configured"] = (
+            target.client_certificate is not None
+        )
+        document["client_certificate_path_sha256"] = (
+            None
+            if target.client_certificate is None
+            else hashlib.sha256(target.client_certificate.encode("utf-8")).hexdigest()
+        )
+        document["client_key_configured"] = target.client_key is not None
+        document["client_key_path_sha256"] = (
+            None
+            if target.client_key is None
+            else hashlib.sha256(target.client_key.encode("utf-8")).hexdigest()
+        )
+    elif isinstance(target, BinaryTargetConfig):
         document["schema_version"] = "inferseal.target-fingerprint.v2"
         document["tensor_data_format"] = target.tensor_data_format
     else:
@@ -76,7 +96,7 @@ def suite_schema_version(suite: tuple[TestCase, ...]) -> str:
     """Use suite v2 only when a value cannot be represented by suite v1 JSON."""
     for case in suite:
         for tensor in (*case.inputs, *(case.expected_outputs or ())):
-            if tensor.datatype == "FP16" or _contains_bytes(tensor.data):
+            if tensor.datatype in {"FP16", "BF16"} or _contains_bytes(tensor.data):
                 return "inferseal.suite.v2"
     return "inferseal.suite.v1"
 

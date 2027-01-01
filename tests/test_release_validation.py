@@ -33,6 +33,9 @@ classifiers = [
   "Programming Language :: Python :: 3.14",
   "Programming Language :: Python :: 3.15",
 ]
+
+[project.optional-dependencies]
+grpc = ["grpcio==1.86.1", "protobuf==7.37.1", "typing-extensions==4.16.0"]
 """
 
 
@@ -52,6 +55,13 @@ def wheel_metadata(*, requires_dist: str | None = None) -> str:
         "Classifier: Programming Language :: Python :: 3.14",
         "Classifier: Programming Language :: Python :: 3.15",
     ]
+    lines.extend(
+        [
+            'Requires-Dist: grpcio==1.86.1; extra == "grpc"',
+            'Requires-Dist: protobuf==7.37.1; extra == "grpc"',
+            'Requires-Dist: typing-extensions==4.16.0; extra == "grpc"',
+        ]
+    )
     if requires_dist:
         lines.append(f"Requires-Dist: {requires_dist}")
     return "\n".join(lines) + "\n\n"
@@ -276,6 +286,14 @@ class ReleaseMetadataTests(unittest.TestCase):
         errors = validate_release_metadata.validate(Path("pyproject.toml"), "v1.2.4")
         self.assertTrue(any("does not match release tag" in error for error in errors))
 
+    def test_rejects_invalid_optional_grpc_dependency_set(self) -> None:
+        project = VALID_PROJECT.replace("protobuf==7.37.1", "protobuf>=7.0")
+        Path("pyproject.toml").write_text(project, encoding="utf-8")
+        errors = validate_release_metadata.validate(Path("pyproject.toml"), "v1.2.3")
+        self.assertTrue(
+            any("exact, opt-in grpc extra" in error for error in errors), errors
+        )
+
     def test_rejects_runtime_dependencies(self) -> None:
         Path("pyproject.toml").write_text(
             VALID_PROJECT.replace("dependencies = []", 'dependencies = ["numpy"]'),
@@ -338,7 +356,9 @@ class DistributionMetadataTests(unittest.TestCase):
             archive.addfile(info, io.BytesIO(data))
         return sdist
 
-    def test_accepts_wheel_without_runtime_dependencies(self) -> None:
+    def test_accepts_wheel_with_only_explicitly_optional_grpc_dependencies(
+        self,
+    ) -> None:
         errors = validate_distributions.validate_wheel(self.make_wheel(), "1.2.3")
         self.assertEqual(errors, [])
 
@@ -382,7 +402,10 @@ class DistributionMetadataTests(unittest.TestCase):
             self.make_wheel(requires_dist="numpy>=2"), "1.2.3"
         )
         self.assertTrue(
-            any("runtime dependencies are forbidden" in error for error in errors)
+            any(
+                "Requires-Dist must contain only the exact opt-in grpc extra" in error
+                for error in errors
+            )
         )
 
     def test_accepts_sdist_without_runtime_dependencies(self) -> None:
@@ -394,7 +417,10 @@ class DistributionMetadataTests(unittest.TestCase):
             self.make_sdist(requires_dist="requests"), "1.2.3"
         )
         self.assertTrue(
-            any("runtime dependencies are forbidden" in error for error in errors)
+            any(
+                "Requires-Dist must contain only the exact opt-in grpc extra" in error
+                for error in errors
+            )
         )
 
     def test_accepts_backend_egg_info_copy_of_pkg_info(self) -> None:

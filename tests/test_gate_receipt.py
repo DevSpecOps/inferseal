@@ -18,7 +18,12 @@ from inferseal.application.gate import (
 )
 from inferseal.configuration.policy_loader import load_policy
 from inferseal.configuration.suite_loader import load_test_suite
-from inferseal.configuration.target import TargetConfig, load_target_config
+from inferseal.configuration.target import (
+    BinaryTargetConfig,
+    GrpcTargetConfig,
+    TargetConfig,
+    load_target_config,
+)
 from inferseal.domain.errors import ConfigurationError, IntegrityError
 from inferseal.domain.outcomes import GateOutcome
 from inferseal.domain.policy import Policy
@@ -306,12 +311,81 @@ class ReceiptTests(unittest.TestCase):
         self.assertNotIn("do-not-store-this-secret", serialized)
         self.assertNotIn("/etc/secrets/ca.pem", serialized)
 
+    def test_transport_targets_use_receipt_v2_and_verify_offline(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            policy_path = root / "policy.json"
+            write_policy(policy_path, [CHECK_ENDPOINT_DISCOVERY])
+            target_documents = (
+                (
+                    BinaryTargetConfig(
+                        base_url="http://127.0.0.1:1", model_name="demo-model"
+                    ),
+                    {
+                        "schema_version": "inferseal.target.v2",
+                        "protocol": "kserve-v2-rest",
+                        "base_url": "http://127.0.0.1:1",
+                        "model_name": "demo-model",
+                        "tensor_data_format": "binary",
+                    },
+                    "inferseal.target-fingerprint.v2",
+                ),
+                (
+                    GrpcTargetConfig(
+                        base_url="http://127.0.0.1:1",
+                        model_name="demo-model",
+                        connect_timeout_seconds=0.1,
+                        read_timeout_seconds=0.1,
+                    ),
+                    {
+                        "schema_version": "inferseal.target.v3",
+                        "protocol": "kserve-v2-grpc",
+                        "base_url": "http://127.0.0.1:1",
+                        "model_name": "demo-model",
+                        "connect_timeout_seconds": 0.1,
+                        "read_timeout_seconds": 0.1,
+                    },
+                    "inferseal.target-fingerprint.v3",
+                ),
+            )
+            for index, (config, document, fingerprint_version) in enumerate(
+                target_documents
+            ):
+                with self.subTest(protocol=config.protocol):
+                    target_path = root / f"target-{index}.json"
+                    receipt_path = root / f"receipt-{index}.json"
+                    target_path.write_text(json.dumps(document), encoding="utf-8")
+                    report = run_gate(
+                        config,
+                        Policy(
+                            policy_id=f"transport-receipt-{index}",
+                            required_checks=(CHECK_ENDPOINT_DISCOVERY,),
+                        ),
+                    )
+                    receipt = report.to_receipt()
+                    self.assertEqual(
+                        receipt["schema_version"], "inferseal.gate-receipt.v2"
+                    )
+                    self.assertEqual(
+                        receipt["target"]["schema_version"], fingerprint_version
+                    )
+                    assert_schema_valid(self, "gate-receipt.v2.schema.json", receipt)
+                    write_json_report(receipt_path, receipt)
+                    verified = verify_gate_receipt(
+                        receipt_path,
+                        target_path=target_path,
+                    )
+                    self.assertEqual(verified["outcome"], "PASS")
+                    self.assertEqual(
+                        set(verified["verified_artifacts"]), {"target_config_sha256"}
+                    )
+
     def test_verifier_rejects_unknown_receipt_schema_major_version(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             receipt_path, _, _, _, _ = self._create_receipt(root)
             receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
-            receipt["schema_version"] = "inferseal.gate-receipt.v2"
+            receipt["schema_version"] = "inferseal.gate-receipt.v3"
             receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
             with self.assertRaisesRegex(
                 IntegrityError, "schema_version is not supported"

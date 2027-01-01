@@ -109,8 +109,10 @@ class ProfiledGoldenRunTests(unittest.TestCase):
         self,
     ) -> None:
         suite = (_case("smoke-1", "smoke"), _case("smoke-2", "smoke"))
+        # Leave enough time for model-metadata discovery on slower hosted runners,
+        # then make the single active inference deterministically exceed the budget.
         profile = VerificationProfile(
-            "short", include_labels=("smoke",), max_duration_seconds=0.01
+            "short", include_labels=("smoke",), max_duration_seconds=2.0
         )
         routes = _routes()
         routes[("POST", "/v2/models/demo-model/infer")] = FixtureResponse(
@@ -121,7 +123,7 @@ class ProfiledGoldenRunTests(unittest.TestCase):
                     {"name": "y", "datatype": "FP32", "shape": [1], "data": [3.0]}
                 ],
             },
-            delay_seconds=0.05,
+            delay_seconds=2.1,
         )
         with LocalKServeFixture(routes) as server:
             report = run_profiled_golden_suite(_target(server.base_url), suite, profile)
@@ -201,7 +203,9 @@ class ProfiledParityTests(unittest.TestCase):
             )
             for index, case in enumerate(source_cases)
         )
-        profile = VerificationProfile("parity-deadline", max_duration_seconds=0.075)
+        # Leave time for capsule verification and all-target discovery on hosted runners;
+        # the two sequential active inference requests together exceed this budget.
+        profile = VerificationProfile("parity-deadline", max_duration_seconds=2.0)
         with TemporaryDirectory() as directory:
             capsule_path = Path(directory) / "deadline.iscapsule"
             export_capsule(
@@ -215,11 +219,11 @@ class ProfiledParityTests(unittest.TestCase):
             right_routes = parity_routes([2.5])
             left_routes[("POST", "/v2/models/replay-model/infer")] = replace(
                 left_routes[("POST", "/v2/models/replay-model/infer")],
-                delay_seconds=0.05,
+                delay_seconds=1.1,
             )
             right_routes[("POST", "/v2/models/replay-model/infer")] = replace(
                 right_routes[("POST", "/v2/models/replay-model/infer")],
-                delay_seconds=0.05,
+                delay_seconds=1.1,
             )
             with (
                 LocalKServeFixture(left_routes) as left,

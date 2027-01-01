@@ -20,6 +20,7 @@ from inferseal.domain.errors import ConfigurationError, ValidationError
 
 TARGET_SCHEMA = "inferseal.target.v1"
 TARGET_SCHEMA_V2 = "inferseal.target.v2"
+TARGET_SCHEMA_V3 = "inferseal.target.v3"
 _AUTH_ENV_PATTERN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*\Z")
 
 
@@ -113,9 +114,11 @@ class TargetConfig:
     protocol: str = "kserve-v2-rest"
 
     def __post_init__(self) -> None:
-        if self.protocol != "kserve-v2-rest":
+        is_grpc_target = isinstance(self, GrpcTargetConfig)
+        expected_protocol = "kserve-v2-grpc" if is_grpc_target else "kserve-v2-rest"
+        if self.protocol != expected_protocol:
             raise ValidationError(
-                "Only protocol 'kserve-v2-rest' is supported in the MVP"
+                f"Target type requires protocol {expected_protocol!r}"
             )
         if (
             not isinstance(self.model_name, str)
@@ -224,6 +227,60 @@ class BinaryTargetConfig(TargetConfig):
         return value
 
 
+@dataclass(frozen=True, slots=True)
+class GrpcTargetConfig(TargetConfig):
+    """Explicit KServe V2 gRPC target with bounded TLS client configuration."""
+
+    protocol: str = "kserve-v2-grpc"
+    client_certificate: str | None = None
+    client_key: str | None = None
+
+    def __post_init__(self) -> None:
+        TargetConfig.__post_init__(self)
+        parsed = urlsplit(self.base_url)
+        if parsed.port is None:
+            raise ValidationError("gRPC base_url must include an explicit port")
+        if parsed.path:
+            raise ValidationError("gRPC base_url must not contain a path")
+        if (self.client_certificate is None) != (self.client_key is None):
+            raise ValidationError(
+                "client_certificate and client_key must be configured together"
+            )
+        for field_name, field_value in (
+            ("client_certificate", self.client_certificate),
+            ("client_key", self.client_key),
+        ):
+            if field_value is not None and (
+                not isinstance(field_value, str)
+                or not field_value
+                or field_value.strip() != field_value
+                or any(ord(char) < 32 or ord(char) == 127 for char in field_value)
+            ):
+                raise ValidationError(f"{field_name} must be a non-empty path string")
+            if field_value is not None:
+                try:
+                    field_value.encode("utf-8", errors="strict")
+                except UnicodeEncodeError as exc:
+                    raise ValidationError(
+                        f"{field_name} must be valid Unicode"
+                    ) from exc
+        if self.client_certificate is not None and parsed.scheme != "https":
+            raise ValidationError("Mutual TLS requires an HTTPS gRPC target")
+        if self.ca_bundle is not None and parsed.scheme != "https":
+            raise ValidationError("A custom CA bundle requires an HTTPS gRPC target")
+
+    def to_dict(self) -> dict[str, object]:
+        value = TargetConfig.to_dict(self)
+        value["schema_version"] = TARGET_SCHEMA_V3
+        for key, item in (
+            ("client_certificate", self.client_certificate),
+            ("client_key", self.client_key),
+        ):
+            if item is not None:
+                value[key] = item
+        return value
+
+
 def target_config_from_mapping(value: dict[str, object]) -> TargetConfig:
     required = {"schema_version", "protocol", "base_url", "model_name"}
     optional = {
@@ -300,10 +357,72 @@ def transport_target_config_from_mapping(value: dict[str, object]) -> TargetConf
         raise ConfigurationError("Target configuration must be a JSON object")
     schema_version = value.get("schema_version")
     if schema_version == TARGET_SCHEMA:
-        return target_config_from_mapping(value)
+        target = target_config_from_mapping(value)
+        if target.protocol != "kserve-v2-rest":
+            raise ConfigurationError("target.v1 protocol must equal 'kserve-v2-rest'")
+        return target
+    if schema_version == TARGET_SCHEMA_V3:
+        required = {"schema_version", "protocol", "base_url", "model_name"}
+        optional = {
+            "model_version",
+            "auth_env",
+            "ca_bundle",
+            "client_certificate",
+            "client_key",
+            "connect_timeout_seconds",
+            "read_timeout_seconds",
+            "max_request_bytes",
+            "max_response_bytes",
+        }
+        require_exact_keys(
+            value,
+            required=required,
+            optional=optional,
+            context="gRPC target configuration",
+        )
+        if value.get("protocol") != "kserve-v2-grpc":
+            raise ConfigurationError("target.v3 protocol must equal 'kserve-v2-grpc'")
+        for optional_name in (
+            "model_version",
+            "auth_env",
+            "ca_bundle",
+            "client_certificate",
+            "client_key",
+        ):
+            if optional_name in value and value[optional_name] is None:
+                raise ConfigurationError(
+                    f"{optional_name} must be omitted rather than null"
+                )
+        base_mapping = dict(value)
+        base_mapping["schema_version"] = TARGET_SCHEMA
+        base_mapping["protocol"] = "kserve-v2-rest"
+        base_mapping.pop("client_certificate", None)
+        base_mapping.pop("client_key", None)
+        base = target_config_from_mapping(base_mapping)
+        return GrpcTargetConfig(
+            base_url=base.base_url,
+            model_name=base.model_name,
+            model_version=base.model_version,
+            auth_env=base.auth_env,
+            ca_bundle=base.ca_bundle,
+            connect_timeout_seconds=base.connect_timeout_seconds,
+            read_timeout_seconds=base.read_timeout_seconds,
+            max_request_bytes=base.max_request_bytes,
+            max_response_bytes=base.max_response_bytes,
+            client_certificate=(
+                None
+                if "client_certificate" not in value
+                else require_string(value["client_certificate"], "client_certificate")
+            ),
+            client_key=(
+                None
+                if "client_key" not in value
+                else require_string(value["client_key"], "client_key")
+            ),
+        )
     if schema_version != TARGET_SCHEMA_V2:
         raise ConfigurationError(
-            f"schema_version must equal {TARGET_SCHEMA!r} or {TARGET_SCHEMA_V2!r}"
+            f"schema_version must equal {TARGET_SCHEMA!r}, {TARGET_SCHEMA_V2!r}, or {TARGET_SCHEMA_V3!r}"
         )
     required = {
         "schema_version",
@@ -327,6 +446,8 @@ def transport_target_config_from_mapping(value: dict[str, object]) -> TargetConf
         optional=optional,
         context="Binary target configuration",
     )
+    if value["protocol"] != "kserve-v2-rest":
+        raise ConfigurationError("target.v2 protocol must equal 'kserve-v2-rest'")
     if value["tensor_data_format"] != "binary":
         raise ConfigurationError("tensor_data_format must equal 'binary'")
     base_mapping = dict(value)

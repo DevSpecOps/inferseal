@@ -16,6 +16,11 @@ on:
         type: boolean
         required: true
         default: false
+      run_grpc_matrix:
+        description: Run the separate 20-cell optional gRPC support matrix
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -44,6 +49,81 @@ jobs:
       - name: Run complete unit and integration test suite
         run: python -m pytest -q
 
+  grpc_tests:
+    if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' && (inputs.run_full_gate || inputs.run_grpc_matrix) }}
+    name: Optional gRPC transport tests (Linux x86_64, Python 3.11)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install development/test tools, gRPC runtime and pinned proto compiler
+        run: python -m pip install --require-hashes -r requirements-dev.lock -r requirements-grpc.lock -r requirements-grpc-tools.lock
+
+      - name: Regenerate the pinned upstream gRPC bindings and reject source drift
+        run: |
+          python scripts/generate_grpc_stubs.py
+          git diff --exit-code -- src/inferseal/protocols/_generated
+
+      - name: Audit the optional gRPC runtime and code-generation dependencies
+        run: |
+          pip-audit --requirement requirements-grpc.lock --require-hashes --progress-spinner off
+          pip-audit --requirement requirements-grpc-tools.lock --require-hashes --progress-spinner off
+
+      - name: Install source package without changing its declared dependencies
+        run: python -m pip install --no-deps -e .
+
+      - name: Run complete suite with the optional gRPC extra installed
+        run: python -m pytest -q
+
+  grpc_matrix:
+    if: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'grpc-support-release') || github.event_name == 'workflow_dispatch' && inputs.run_grpc_matrix }}
+    name: Optional gRPC support matrix (${{ matrix.platform.name }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        platform:
+          - name: Linux x86_64
+            runner: ubuntu-24.04
+          - name: Linux ARM64
+            runner: ubuntu-24.04-arm
+          - name: Windows x86_64
+            runner: windows-2025
+          - name: macOS Intel x86_64
+            runner: macos-26-intel
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install development/test tools and optional gRPC runtime
+        run: python -m pip install --require-hashes -r requirements-dev.lock -r requirements-grpc.lock
+
+      - name: Audit optional gRPC runtime and selected test dependencies
+        run: |
+          pip-audit --requirement requirements-grpc.lock --require-hashes --progress-spinner off
+          pip-audit --requirement requirements-test.lock --require-hashes --progress-spinner off
+
+      - name: Install source package without changing its declared dependencies
+        run: python -m pip install --no-deps -e .
+
+      - name: Run the complete test suite
+        run: python -m pytest -q
+
   quality:
     if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' && (inputs.run_full_gate || inputs.run_apple_silicon_optional) }}
     name: Static quality and security
@@ -68,7 +148,7 @@ jobs:
         run: ruff format --check scripts src tests
 
       - name: Strict type checking
-        run: mypy --strict src/inferseal scripts/validate_release_metadata.py scripts/validate_distributions.py scripts/validate_installed_package.py scripts/validate_schemas.py scripts/validate_release_matrix.py
+        run: mypy --strict src/inferseal scripts/validate_release_metadata.py scripts/validate_distributions.py scripts/validate_installed_package.py scripts/validate_schemas.py scripts/validate_release_matrix.py scripts/generate_grpc_stubs.py
 
       - name: Bandit
         run: bandit -q -r scripts src
@@ -126,6 +206,14 @@ jobs:
           "${RUNNER_TEMP}/inferseal-clean-venv/bin/inferseal" --version
           "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" scripts/validate_installed_package.py --schema-dir src/inferseal/schemas --expected-version "${VERSION}"
           "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -m pip check
+
+      - name: Install and verify the explicit gRPC extra in a separate clean environment
+        run: |
+          python -m venv "${RUNNER_TEMP}/inferseal-grpc-venv"
+          "${RUNNER_TEMP}/inferseal-grpc-venv/bin/python" -m pip install --require-hashes -r requirements-grpc.lock
+          "${RUNNER_TEMP}/inferseal-grpc-venv/bin/python" -m pip install --no-deps dist/*.whl
+          "${RUNNER_TEMP}/inferseal-grpc-venv/bin/python" -m pip check
+          "${RUNNER_TEMP}/inferseal-grpc-venv/bin/python" -c "import grpc, google.protobuf; import inferseal.protocols.kserve_v2_grpc; print('optional gRPC clean install PASS')"
 
   major_matrix:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_full_gate || github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'major-release') }}

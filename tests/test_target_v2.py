@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import tempfile
 import unittest
@@ -9,6 +10,7 @@ from pathlib import Path
 
 from inferseal.configuration.target import (
     BinaryTargetConfig,
+    GrpcTargetConfig,
     TargetConfig,
     load_target_config,
     load_transport_target_config,
@@ -115,3 +117,33 @@ def load_target_config_from_mapping(value: dict[str, object]) -> TargetConfig:
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GrpcTargetFingerprintTests(unittest.TestCase):
+    def test_v3_fingerprint_records_configuration_without_exposing_paths(self) -> None:
+        target = GrpcTargetConfig(
+            base_url="https://inference.example:9001",
+            model_name="model",
+            auth_env="INFERSEAL_AUTH",
+            ca_bundle="/private/ca.pem",
+            client_certificate="/private/client.crt",
+            client_key="/private/client.key",
+        )
+        document = redacted_target_document(target)
+        self.assertEqual(document["schema_version"], "inferseal.target-fingerprint.v3")
+        self.assertTrue(document["authentication_configured"])
+        self.assertTrue(document["custom_ca_bundle_configured"])
+        self.assertTrue(document["client_certificate_configured"])
+        self.assertTrue(document["client_key_configured"])
+        self.assertEqual(
+            document["client_certificate_path_sha256"],
+            hashlib.sha256(b"/private/client.crt").hexdigest(),
+        )
+        serialized = json.dumps(document, sort_keys=True)
+        for path in (
+            "/private/ca.pem",
+            "/private/client.crt",
+            "/private/client.key",
+            "INFERSEAL_AUTH",
+        ):
+            self.assertNotIn(path, serialized)

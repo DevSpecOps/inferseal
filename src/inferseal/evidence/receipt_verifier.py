@@ -12,7 +12,7 @@ from typing import Any, NoReturn
 from inferseal.application.contract_lock import load_contract_lock
 from inferseal.configuration.policy_loader import load_policy
 from inferseal.configuration.suite_loader import load_test_suite
-from inferseal.configuration.target import load_target_config
+from inferseal.configuration.target import load_transport_target_config
 from inferseal.domain.errors import IntegrityError
 from inferseal.evidence.canonical_json import CANONICALIZATION_ID, canonical_sha256
 from inferseal.evidence.input_fingerprints import (
@@ -97,9 +97,118 @@ def _is_digest(value: object) -> bool:
     )
 
 
+def _validate_receipt_target(
+    value: object,
+    *,
+    receipt_schema: str,
+) -> dict[str, Any]:
+    common = {
+        "schema_version",
+        "protocol",
+        "base_url",
+        "model_name",
+        "model_version",
+        "connect_timeout_seconds",
+        "read_timeout_seconds",
+        "max_request_bytes",
+        "max_response_bytes",
+        "authentication_configured",
+        "authentication_env_name_sha256",
+        "custom_ca_bundle_configured",
+        "custom_ca_bundle_path_sha256",
+        "server_metadata",
+    }
+    version = value.get("schema_version") if isinstance(value, dict) else None
+    extras: dict[str, set[str]] = {
+        "inferseal.target-fingerprint.v1": set(),
+        "inferseal.target-fingerprint.v2": {"tensor_data_format"},
+        "inferseal.target-fingerprint.v3": {
+            "client_certificate_configured",
+            "client_certificate_path_sha256",
+            "client_key_configured",
+            "client_key_path_sha256",
+        },
+    }
+    if version not in extras:
+        _fail("Receipt target fingerprint version is unsupported")
+    if (
+        receipt_schema == "inferseal.gate-receipt.v1"
+        and version != "inferseal.target-fingerprint.v1"
+    ):
+        _fail("Legacy receipt v1 must contain only target-fingerprint.v1")
+    target = _exact_keys(value, common | extras[version], "target")
+    expected_protocol = (
+        "kserve-v2-rest"
+        if version
+        in {"inferseal.target-fingerprint.v1", "inferseal.target-fingerprint.v2"}
+        else "kserve-v2-grpc"
+    )
+    if (
+        target["protocol"] != expected_protocol
+        or not isinstance(target["base_url"], str)
+        or not isinstance(target["model_name"], str)
+        or not target["model_name"]
+        or type(target["authentication_configured"]) is not bool
+        or type(target["custom_ca_bundle_configured"]) is not bool
+        or (
+            target["authentication_env_name_sha256"] is not None
+            and not _is_digest(target["authentication_env_name_sha256"])
+        )
+        or (
+            target["custom_ca_bundle_path_sha256"] is not None
+            and not _is_digest(target["custom_ca_bundle_path_sha256"])
+        )
+        or target["authentication_configured"]
+        != (target["authentication_env_name_sha256"] is not None)
+        or target["custom_ca_bundle_configured"]
+        != (target["custom_ca_bundle_path_sha256"] is not None)
+    ):
+        _fail("Receipt target identity is invalid")
+    if target["model_version"] is not None and not isinstance(
+        target["model_version"], str
+    ):
+        _fail("Receipt target model_version is invalid")
+    if target["server_metadata"] is not None and not isinstance(
+        target["server_metadata"], dict
+    ):
+        _fail("Receipt server_metadata is invalid")
+    if (
+        version == "inferseal.target-fingerprint.v2"
+        and target["tensor_data_format"] != "binary"
+    ):
+        _fail("Receipt target-v2 tensor_data_format is invalid")
+    if version == "inferseal.target-fingerprint.v3":
+        for configured_key, digest_key in (
+            ("client_certificate_configured", "client_certificate_path_sha256"),
+            ("client_key_configured", "client_key_path_sha256"),
+        ):
+            if (
+                type(target[configured_key]) is not bool
+                or (
+                    target[digest_key] is not None
+                    and not _is_digest(target[digest_key])
+                )
+                or target[configured_key] != (target[digest_key] is not None)
+            ):
+                _fail(f"Receipt target-v3 {configured_key} is invalid")
+        if target["client_certificate_configured"] != target["client_key_configured"]:
+            _fail("Receipt target-v3 mutual TLS certificate and key must be paired")
+    for key in ("connect_timeout_seconds", "read_timeout_seconds"):
+        if type(target[key]) not in (int, float) or target[key] <= 0:
+            _fail(f"Receipt target {key} is invalid")
+    for key in ("max_request_bytes", "max_response_bytes"):
+        if type(target[key]) is not int or target[key] < 1:
+            _fail(f"Receipt target {key} is invalid")
+    return target
+
+
 def _validate_receipt_document(value: object) -> dict[str, Any]:
     receipt = _exact_keys(value, _REQUIRED_ROOT_KEYS, "root")
-    if receipt["schema_version"] != "inferseal.gate-receipt.v1":
+    receipt_schema = receipt["schema_version"]
+    if receipt_schema not in {
+        "inferseal.gate-receipt.v1",
+        "inferseal.gate-receipt.v2",
+    }:
         _fail("Receipt schema_version is not supported")
     if receipt["outcome"] not in {"PASS", "FAIL", "ERROR"}:
         _fail("Receipt outcome is invalid")
@@ -132,55 +241,7 @@ def _validate_receipt_document(value: object) -> dict[str, Any]:
     ):
         _fail("Receipt elapsed_seconds is invalid")
 
-    target = _exact_keys(
-        receipt["target"],
-        {
-            "schema_version",
-            "protocol",
-            "base_url",
-            "model_name",
-            "model_version",
-            "connect_timeout_seconds",
-            "read_timeout_seconds",
-            "max_request_bytes",
-            "max_response_bytes",
-            "authentication_configured",
-            "authentication_env_name_sha256",
-            "custom_ca_bundle_configured",
-            "custom_ca_bundle_path_sha256",
-            "server_metadata",
-        },
-        "target",
-    )
-    if (
-        target["schema_version"] != "inferseal.target-fingerprint.v1"
-        or target["protocol"] != "kserve-v2-rest"
-        or not isinstance(target["base_url"], str)
-        or not isinstance(target["model_name"], str)
-        or type(target["authentication_configured"]) is not bool
-        or type(target["custom_ca_bundle_configured"]) is not bool
-        or (
-            target["authentication_env_name_sha256"] is not None
-            and not _is_digest(target["authentication_env_name_sha256"])
-        )
-        or (
-            target["custom_ca_bundle_path_sha256"] is not None
-            and not _is_digest(target["custom_ca_bundle_path_sha256"])
-        )
-        or target["authentication_configured"]
-        != (target["authentication_env_name_sha256"] is not None)
-        or target["custom_ca_bundle_configured"]
-        != (target["custom_ca_bundle_path_sha256"] is not None)
-    ):
-        _fail("Receipt target identity is invalid")
-    if target["model_version"] is not None and not isinstance(
-        target["model_version"], str
-    ):
-        _fail("Receipt target model_version is invalid")
-    if target["server_metadata"] is not None and not isinstance(
-        target["server_metadata"], dict
-    ):
-        _fail("Receipt server_metadata is invalid")
+    _validate_receipt_target(receipt["target"], receipt_schema=receipt_schema)
 
     policy = _exact_keys(
         receipt["policy"],
@@ -445,7 +506,7 @@ def _recompute_external_fingerprints(
             "target_config_sha256",
             target_path,
             lambda path: canonical_sha256(
-                redacted_target_document(load_target_config(path))
+                redacted_target_document(load_transport_target_config(path))
             ),
         ),
         (
@@ -462,7 +523,7 @@ def _recompute_external_fingerprints(
             "baseline_target_config_sha256",
             baseline_target_path,
             lambda path: canonical_sha256(
-                redacted_target_document(load_target_config(path))
+                redacted_target_document(load_transport_target_config(path))
             ),
         ),
     )

@@ -59,6 +59,7 @@ SUPPORTED_GATE_CHECKS = frozenset(
 )
 MAX_GATE_CHECKS = 64
 RECEIPT_SCHEMA = "inferseal.gate-receipt.v1"
+RECEIPT_SCHEMA_V2 = "inferseal.gate-receipt.v2"
 RECEIPT_STATEMENT = (
     "This receipt attests only to the recorded checks, coverage and integrity "
     "of these inputs. It is not a guarantee of universal model correctness, "
@@ -206,8 +207,14 @@ class GateReport:
         coverage_document = _coverage_document(
             self.policy.required_checks, self.results, self.coverage
         )
+        target_document = redacted_target_document(self.target)
+        receipt_schema = (
+            RECEIPT_SCHEMA
+            if target_document["schema_version"] == "inferseal.target-fingerprint.v1"
+            else RECEIPT_SCHEMA_V2
+        )
         receipt: dict[str, object] = {
-            "schema_version": RECEIPT_SCHEMA,
+            "schema_version": receipt_schema,
             "outcome": self.outcome.value,
             "statement": RECEIPT_STATEMENT,
             "inferseal": {
@@ -217,7 +224,7 @@ class GateReport:
                 "elapsed_seconds": round(self.elapsed_seconds, 6),
             },
             "target": {
-                **redacted_target_document(self.target),
+                **target_document,
                 "server_metadata": (
                     None
                     if self.discovery is None

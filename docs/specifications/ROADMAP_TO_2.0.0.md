@@ -17,7 +17,7 @@ This roadmap starts after the cumulative `1.5.0` milestone. It deliberately sepa
 | 10 | N-way Runtime Parity Matrix | Complete; merged to `main` in PR #17. |
 | 11 | Verification Profiles | Complete; merged to `main` in PR #19 (`f853449`). |
 | 12 | KServe V2 REST Binary Tensor Data | In progress on `feature/phase-12-rest-binary-tensor-data`; focused tests are green, full gates remain. |
-| 13 | KServe V2 gRPC | Planned; includes raw `FP16`/`BF16` support according to the gRPC protocol contract. |
+| 13 | KServe V2 gRPC | Implemented on the 1.x development line with target-v3, `GrpcDiscoveryCheck`, optional extra, raw `FP16`/`BF16`, independent OpenVINO discovery/golden smoke and local clean installs; hosted 20-cell optional matrix remains pending. |
 | 14 | Detached Evidence Signatures | Planned; DSSE/in-toto signed evidence with offline verification. |
 | 15 | Integrated interoperability and 1.5.0 release hardening | Planned; cumulative integration and full release gate. |
 

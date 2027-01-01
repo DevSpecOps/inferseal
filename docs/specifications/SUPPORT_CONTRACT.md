@@ -47,7 +47,7 @@ The hosted workflows pin the first-party test/quality/build front-end tools to t
 
 ## Runtime and protocol boundaries
 
-The runtime depends only on the Python Standard Library. It does not require Docker, Kubernetes, GPUs, an ML framework, a specific inference server implementation, or an external InferSeal service. The initial data-plane adapter is KServe / Open Inference Protocol V2 REST over JSON. gRPC, binary tensor extensions, 32-bit platforms and non-CPython runtimes are not part of this support contract.
+The base runtime has no mandatory third-party dependencies and uses the Python Standard Library only. It does not require Docker, Kubernetes, GPUs, an ML framework, a specific inference server implementation, or an external InferSeal service. The default data-plane adapter is KServe / Open Inference Protocol V2 REST over JSON. REST binary tensor transport is explicitly opt-in. KServe V2 gRPC is available only through the separate `inferseal[grpc]` optional extra; its platform support set is Linux x86_64/ARM64, Windows x86_64 and macOS Intel x86_64 for CPython 3.11–3.15. Windows ARM64 is not supported by this extra while upstream grpcio wheels/build support are unavailable. This optional limitation does not change the base 25-configuration matrix.
 
 HTTPS with certificate and hostname verification is required for non-loopback targets. Cleartext HTTP is restricted to literal loopback targets and cannot carry credentials. Inference POST requests are explicit, sequential in MVP and never automatically retried.
 

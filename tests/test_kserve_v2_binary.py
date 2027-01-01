@@ -121,3 +121,31 @@ class BinaryTensorEncodingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BFloat16BinaryCodecTests(unittest.TestCase):
+    def test_bf16_round_trip_uses_little_endian_raw_words(self) -> None:
+        from inferseal.domain.tensors import BinaryTensorPayload
+        from inferseal.protocols.kserve_v2_binary import (
+            decode_binary_tensor,
+            encode_binary_tensor,
+        )
+
+        tensor = BinaryTensorPayload(
+            name="bf", datatype="BF16", shape=(3,), data=(1.0, -2.0, 0.5)
+        )
+        encoded = encode_binary_tensor(tensor)
+        self.assertEqual(encoded, bytes.fromhex("803f00c0003f"))
+        decoded = decode_binary_tensor(
+            name="bf", datatype="BF16", shape=(3,), segment=encoded
+        )
+        self.assertEqual(decoded.data, (1.0, -2.0, 0.5))
+
+    def test_bf16_rejects_non_finite_wire_values(self) -> None:
+        from inferseal.domain.errors import ProtocolError
+        from inferseal.protocols.kserve_v2_binary import decode_binary_tensor
+
+        with self.assertRaises(ProtocolError):
+            decode_binary_tensor(
+                name="bf", datatype="BF16", shape=(1,), segment=bytes.fromhex("807f")
+            )

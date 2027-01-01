@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inferseal:schema:target:v3",
+  "title": "InferSeal KServe V2 gRPC Target Configuration",
+  "description": "Explicit gRPC target. HTTPS uses system trust or a configured CA; plaintext HTTP is restricted to loopback. Mutual TLS certificate and key paths must be supplied together.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "protocol",
+    "base_url",
+    "model_name"
+  ],
+  "dependentRequired": {
+    "client_certificate": [
+      "client_key"
+    ],
+    "client_key": [
+      "client_certificate"
+    ]
+  },
+  "properties": {
+    "schema_version": {
+      "const": "inferseal.target.v3"
+    },
+    "protocol": {
+      "const": "kserve-v2-grpc"
+    },
+    "base_url": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https?://",
+      "minLength": 1
+    },
+    "model_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "model_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "auth_env": {
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+    },
+    "ca_bundle": {
+      "type": "string",
+      "minLength": 1
+    },
+    "client_certificate": {
+      "type": "string",
+      "minLength": 1
+    },
+    "client_key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "connect_timeout_seconds": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 300
+    },
+    "read_timeout_seconds": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 300
+    },
+    "max_request_bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1073741824
+    },
+    "max_response_bytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1073741824
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "auth_env"
+        ]
+      },
+      "then": {
+        "properties": {
+          "base_url": {
+            "pattern": "^https://"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "ca_bundle"
+        ]
+      },
+      "then": {
+        "properties": {
+          "base_url": {
+            "pattern": "^https://"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "client_certificate"
+        ]
+      },
+      "then": {
+        "properties": {
+          "base_url": {
+            "pattern": "^https://"
+          }
+        }
+      }
+    }
+  ]
+}

@@ -50,6 +50,7 @@ class BinaryCapsuleV2Tests(unittest.TestCase):
                 case_id="binary-case",
                 inputs=(
                     BinaryTensorPayload("half", "FP16", (2,), [1.5, -2.0]),
+                    BinaryTensorPayload("bfloat", "BF16", (2,), [1.0, -2.0]),
                     BinaryTensorPayload("raw", "BYTES", (2,), [b"\xff\x00", "utf8"]),
                 ),
             ),
@@ -85,7 +86,9 @@ class BinaryCapsuleV2Tests(unittest.TestCase):
         self.assertEqual(result["capsule_sha256"], digest)
         self.assertEqual(loaded.suite[0].inputs[0].datatype, "FP16")
         self.assertEqual(loaded.suite[0].inputs[0].data, (1.5, -2.0))
-        self.assertEqual(loaded.suite[0].inputs[1].data, (b"\xff\x00", b"utf8"))
+        self.assertEqual(loaded.suite[0].inputs[1].datatype, "BF16")
+        self.assertEqual(loaded.suite[0].inputs[1].data, (1.0, -2.0))
+        self.assertEqual(loaded.suite[0].inputs[2].data, (b"\xff\x00", b"utf8"))
 
     def test_raw_bytes_without_fp16_select_suite_v2(self) -> None:
         suite = (

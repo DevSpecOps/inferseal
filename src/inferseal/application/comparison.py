@@ -27,8 +27,8 @@ from inferseal.domain.errors import (
 from inferseal.domain.outcomes import CheckState, GateOutcome
 from inferseal.domain.tensors import TensorData, TensorPayload, TensorScalar
 from inferseal.domain.test_cases import TestCase
-from inferseal.protocols.kserve_v2_rest import InferenceResponse, KServeV2RestClient
-from inferseal.transport.http_client import HttpTransport
+from inferseal.protocols.client import create_inference_client
+from inferseal.protocols.kserve_v2_rest import InferenceResponse
 
 
 class DifferenceClass(StrEnum):
@@ -174,7 +174,12 @@ class ComparisonReport:
 
     def to_dict(self) -> dict[str, object]:
         value: dict[str, object] = {
-            "schema_version": "inferseal.comparison-report.v1",
+            "schema_version": (
+                "inferseal.comparison-report.v2"
+                if self.baseline_discovery.target.protocol == "kserve-v2-grpc"
+                or self.candidate_discovery.target.protocol == "kserve-v2-grpc"
+                else "inferseal.comparison-report.v1"
+            ),
             "inferseal_version": __version__,
             "outcome": self.outcome.value,
             "baseline": self.baseline_discovery.to_dict(),
@@ -261,6 +266,7 @@ def _tensor_difference(
         "INT32",
         "INT64",
         "FP16",
+        "BF16",
         "FP32",
         "FP64",
     }
@@ -445,7 +451,11 @@ def _case_error(
     )
     return CaseComparison(
         case_id=case.case_id,
-        state=CheckState.ERROR,
+        state=(
+            CheckState.FAIL
+            if any(getattr(error, "check_state", None) == "FAIL" for error in errors)
+            else CheckState.ERROR
+        ),
         classification=classification,
         summary=summary,
         baseline_status_code=(
@@ -556,12 +566,8 @@ def _compare_suite_with_deadline(
     contract_diff_report = diff_contract(
         build_contract_lock(baseline_signature), candidate_signature
     )
-    baseline_client = KServeV2RestClient(
-        baseline_target, HttpTransport(baseline_target, environ=environ)
-    )
-    candidate_client = KServeV2RestClient(
-        candidate_target, HttpTransport(candidate_target, environ=environ)
-    )
+    baseline_client = create_inference_client(baseline_target, environ=environ)
+    candidate_client = create_inference_client(candidate_target, environ=environ)
     case_results: list[CaseComparison] = []
     started_case_ids: list[str] = []
     not_run_case_ids: list[str] = []

@@ -76,6 +76,7 @@ EXPECTED_PUBLIC_API_EXPORTS = (
     "CheckResult",
     "CheckState",
     "DiscoveryCheck",
+    "GrpcDiscoveryCheck",
     "DiscoveryReport",
     "ExitCode",
     "GateCoverage",
@@ -86,6 +87,7 @@ EXPECTED_PUBLIC_API_EXPORTS = (
     "Policy",
     "TargetConfig",
     "BinaryTargetConfig",
+    "GrpcTargetConfig",
     "load_transport_target_config",
     "transport_target_config_from_mapping",
     "TensorMetadata",
@@ -352,6 +354,20 @@ EXPECTED_DATACLASS_FIELDS = {
         "protocol",
         "tensor_data_format",
     ),
+    "GrpcTargetConfig": (
+        "base_url",
+        "model_name",
+        "model_version",
+        "auth_env",
+        "ca_bundle",
+        "connect_timeout_seconds",
+        "read_timeout_seconds",
+        "max_request_bytes",
+        "max_response_bytes",
+        "protocol",
+        "client_certificate",
+        "client_key",
+    ),
     "BinaryTensorPayload": ("name", "datatype", "shape", "data"),
     "BenchmarkReport": (
         "target",
@@ -557,6 +573,13 @@ EXPECTED_DATACLASS_FIELDS = {
         "diagnostic_code",
     ),
     "DiscoveryCheck": ("result", "http_status_code", "elapsed_seconds", "source"),
+    "GrpcDiscoveryCheck": (
+        "result",
+        "http_status_code",
+        "elapsed_seconds",
+        "source",
+        "grpc_status",
+    ),
     "DiscoveryReport": (
         "target",
         "checks",
@@ -601,6 +624,7 @@ EXPECTED_DATACLASS_FIELDS = {
 
 EXPECTED_DATACLASS_CONSTRUCTORS = {
     "BinaryTargetConfig": "(base_url: 'str', model_name: 'str', model_version: 'str | None' = None, auth_env: 'str | None' = None, ca_bundle: 'str | None' = None, connect_timeout_seconds: 'float' = 5.0, read_timeout_seconds: 'float' = 30.0, max_request_bytes: 'int' = 1048576, max_response_bytes: 'int' = 8388608, protocol: 'str' = 'kserve-v2-rest', tensor_data_format: 'str' = 'binary') -> None",
+    "GrpcTargetConfig": "(base_url: 'str', model_name: 'str', model_version: 'str | None' = None, auth_env: 'str | None' = None, ca_bundle: 'str | None' = None, connect_timeout_seconds: 'float' = 5.0, read_timeout_seconds: 'float' = 30.0, max_request_bytes: 'int' = 1048576, max_response_bytes: 'int' = 8388608, protocol: 'str' = 'kserve-v2-grpc', client_certificate: 'str | None' = None, client_key: 'str | None' = None) -> None",
     "BinaryTensorPayload": "(name: 'str', datatype: 'str', shape: 'tuple[int, ...]', data: 'TensorData') -> None",
     "BenchmarkReport": "(target: 'TargetConfig', case_id: 'str', requested_samples: 'int', requested_warmups: 'int', completed_samples_ns: 'tuple[int, ...]', completed_warmups: 'int', model_signature: 'ModelSignature | None', elapsed_seconds: 'float', max_duration_seconds: 'float', diagnostic_code: 'str | None' = None, error_summary: 'str | None' = None, budget_exceeded: 'bool' = False) -> None",
     "CapsuleVerification": "(capsule_sha256: 'str', archive_bytes: 'int', case_ids: 'tuple[str, ...]', policy_id: 'str', contract_fingerprint: 'str', member_count: 'int') -> None",
@@ -626,6 +650,7 @@ EXPECTED_DATACLASS_CONSTRUCTORS = {
     "GoldenSuiteReport": "(target: 'TargetConfig', model_signature: 'ModelSignature', cases: 'tuple[GoldenCaseResult, ...]', elapsed_seconds: 'float') -> None",
     "CheckResult": "(check_id: 'str', category: 'str', state: 'CheckState', required: 'bool', summary: 'str', diagnostic_code: 'str | None' = None) -> None",
     "DiscoveryCheck": "(result: 'CheckResult', http_status_code: 'int | None' = None, elapsed_seconds: 'float | None' = None, source: 'str | None' = None) -> None",
+    "GrpcDiscoveryCheck": "(result: 'CheckResult', http_status_code: 'int | None' = None, elapsed_seconds: 'float | None' = None, source: 'str | None' = None, *, grpc_status: 'str') -> None",
     "DiscoveryReport": "(target: 'TargetConfig', checks: 'tuple[DiscoveryCheck, ...]', server_metadata: 'ServerMetadata | None', model_signature: 'ModelSignature | None', elapsed_seconds: 'float') -> None",
     "GateCoverage": "(required_total: 'int', passed: 'int', failed: 'int', errored: 'int', skipped: 'int', not_run: 'int') -> None",
     "ModelSignature": "(model_name: 'str', inputs: 'tuple[TensorMetadata, ...]', outputs: 'tuple[TensorMetadata, ...]', model_version: 'str | None' = None, platform: 'str | None' = None) -> None",
@@ -773,6 +798,20 @@ EXPECTED_DATACLASS_FIELD_TYPES = {
         "int",
         "str",
         "str",
+    ),
+    "GrpcTargetConfig": (
+        "str",
+        "str",
+        "str | None",
+        "str | None",
+        "str | None",
+        "float",
+        "float",
+        "int",
+        "int",
+        "str",
+        "str | None",
+        "str | None",
     ),
     "BinaryTensorPayload": ("str", "str", "tuple[int, ...]", "TensorData"),
     "BenchmarkReport": (
@@ -965,6 +1004,13 @@ EXPECTED_DATACLASS_FIELD_TYPES = {
     ),
     "CheckResult": ("str", "str", "CheckState", "bool", "str", "str | None"),
     "DiscoveryCheck": ("CheckResult", "int | None", "float | None", "str | None"),
+    "GrpcDiscoveryCheck": (
+        "CheckResult",
+        "int | None",
+        "float | None",
+        "str | None",
+        "str",
+    ),
     "DiscoveryReport": (
         "TargetConfig",
         "tuple[DiscoveryCheck, ...]",
@@ -1115,6 +1161,9 @@ class PythonApiCompatibilityTests(unittest.TestCase):
             summary="ready",
         )
         discovery_check = public_api.DiscoveryCheck(result=check)
+        grpc_discovery_check = public_api.GrpcDiscoveryCheck(
+            result=check, source="grpc", grpc_status="NOT_FOUND"
+        )
         discovery = public_api.DiscoveryReport(
             target=target,
             checks=(discovery_check,),
@@ -1184,6 +1233,7 @@ class PythonApiCompatibilityTests(unittest.TestCase):
             ),
             "CheckResult": check,
             "DiscoveryCheck": discovery_check,
+            "GrpcDiscoveryCheck": grpc_discovery_check,
             "DiscoveryReport": discovery,
             "GateCoverage": public_api.GateCoverage(1, 1, 0, 0, 0, 0),
             "ModelSignature": signature,
@@ -1191,6 +1241,9 @@ class PythonApiCompatibilityTests(unittest.TestCase):
             "TargetConfig": target,
             "BinaryTargetConfig": public_api.BinaryTargetConfig(
                 base_url="https://example.test", model_name="model"
+            ),
+            "GrpcTargetConfig": public_api.GrpcTargetConfig(
+                base_url="https://example.test:9001", model_name="model"
             ),
             "TensorMetadata": tensor,
             "TensorPayload": payload,

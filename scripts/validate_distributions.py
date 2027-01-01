@@ -12,6 +12,11 @@ from pathlib import Path
 EXPECTED_NAME = "inferseal"
 EXPECTED_REQUIRES_PYTHON = ">=3.11,<3.16"
 EXPECTED_REQUIRES_PYTHON_PARTS = frozenset({">=3.11", "<3.16"})
+EXPECTED_OPTIONAL_REQUIREMENTS = {
+    'grpcio==1.86.1; extra == "grpc"',
+    'protobuf==7.37.1; extra == "grpc"',
+    'typing-extensions==4.16.0; extra == "grpc"',
+}
 EXPECTED_PYTHON_CLASSIFIERS = {
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
@@ -69,11 +74,12 @@ def parse_metadata(raw: str, artifact: Path, expected_version: str) -> list[str]
             f"got {sorted(statuses)}"
         )
 
-    requirements = message.get_all("Requires-Dist", [])
-    if requirements:
+    requirements = set(message.get_all("Requires-Dist", []))
+    if requirements != EXPECTED_OPTIONAL_REQUIREMENTS:
         errors.append(
-            f"{artifact.name}: runtime dependencies are forbidden; found Requires-Dist: "
-            + ", ".join(requirements)
+            f"{artifact.name}: Requires-Dist must contain only the exact opt-in grpc extra "
+            f"(missing={sorted(EXPECTED_OPTIONAL_REQUIREMENTS - requirements)}, "
+            f"unexpected={sorted(requirements - EXPECTED_OPTIONAL_REQUIREMENTS)})"
         )
     return errors
 
@@ -147,7 +153,7 @@ def main() -> int:
 
     print(
         f"Distribution validation PASS: {wheels[0].name}, {sdists[0].name}; "
-        "name/version match; no runtime Requires-Dist metadata"
+        "name/version match; only explicitly marked optional grpc dependencies are present"
     )
     return 0
 

@@ -37,8 +37,8 @@ from inferseal.domain.errors import (
 from inferseal.domain.outcomes import CheckState, GateOutcome
 from inferseal.domain.test_cases import TestCase
 from inferseal.evidence.capsule import load_capsule
-from inferseal.protocols.kserve_v2_rest import InferenceResponse, KServeV2RestClient
-from inferseal.transport.http_client import HttpTransport
+from inferseal.protocols.client import create_inference_client
+from inferseal.protocols.kserve_v2_rest import InferenceResponse
 
 MAX_PARITY_TARGETS = 8
 MAX_PARITY_INFERENCE_REQUESTS = 2_000
@@ -272,7 +272,14 @@ class ParityMatrixReport:
         pair_count = len(self.pairs)
         target_order = [target.target_id for target in self.targets]
         return {
-            "schema_version": "inferseal.parity-matrix-report.v1",
+            "schema_version": (
+                "inferseal.parity-matrix-report.v2"
+                if any(
+                    item.discovery.target.protocol == "kserve-v2-grpc"
+                    for item in self.targets
+                )
+                else "inferseal.parity-matrix-report.v1"
+            ),
             "inferseal_version": __version__,
             "outcome": self.outcome.value,
             "capsule": {
@@ -412,7 +419,11 @@ def _case_error(
         right_status_code = right_response.status_code
     return ParityCaseComparison(
         case_id=case.case_id,
-        state=CheckState.ERROR,
+        state=(
+            CheckState.FAIL
+            if any(getattr(error, "check_state", None) == "FAIL" for error in errors)
+            else CheckState.ERROR
+        ),
         classification=(
             DifferenceClass.REQUEST_TRANSPORT_ERROR
             if request_error
@@ -588,7 +599,7 @@ def _compare_capsule_matrix_with_deadline(
     # inference request. This narrows the discovery-to-execution TOCTOU window;
     # it cannot provide an atomic deployment snapshot without server support.
     clients = tuple(
-        KServeV2RestClient(target, HttpTransport(target, environ=environ))
+        create_inference_client(target, environ=environ)
         for _target_id, target in target_items
     )
     for target_index, client in enumerate(clients):

@@ -6,7 +6,7 @@
 - Version: 0.1.0-draft
 - Status: DRAFT
 
-This matrix connects legacy 1.x requirements to implementation areas and the tests required to accept them. Phase 11 and Phase 12 entries map to implemented source and test modules; Phase 13–15 and later capabilities remain planned until their own gates pass.
+This matrix connects legacy 1.x requirements to implementation areas and the tests required to accept them. Phase 11–13 entries map to their implementation and test evidence. Phase 13's independent server smoke passed locally; the hosted 20-cell optional-extra matrix and mandatory PR checks remain pending.
 
 | Requirement IDs | Implementation area | Required test evidence |
 |---|---|---|
@@ -22,7 +22,7 @@ This matrix connects legacy 1.x requirements to implementation areas and the tes
 | FR-062–FR-065 | `cli.py`, `public_api.py`, `schemas/cli-error.v1.schema.json` | CLI command and alias tests, human/JSON parity, stable machine error envelope, typed API and CI suitability |
 | FR-066, FR-071–FR-077 | `application/parity.py`, `cli.py`, `public_api.py`, `schemas/parity-matrix-report.v1.schema.json` | Verified capsule preflight, zero-POST-on-any-preflight-failure, exactly one POST per endpoint/case, deterministic all-pairs rows, left-anchored tolerance, work bounds, error isolation, response metadata validation, best-effort discovery-to-inference metadata freshness (not an atomic lock), payload/credential redaction; `tests/test_parity_matrix.py` |
 | FR-067, FR-078–FR-084 | `domain/verification_profile.py`, `configuration/profile_loader.py`, `application/profile_selection.py`, `application/profiled_execution.py`, `application/profiled_runs.py`, `application/golden_testing.py`, `application/comparison.py`, `application/parity.py`, `application/gate.py`, `cli.py`, `public_api.py`, `schemas/verification-profile.v1.schema.json`, `schemas/profiled-execution-report.v1.schema.json` | Strict input and output schemas; selector union/exclusion/order, complete omission reasons and canonical fingerprint; case/request/endpoint multiplicity bounds; explicit coverage and gate-only coverage floor; deadline expiry/in-flight operation/NOT_RUN semantics; profile execution for test/compare/parity/gate; `tests/test_profiles.py`, `tests/test_profiled_runs.py`, `tests/test_cli_profiles.py`, `tests/test_public_contract.py`, `tests/test_schema_resources.py` |
-| FR-068 | Phase 13 planned module | Optional KServe V2 gRPC transport remains planned and not yet implemented. |
+| FR-068, FR-093–FR-098 | `configuration/target.py`: `GrpcTargetConfig` / target-v3; `protocols/kserve_v2_grpc.py`; generated OIP proto stubs; `protocols/client.py`; application discovery/golden/compare/parity/benchmark transport factory; `schemas/target.v3.schema.json`, `schemas/gate-receipt.v2.schema.json`; optional gRPC lockfiles. | `tests/test_grpc_target.py`, `tests/test_kserve_v2_grpc.py`, `tests/test_gate_receipt.py`, `tests/test_runtime_dependency_boundary.py`, BF16 codec fixtures; independent OpenVINO Model Server 2026.5.1 five-check discovery + application-level golden suite PASS. Hosted optional gRPC matrix 20/20 and PR checks pending. |
 | FR-069 | Phase 12 merged implementation | KServe V2 REST binary tensor transport is implemented and merged in PR #20; see target/suite/capsule v2 schemas and binary REST codec tests. Independent-server interoperability is reserved for Phase 15. |
 | FR-070 | Phase 14 planned module | Detached DSSE/in-toto evidence signatures remain planned and not yet implemented. |
 
@@ -30,7 +30,7 @@ This matrix connects legacy 1.x requirements to implementation areas and the tes
 
 | Requirement IDs | Validation |
 |---|---|
-| NFR-001–NFR-006 | Wheel metadata has zero Requires-Dist; clean install; CLI smoke; build/sdist validation |
+| NFR-001–NFR-006 | Wheel metadata has no unconditional Requires-Dist; only the exact three `extra == "grpc"` requirements are permitted; clean base and optional-extra installs; CLI smoke; build/sdist validation |
 | NFR-010–NFR-014 | Configured 25-configuration mandatory OS/CPU/Python major-release gate plus a separate manually dispatched, non-blocking Apple Silicon lane for five CPython minors; mandatory matrix results are marked PASS only after all 25 hosted configurations complete successfully. |
 | NFR-020–NFR-031 | Security tests, redaction tests, network/redirect tests, archive tests, no-telemetry inspection |
 | NFR-040–NFR-046 | Deterministic domain tests, outcome truth table, schema compatibility and percentile tests |
@@ -51,3 +51,16 @@ This matrix connects legacy 1.x requirements to implementation areas and the tes
 | FR-090 | `configuration/suite_loader.py`; `evidence/input_fingerprints.py`; `schemas/suite.v2.schema.json`. | `tests/test_suite_v2.py`, input schema example validation and canonical fingerprint regression. |
 | FR-091 | `evidence/capsule.py`: dynamic suite serialization and v2 manifest dispatch; `schemas/capsule-manifest.v2.schema.json`. | `tests/test_capsule_v2.py`; original v1 capsule regression. |
 | FR-092 | Explicit opt-in; existing serial/no-retry transport; package metadata unchanged. | Full regression, public snapshot, Ruff/mypy/Bandit, package validator and immutable v1 tag checks. |
+
+
+## Phase 13 — KServe V2 gRPC
+
+| Requirement IDs | Implementation | Verification |
+|---|---|---|
+| FR-068, FR-093 | `protocols/_generated/open_inference_grpc.proto` and generated bindings at pinned OIP revision; `protocols/kserve_v2_grpc.py` implements the six unary service methods. | Local generated-stub server contract tests plus OpenVINO Model Server 2026.5.1 independent discovery smoke. |
+| FR-094, FR-098 | `configuration/target.py`: strict `GrpcTargetConfig` / target-v3; additive `GrpcDiscoveryCheck` preserves the old `DiscoveryCheck` contract; `protocols/client.py`: lazy transport factory; `pyproject.toml` exact opt-in extra; `requirements-grpc.lock` and `requirements-grpc-tools.lock`. | Base/REST subprocess import boundary, target/schema/API snapshots, exact wheel metadata, separate 20-cell optional gRPC CI matrix; hosted matrix remains pending until PR label/runner completion. |
+| FR-099 | `application/gate.py` emits `gate-receipt.v2` for target-fingerprint.v2/v3; `schemas/gate-receipt.v2.schema.json`; `evidence/receipt_verifier.py` accepts receipt-v1/v2 but keeps v1 target restricted to fingerprint v1. | `tests/test_gate_receipt.py`: original v1 compatibility, binary/gRPC v2 receipt generation, target fingerprint recomputation and offline verification; receipt-v2 schema validation. |
+| FR-095 | `domain/tensors.py`, `protocols/kserve_v2_binary.py`, `protocols/kserve_v2_grpc.py`: typed and message-wide raw tensor codecs. | FP16/BF16 golden bytes, raw/typed mode fixtures, malformed datatype/shape/size tests. |
+| FR-096, FR-097 | gRPC channel TLS/auth, no-retry, deadlines/byte caps and typed status mapping; application discovery/golden/compare/parity/benchmark use the shared client factory. | Fake gRPC server status/deadline/size/no-retry tests and independent OVMS expected-output inference. |
+
+| FR-100 | `application/discovery.py`, `golden_testing.py`, `benchmarking.py`, `comparison.py`, `parity.py`, `replay.py` select transport-aware output schema versions; six additive `*.v2.schema.json` resources. | gRPC integration tests validate real discovery/golden/benchmark/comparison report documents; schema resource tests and 33-schema meta-validation. |

@@ -112,6 +112,67 @@ class BinaryRestRequestTests(unittest.TestCase):
             str(len(request.body)),
         )
 
+    def test_rest_binary_rejects_bf16_input_before_network_request(self) -> None:
+        captured: list[RecordedRequest] = []
+
+        def reply(request: RecordedRequest) -> FixtureResponse:
+            captured.append(request)
+            return FixtureResponse(body=b"should not be called")
+
+        routes = {("POST", "/v2/models/demo-model/infer"): FixtureResponse(body=reply)}
+        with LocalKServeFixture(routes) as server:
+            target = _target(server.base_url)
+            client = KServeV2RestClient(target, HttpTransport(target))
+            with self.assertRaisesRegex(ValidationError, "does not support BF16"):
+                client.infer(
+                    (BinaryTensorPayload("bf", "BF16", (1,), (1.0,)),),
+                    request_id="rest-bf16-input",
+                )
+        self.assertEqual(captured, [])
+
+    def test_rest_binary_rejects_bf16_output(self) -> None:
+        segment = bytes.fromhex("803f")
+        response = _response(
+            {
+                "id": "rest-bf16-output",
+                "model_name": "demo-model",
+                "outputs": [
+                    {
+                        "name": "bf",
+                        "datatype": "BF16",
+                        "shape": [1],
+                        "parameters": {"binary_data_size": len(segment)},
+                    }
+                ],
+            },
+            (segment,),
+        )
+        from inferseal.transport.http_client import HttpResponse
+
+        http_response = HttpResponse(
+            status_code=200,
+            url_path="/v2/models/demo-model/infer",
+            headers={
+                **response.headers,
+                "content-type": "application/octet-stream",
+                "content-length": str(len(response.body)),
+                "inference-header-content-length": response.headers[
+                    "Inference-Header-Content-Length"
+                ],
+            },
+            body=response.body,
+            elapsed_seconds=0.001,
+        )
+        from inferseal.protocols.kserve_v2_rest import _parse_binary_response
+
+        with self.assertRaisesRegex(ProtocolError, "does not support BF16"):
+            _parse_binary_response(
+                http_response,
+                expected_model_name="demo-model",
+                expected_model_version=None,
+                expected_request_id="rest-bf16-output",
+            )
+
     def test_parser_accepts_mixed_binary_and_json_outputs(self) -> None:
         header, _ = _header(
             {
