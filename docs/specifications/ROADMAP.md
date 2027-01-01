@@ -113,20 +113,20 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 ## Phase 9 — Stabilization and `1.0.0` major-release closure
 
-**Implementation status:** `1.0.0` Production/Stable candidate prepared on `feature/phase-9-stabilization-1.0.0`; local acceptance passed and version metadata is set. The owner-approved mandatory major-release matrix contains 25 configurations; Apple Silicon is temporarily optional/non-blocking until test-machine infrastructure normalizes. No 1.0.0 API/schema freeze is declared until the accepted compatibility decisions, all 25 mandatory legs and final owner review are complete.
+**Implementation status (2027-01-01):** the `1.0.0` Production/Stable candidate and 25-configuration major-release policy are merged to `main` in PR #12 (`0eef481`). The 25 mandatory configurations plus three baseline checks passed in hosted run `53063261846`. The owner ratified the six Python API/data-model/CLI/schema/runtime/platform contract decisions on 2027-01-01; API/CLI/schema contracts are frozen for 1.x. Apple Silicon remains temporarily optional/non-blocking until GitHub explicitly confirms hosted macOS ARM64 capacity/scheduling normalization and the full five-version native ARM64 manual lane passes, as specified in ADR-0020. No `v1.0.0` tag or PyPI publication exists; the final pre-RC compatibility/advisory review and exact-tag release workflow remain.
 
-- Reconcile and freeze the public API export list, exception guarantees, dataclass mutability and function signatures; back the decisions with compatibility tests. Candidate decisions and tests are recorded in ADR-0019 and `tests/test_public_contract.py`; final review remains open.
+- Public Python API, exception, dataclass, CLI, v1 schema/migration and runtime compatibility decisions are owner-ratified and frozen for 1.x on 2027-01-01. Exact exports/signatures/data-model behavior are in `API_SPECIFICATION.md`; tests are in `tests/test_public_contract.py`.
 - Bound interpreter metadata to the actually tested CPython set (or expand the matrix before advertising additional interpreters).
-- Freeze CLI command/option behavior, stable exit codes and error envelope with automated contract snapshots.
-- Freeze the existing v1 schema contracts; introduce new schema IDs for genuinely breaking or forward-incompatible data-format changes. Nineteen resources and fail-closed v2/unknown-field tests are in place; migration policy review remains open.
+- CLI command/option/default/alias semantics, stable exit codes and JSON error envelope are frozen for 1.x; exact argparse help whitespace is not part of the promise.
+- The 19 existing v1 schema IDs/field semantics and the no-automatic-migration, fail-closed unknown-major policy are frozen for 1.x. New breaking/forward-incompatible formats require explicit v2 identifiers, readers/writers and migration guidance.
 - Collect and triage feedback from the first public `0.5.0` release; fix defects without weakening current security or fail-closed behavior.
 - Approve a documented 1.x deprecation and migration policy; preserve frozen contracts for the full 1.x line.
 - Refresh the competitive and threat-model reviews; resolve all critical/high findings or document explicitly approved mitigations. Initial Phase 9 refreshes are in `docs/competitive/COMPETITIVE_MATRIX.md` and `docs/security/THREAT_MODEL.md`; repeat the source/advisory review before RC.
 - Re-run the KServe/Open Inference Protocol, CPython lifecycle, GitHub runner/action, JSON Schema, dependency/security advisory and PyPI OIDC forward-compatibility review before RC freeze. The initial 2026-12-31 review is recorded in `PHASE9_FORWARD_COMPATIBILITY_REVIEW.md`; it is not the final RC review.
-- Run all 25 mandatory OS/architecture × CPython 3.11–3.15 configurations against the exact `v1.0.0` candidate/tag across Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel. Apple Silicon remains a manually dispatched optional/non-blocking lane across five Python versions until test-machine infrastructure normalizes.
+- Run all 25 mandatory OS/architecture × CPython 3.11–3.15 configurations against the exact `v1.0.0` candidate/tag across Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel. Apple Silicon remains a manually dispatched optional/non-blocking lane across five Python versions until GitHub explicitly confirms hosted macOS ARM64 normalization and the full manual native ARM64 lane passes; a separate reviewed policy PR is required to reinstate it as mandatory.
 - Publish `1.0.0` only after the full exact-tag matrix, baseline tests, static/security and packaging gates pass.
 
-**Exit gate:** documented API/schema compatibility freeze, migration/deprecation policy, all 25 mandatory configurations passing on the exact tag, and successful OIDC PyPI publication of `1.0.0`. Apple Silicon is non-blocking under the temporary owner-approved exception.
+**Exit gate:** final pre-RC compatibility/advisory review, all 25 mandatory configurations passing on the exact tag, required baseline/package/security checks passing, and successful OIDC PyPI publication of `1.0.0`. The owner-approved 1.x API/CLI/schema freeze is complete. Apple Silicon remains non-blocking under ADR-0020 until the explicit GitHub confirmation and native-run criteria are fulfilled.
 
 ## Post-MVP candidates
 

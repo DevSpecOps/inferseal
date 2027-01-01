@@ -28,7 +28,7 @@ Build wheel and sdist; inspect metadata to prove no `Requires-Dist` runtime depe
 
 ## 2. Test environments
 
-The mandatory major-release verification matrix is Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel x86_64 across CPython 3.11–3.15 (25 configurations). Every pull request runs the complete test suite on Linux x86_64 / CPython 3.11. Fifth-patch milestone releases use the same single-platform regression gate. Apple Silicon ARM64 remains an optional manual lane covering CPython 3.11–3.15 sequentially; while test-machine infrastructure remains unstable, it is non-blocking for pull requests and all release channels. This is a temporary owner-approved exception dated 2027-01-01, to be reviewed when test machines normalize. The project keeps distinct test status per configuration; an absent optional run is recorded as unverified, never as PASS.
+The mandatory major-release verification matrix is Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel x86_64 across CPython 3.11–3.15 (25 configurations). Every pull request runs the complete test suite on Linux x86_64 / CPython 3.11. Fifth-patch milestone releases use the same single-platform regression gate. Apple Silicon ARM64 remains an optional manual lane covering CPython 3.11–3.15 sequentially; while test-machine infrastructure remains unstable, it is non-blocking for pull requests and all release channels. This is a temporary owner-approved exception dated 2027-01-01, to remain in force until explicit GitHub normalization confirmation and successful full native ARM64 validation, as specified by ADR-0020. The project keeps distinct test status per configuration; an absent optional run is recorded as unverified, never as PASS.
 
 ## 3. Test data
 

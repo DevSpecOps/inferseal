@@ -1,6 +1,9 @@
 # InferSeal CLI Specification
 
-Status: implemented command inventory; candidate 1.0 compatibility contract. The exact option list/defaults are snapshot-tested by `tests/test_public_contract.py`; final guarantee begins with `1.0.0`.
+- Owner ratification date: 2027-01-01
+- Release status: 1.0.0 not yet published
+
+Status: FROZEN FOR 1.x — OWNER RATIFIED 2027-01-01; 1.0.0 NOT YET RELEASED. The exact command paths, aliases, option names/defaults, format choices and exit-code semantics are snapshot-tested by `tests/test_public_contract.py`. The public guarantee becomes effective with the first published `1.0.x` release; argparse help whitespace/layout is not frozen.
 
 ## Global commands
 

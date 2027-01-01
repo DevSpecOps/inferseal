@@ -1,17 +1,17 @@
 # InferSeal JSON/JSONL Schema Compatibility Catalogue
 
 - Document ID: IG-SCHEMA-COMPAT-001
-- Review date: 2026-12-31
+- Review / owner-ratification date: 2027-01-01
 - Baseline public release: `0.5.0` (13 packaged schema resources)
 - Phase 9 candidate registry: 19 packaged schema resources
 - Dialect: JSON Schema Draft 2020-12
-- Status: CANDIDATE 1.x CONTRACT — freeze pending Phase 9 approval
+- Status: FROZEN FOR 1.x — OWNER RATIFIED 2027-01-01; 1.0.0 NOT YET RELEASED
 
 ## 1. Purpose and compatibility rule
 
 This catalogue is the authoritative inventory of versioned JSON/JSONL contracts emitted, accepted or embedded by InferSeal. Schema version (`v1`) is independent of package version. The 1.0 release candidate adds six schema resources for result envelopes that were already emitted with `schema_version` fields but did not previously have packaged schema documents. The published `0.5.0` wheel remains unchanged and contains its original 13 schemas. Cross-platform verification is content-based with canonical LF normalization; line-ending conversion is not treated as a schema change. Their SHA-256 baseline is stored in `tests/fixtures/schema_baselines/inferseal-0.5.0-schemas.json`; a regression test compares every original schema using canonical LF text bytes against that released wheel. `.gitattributes` fixes JSON/JSONL checkout line endings to LF, and the test normalizes CRLF to LF so Windows checkout conversion cannot create a false schema drift. The 1.0 candidate cannot silently alter one of the original 13 v1 schemas.
 
-The compatibility policy proposed for approval is:
+The owner-approved 1.x compatibility policy is:
 
 1. Every existing `*.v1.schema.json` `$id` and its field semantics are frozen throughout the `1.x` package line.
 2. Do not silently add required fields, rename fields, change enum values, reinterpret numbers/units, or change whether values are nullable.
@@ -93,4 +93,4 @@ Before merging the 1.0 release candidate:
 
 ## 8. Outstanding decision
 
-The schema IDs and field definitions in this branch are the 1.0 candidate. Final freeze requires explicit review of the registry, sample fixtures, compatibility policy and any generated output not yet represented by a fixture. The `1.x` compatibility policy becomes effective only when the 1.0 release candidate is approved and published. The mandatory major-release gate is 25 configurations; Apple Silicon is optional/non-blocking under the temporary infrastructure policy.
+The schema IDs and field definitions in this branch are the 1.0 candidate. Final freeze requires explicit review of the registry, sample fixtures, compatibility policy and any generated output not yet represented by a fixture. The 1.x compatibility policy was owner-ratified on 2027-01-01 and becomes publicly effective with the first published `1.0.x` release. The mandatory major-release gate is 25 configurations; Apple Silicon is optional/non-blocking under the temporary infrastructure policy defined in ADR-0020.
