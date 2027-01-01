@@ -141,7 +141,7 @@ class BenchmarkTests(unittest.TestCase):
                 self.calls += 1
                 if self.calls <= 4:
                     return 0
-                return 30_000_000 + (self.calls - 5) * 1_000_000
+                return 31_000_000_000 + (self.calls - 5) * 1_000_000_000
 
         with LocalKServeFixture(benchmark_routes()) as server:
             report = run_benchmark(
@@ -149,7 +149,10 @@ class BenchmarkTests(unittest.TestCase):
                 benchmark_case(),
                 request_count=3,
                 warmup_count=0,
-                max_duration_seconds=0.025,
+                # Keep real loopback I/O well inside its socket timeout; the
+                # injected clock deterministically expires the 30-second budget
+                # after the first sample, independent of host scheduling jitter.
+                max_duration_seconds=30.0,
                 clock_ns=DeadlineClock(),
             )
             inference_requests = [
