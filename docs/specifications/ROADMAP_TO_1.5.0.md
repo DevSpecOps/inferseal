@@ -23,7 +23,7 @@ This plan turns the accepted post-MVP candidates into five ordered engineering m
 | Phase | Planning checkpoint | Scope | Exit evidence |
 |---|---:|---|---|
 | 10 | 1.0.0 development line | N-way Runtime Parity Matrix | **Complete**; PR #17 merged as `c064fbb`; hosted baseline checks green. |
-| 11 | 1.1.0 | Verification Profiles with honest budgets | Versioned profile format; deterministic selection; exact selected/omitted coverage; budget and side-effect tests across suite execution, compare, parity and gate. |
+| 11 | 1.1.0 | Verification Profiles with honest budgets | **Implementation complete locally; hosted PR validation pending.** The versioned profile and execution-report schemas, deterministic selector, request/time budgets, and CLI/API wrappers are implemented on `feature/phase-11-verification-profiles`. Full regression (**355 passed, 559 subtests**), local static/security/schema checks and wheel/sdist + clean-install/package validation are green. Hosted PR validation remains pending. |
 | 12 | 1.2.0 | KServe V2 HTTP Binary Tensor Data Extension | Strict bounded body framing/codec; explicit opt-in; JSON default unchanged; byte-level interoperability fixtures and live-compatible smoke test. |
 | 13 | 1.3.0 | KServe V2 gRPC transport | Separate transport adapter using the published proto; optional `[grpc]` extra; parity of discovery/inference semantics with REST; TLS/deadline/status/no-retry tests. |
 | 14 | 1.4.0 | Detached artifact signatures | DSSE envelopes and in-toto Statement payloads for receipts/capsules; optional `[signing]` extra; offline trust-key verification, multi-signature threshold and tamper tests. |

@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inferseal:schema:profiled-execution-report:v1",
+  "title": "InferSeal Profiled Execution Report v1",
+  "description": "A versioned envelope that records deterministic case selection, omitted cases, request attempts and time-budget coverage for one profile-driven operation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "operation",
+    "outcome",
+    "selection",
+    "execution",
+    "semantics"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "inferseal.profiled-execution-report.v1"
+    },
+    "operation": {
+      "enum": ["test", "compare", "parity", "gate"]
+    },
+    "outcome": {
+      "enum": ["PASS", "FAIL", "ERROR"]
+    },
+    "selection": {
+      "$ref": "#/$defs/selection"
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["report", "operation_progress", "summary", "duration_budget"],
+      "properties": {
+        "report": {
+          "type": "object",
+          "required": ["schema_version", "outcome"],
+          "properties": {
+            "schema_version": {"type": "string", "minLength": 1},
+            "outcome": {"enum": ["PASS", "FAIL", "ERROR"]}
+          }
+        },
+        "operation_progress": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/progress"}
+        },
+        "summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["started_case_count", "not_run_case_count", "inference_requests_attempted"],
+          "properties": {
+            "started_case_count": {"type": "integer", "minimum": 0},
+            "not_run_case_count": {"type": "integer", "minimum": 0},
+            "inference_requests_attempted": {"type": "integer", "minimum": 0}
+          }
+        },
+        "duration_budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["limit_seconds", "elapsed_seconds", "exceeded", "enforcement"],
+          "properties": {
+            "limit_seconds": {"type": ["number", "null"], "minimum": 0.01, "maximum": 3600},
+            "elapsed_seconds": {"type": "number", "minimum": 0},
+            "exceeded": {"type": "boolean"},
+            "enforcement": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    },
+    "input_artifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sha256", "authenticity_verified"],
+      "properties": {
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "authenticity_verified": {"const": false}
+      }
+    },
+    "semantics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["selection_order", "include_selector_logic", "exclusions_override_inclusions", "no_random_sampling", "profiled_request_budget_scope", "automatic_post_retries", "partial_or_budget_limited_execution_is_incomplete", "profiled_result_is_full_suite_coverage"],
+      "properties": {
+        "selection_order": {"const": "original-suite-order"},
+        "include_selector_logic": {"const": "case-id-or-any-label"},
+        "exclusions_override_inclusions": {"const": true},
+        "no_random_sampling": {"const": true},
+        "profiled_request_budget_scope": {"type": "string", "minLength": 1},
+        "automatic_post_retries": {"const": false},
+        "partial_or_budget_limited_execution_is_incomplete": {"const": true},
+        "profiled_result_is_full_suite_coverage": {"type": "boolean"}
+      }
+    }
+  },
+  "$defs": {
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema_version", "profile_id"],
+      "properties": {
+        "schema_version": {"const": "inferseal.verification-profile.v1"},
+        "profile_id": {"type": "string", "pattern": "^[a-z][a-z0-9._-]{0,63}$"},
+        "include_labels": {"$ref": "#/$defs/selectors"},
+        "include_case_ids": {"$ref": "#/$defs/selectors"},
+        "exclude_labels": {"$ref": "#/$defs/selectors"},
+        "exclude_case_ids": {"$ref": "#/$defs/selectors"},
+        "max_cases": {"type": "integer", "minimum": 1, "maximum": 10000},
+        "max_requests": {"type": "integer", "minimum": 1, "maximum": 2000},
+        "max_duration_seconds": {"type": "number", "minimum": 0.01, "maximum": 3600},
+        "minimum_coverage": {"type": "number", "minimum": 0, "maximum": 1},
+        "minimum_gate_coverage": {"type": "number", "exclusiveMinimum": 0, "maximum": 1}
+      }
+    },
+    "selectors": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1, "pattern": "^\\S(?:.*\\S)?$"}
+    },
+    "selection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile", "profile_sha256", "summary", "selected_case_ids", "omitted_cases"],
+      "properties": {
+        "profile": {"$ref": "#/$defs/profile"},
+        "profile_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["total_case_count", "eligible_case_count", "selected_case_count", "omitted_case_count", "coverage_ratio", "minimum_coverage", "minimum_gate_coverage", "request_multiplier", "planned_request_count", "effective_max_requests"],
+          "properties": {
+            "total_case_count": {"type": "integer", "minimum": 1},
+            "eligible_case_count": {"type": "integer", "minimum": 1},
+            "selected_case_count": {"type": "integer", "minimum": 1},
+            "omitted_case_count": {"type": "integer", "minimum": 0},
+            "coverage_ratio": {"type": "number", "minimum": 0, "maximum": 1},
+            "minimum_coverage": {"type": "number", "minimum": 0, "maximum": 1},
+            "minimum_gate_coverage": {"type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 1},
+            "request_multiplier": {"type": "integer", "minimum": 1, "maximum": 8},
+            "planned_request_count": {"type": "integer", "minimum": 1, "maximum": 2000},
+            "effective_max_requests": {"type": "integer", "minimum": 1, "maximum": 2000}
+          }
+        },
+        "selected_case_ids": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "omitted_cases": {"type": "array", "items": {"$ref": "#/$defs/omitted_case"}}
+      }
+    },
+    "omitted_case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["case_id", "reason"],
+      "properties": {
+        "case_id": {"type": "string", "minLength": 1},
+        "reason": {"enum": ["EXCLUDED_BY_CASE_ID", "EXCLUDED_BY_LABEL", "NOT_SELECTED_BY_PROFILE", "MAX_CASES_LIMIT", "MAX_REQUESTS_LIMIT"]}
+      }
+    },
+    "progress": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation", "started_case_ids", "not_run_case_ids", "inference_requests_attempted"],
+      "properties": {
+        "operation": {"enum": ["test", "compare", "parity", "gate.golden", "gate.comparison"]},
+        "started_case_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "not_run_case_ids": {"type": "array", "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+        "inference_requests_attempted": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

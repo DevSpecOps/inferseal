@@ -476,7 +476,7 @@ def _discovery_failure_classification(report: DiscoveryReport) -> DifferenceClas
     return DifferenceClass.UNCLASSIFIED
 
 
-def compare_suite(
+def _compare_suite_with_deadline(
     baseline_target: TargetConfig,
     candidate_target: TargetConfig,
     suite: tuple[TestCase, ...],
@@ -484,8 +484,9 @@ def compare_suite(
     atol: float = 0.0,
     rtol: float = 0.0,
     environ: Mapping[str, str] | None = None,
-) -> ComparisonReport:
-    """Compare identical serialized requests against baseline then candidate."""
+    deadline: float | None = None,
+) -> tuple[ComparisonReport, tuple[str, ...], tuple[str, ...], int]:
+    """Compare cases sequentially, checking an optional deadline between cases."""
     if not suite:
         raise ValidationError("Comparison suite must contain at least one test case")
     case_ids = tuple(case.case_id for case in suite)
@@ -538,7 +539,7 @@ def compare_suite(
             )
             for case in suite
         )
-        return ComparisonReport(
+        report = ComparisonReport(
             baseline_discovery=baseline_discovery,
             candidate_discovery=candidate_discovery,
             contract_diff=None,
@@ -547,6 +548,7 @@ def compare_suite(
             atol=float(atol),
             rtol=float(rtol),
         )
+        return report, (), case_ids, 0
 
     baseline_signature = baseline_discovery.model_signature
     candidate_signature = candidate_discovery.model_signature
@@ -560,8 +562,15 @@ def compare_suite(
         candidate_target, HttpTransport(candidate_target, environ=environ)
     )
     case_results: list[CaseComparison] = []
+    started_case_ids: list[str] = []
+    not_run_case_ids: list[str] = []
+    inference_requests_attempted = 0
 
-    for case in suite:
+    for case_index, case in enumerate(suite):
+        if deadline is not None and time.monotonic() >= deadline:
+            not_run_case_ids.extend(item.case_id for item in suite[case_index:])
+            break
+        started_case_ids.append(case.case_id)
         case_atol = float(case.atol if case.atol is not None else atol)
         case_rtol = float(case.rtol if case.rtol is not None else rtol)
         baseline_response: InferenceResponse | None = None
@@ -569,6 +578,7 @@ def compare_suite(
         baseline_error: InferSealError | None = None
         candidate_error: InferSealError | None = None
         try:
+            inference_requests_attempted += 1
             baseline_response = baseline_client.infer(
                 case.inputs, request_id=case.case_id
             )
@@ -577,6 +587,7 @@ def compare_suite(
         except Exception:
             baseline_error = InternalError("Baseline inference failed internally")
         try:
+            inference_requests_attempted += 1
             candidate_response = candidate_client.infer(
                 case.inputs, request_id=case.case_id
             )
@@ -644,7 +655,7 @@ def compare_suite(
             )
         )
 
-    return ComparisonReport(
+    report = ComparisonReport(
         baseline_discovery=baseline_discovery,
         candidate_discovery=candidate_discovery,
         contract_diff=contract_diff_report,
@@ -653,3 +664,30 @@ def compare_suite(
         atol=float(atol),
         rtol=float(rtol),
     )
+    return (
+        report,
+        tuple(started_case_ids),
+        tuple(not_run_case_ids),
+        inference_requests_attempted,
+    )
+
+
+def compare_suite(
+    baseline_target: TargetConfig,
+    candidate_target: TargetConfig,
+    suite: tuple[TestCase, ...],
+    *,
+    atol: float = 0.0,
+    rtol: float = 0.0,
+    environ: Mapping[str, str] | None = None,
+) -> ComparisonReport:
+    """Compare identical serialized requests against baseline then candidate."""
+    report, _started, _not_run, _requests = _compare_suite_with_deadline(
+        baseline_target,
+        candidate_target,
+        suite,
+        atol=atol,
+        rtol=rtol,
+        environ=environ,
+    )
+    return report

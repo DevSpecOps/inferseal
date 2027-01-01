@@ -67,3 +67,8 @@ Schema IDs use stable URNs such as `urn:inferseal:schema:target:v1`, avoiding an
 ## Replay capsule v1
 
 The `.iscapsule` archive is a deterministic ZIP_STORED container with exactly `contract.lock.json`, `manifest.json`, `policy.json` and `suite.jsonl`. Member order, timestamp and permissions are fixed. The manifest contains the canonical case order, policy/contract identities, member lengths and SHA-256 values plus its own hash. Verification checks the complete ZIP structure and all embedded documents offline without extracting untrusted member paths. Replay is performed only against a caller-supplied target after discovery and contract compatibility checks. Capsule target/credential information is not stored.
+
+
+## Phase 11 additive verification profile API
+
+The foundation API described above is the historical MVP surface. Phase 11 adds an independent profile service without changing the frozen golden-suite, comparison, parity or gate entry-point signatures. The aggregate public API adds `VerificationProfile`, selection/report value objects, `load_verification_profile`, `select_profile_cases`, `run_profiled_golden_suite`, `compare_profiled_suite`, `compare_profiled_capsule_matrix` and `run_profiled_gate`. The report is `inferseal.profiled-execution-report.v1`; profile input is `inferseal.verification-profile.v1`. See [Verification Profiles](VERIFICATION_PROFILES.md) and [API Specification](API_SPECIFICATION.md). These development-only additions are not included in the published 1.0.0 wheel.

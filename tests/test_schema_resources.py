@@ -33,6 +33,8 @@ EXPECTED_SCHEMA_VERSIONS = {
     "receipt-verification.v1.schema.json": "inferseal.receipt-verification.v1",
     "capsule-export-result.v1.schema.json": "inferseal.capsule-export-result.v1",
     "parity-matrix-report.v1.schema.json": "inferseal.parity-matrix-report.v1",
+    "verification-profile.v1.schema.json": "inferseal.verification-profile.v1",
+    "profiled-execution-report.v1.schema.json": "inferseal.profiled-execution-report.v1",
 }
 NON_DOCUMENT_SCHEMA_VERSION_IDS = {
     "inferseal.canonical-json.v1",
@@ -60,6 +62,8 @@ EXPECTED_SCHEMAS = {
     "receipt-verification.v1.schema.json": "urn:inferseal:schema:receipt-verification:v1",
     "capsule-export-result.v1.schema.json": "urn:inferseal:schema:capsule-export-result:v1",
     "parity-matrix-report.v1.schema.json": "urn:inferseal:schema:parity-matrix-report:v1",
+    "verification-profile.v1.schema.json": "urn:inferseal:schema:verification-profile:v1",
+    "profiled-execution-report.v1.schema.json": "urn:inferseal:schema:profiled-execution-report:v1",
 }
 
 
@@ -206,6 +210,56 @@ class SchemaResourceTests(unittest.TestCase):
                 schema = json.loads(schema_path.read_text(encoding="utf-8"))
                 Draft202012Validator(schema, format_checker=FormatChecker()).validate(
                     example
+                )
+
+    def test_documented_verification_profile_example_validates(self) -> None:
+        example = json.loads(
+            (
+                Path(__file__).resolve().parents[1]
+                / "docs"
+                / "examples"
+                / "profile-smoke.json"
+            ).read_text(encoding="utf-8")
+        )
+        schema = json.loads(
+            (PACKAGE_SCHEMAS / "verification-profile.v1.schema.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        Draft202012Validator(schema, format_checker=FormatChecker()).validate(example)
+
+    def test_builtin_verification_profile_examples_validate_against_profile_schema(
+        self,
+    ) -> None:
+        schema = json.loads(
+            (PACKAGE_SCHEMAS / "verification-profile.v1.schema.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        examples = (
+            {
+                "schema_version": "inferseal.verification-profile.v1",
+                "profile_id": "smoke",
+                "include_labels": ["smoke"],
+            },
+            {
+                "schema_version": "inferseal.verification-profile.v1",
+                "profile_id": "standard",
+                "include_labels": ["smoke", "standard"],
+                "max_requests": 200,
+                "minimum_coverage": 0.1,
+            },
+            {
+                "schema_version": "inferseal.verification-profile.v1",
+                "profile_id": "deep",
+                "max_duration_seconds": 300,
+                "minimum_coverage": 1.0,
+            },
+        )
+        for profile in examples:
+            with self.subTest(profile=profile["profile_id"]):
+                Draft202012Validator(schema, format_checker=FormatChecker()).validate(
+                    profile
                 )
 
     def test_target_and_policy_examples_validate_against_input_schemas(self) -> None:

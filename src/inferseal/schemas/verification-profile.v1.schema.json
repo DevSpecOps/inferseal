@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inferseal:schema:verification-profile:v1",
+  "title": "InferSeal Verification Profile v1",
+  "description": "A deterministic profile for selecting golden test cases and bounding selected-case inference work.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "profile_id"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "inferseal.verification-profile.v1"
+    },
+    "profile_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9._-]{0,63}$"
+    },
+    "include_labels": {
+      "$ref": "#/$defs/selectors"
+    },
+    "include_case_ids": {
+      "$ref": "#/$defs/selectors"
+    },
+    "exclude_labels": {
+      "$ref": "#/$defs/selectors"
+    },
+    "exclude_case_ids": {
+      "$ref": "#/$defs/selectors"
+    },
+    "max_cases": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "max_requests": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2000
+    },
+    "max_duration_seconds": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "minimum": 0.01,
+      "maximum": 3600
+    },
+    "minimum_coverage": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "minimum_gate_coverage": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1
+    }
+  },
+  "$defs": {
+    "selectors": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^\\S(?:.*\\S)?$"
+      }
+    }
+  }
+}

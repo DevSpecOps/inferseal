@@ -76,3 +76,16 @@ The parity suite must use local recording KServe fixtures and verify the feature
 - Reports do not contain raw tensor values, credentials or arbitrary response bodies; no retry or concurrency.
 
 The 20th `parity-matrix-report.v1` schema and sample output are development-only on main; the published PyPI 1.0.0 package remains at 19 schemas until a future release.
+
+
+## Verification Profiles (Phase 11)
+
+The profile tests are a first-class part of the application regression suite:
+
+- `tests/test_profiles.py` covers strict JSON loading, duplicate/unknown-key rejection, size/UTF-8/BOM/non-finite boundaries, immutable profile values, selector union/exclusion, stable source ordering, complete omission reason accounting, deterministic fingerprints, case/request caps, endpoint multiplicity and pre-network coverage floors.
+- `tests/test_profiled_runs.py` exercises the four profile-aware application paths against local KServe fixtures, verifies exact inference POST counts and capsule identity, and tests deadline expiry before a case plus an overrun while a case is in flight.
+- `tests/test_cli_profiles.py` verifies `--profile` and report persistence for `test`, `compare`, `parity` and `gate`; it asserts endpoint request counts and validates the emitted outer schema.
+- `tests/test_public_contract.py` snapshots all additive exports, signatures, dataclass fields/types/hashability and CLI options while preserving the previous API signatures.
+- `tests/test_schema_resources.py` validates both profile schemas, the custom profile example and the versioned profile output fixture.
+
+Acceptance requires every selected source case to appear exactly once as selected or omitted, and every started/unstarted operation case to remain visible in the report. An incomplete or duration-exceeded run must never produce top-level PASS. Gate coverage rejection and a missing `minimum_gate_coverage` must be proven to happen before any HTTP request. A profile's request budget counts inference attempts only; discovery/preflight and benchmark traffic remain covered by their own existing transport and benchmark limits.

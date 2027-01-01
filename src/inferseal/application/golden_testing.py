@@ -219,15 +219,16 @@ def validate_response_shape(
             )
 
 
-def run_golden_suite(
+def _run_golden_suite_with_deadline(
     target: TargetConfig,
     suite: tuple[TestCase, ...],
     *,
     policy: Policy | None = None,
     expected_signature: ModelSignature | None = None,
     environ: Mapping[str, str] | None = None,
-) -> GoldenSuiteReport:
-    """Run explicit test cases sequentially, with one no-retry POST per case."""
+    deadline: float | None = None,
+) -> tuple[GoldenSuiteReport, tuple[str, ...], tuple[str, ...], int]:
+    """Run cases sequentially, checking an optional monotonic deadline between cases."""
     if not suite:
         raise ValidationError("Golden suite must contain at least one test case")
     started = time.monotonic()
@@ -242,8 +243,15 @@ def run_golden_suite(
             "Model metadata changed after replay preflight; no inference requests were sent"
         )
     results: list[GoldenCaseResult] = []
+    started_case_ids: list[str] = []
+    not_run_case_ids: list[str] = []
+    inference_requests_attempted = 0
 
-    for case in suite:
+    for case_index, case in enumerate(suite):
+        if deadline is not None and time.monotonic() >= deadline:
+            not_run_case_ids.extend(item.case_id for item in suite[case_index:])
+            break
+        started_case_ids.append(case.case_id)
         case_started = time.monotonic()
         try:
             validate_payloads_against_metadata(
@@ -259,6 +267,7 @@ def run_golden_suite(
                     exact_names=False,
                     label="Golden case expected output",
                 )
+            inference_requests_attempted += 1
             response = client.infer(
                 case.inputs,
                 request_id=case.case_id,
@@ -353,9 +362,34 @@ def run_golden_suite(
                 )
             )
 
-    return GoldenSuiteReport(
+    report = GoldenSuiteReport(
         target=target,
         model_signature=signature,
         cases=tuple(results),
         elapsed_seconds=time.monotonic() - started,
     )
+    return (
+        report,
+        tuple(started_case_ids),
+        tuple(not_run_case_ids),
+        inference_requests_attempted,
+    )
+
+
+def run_golden_suite(
+    target: TargetConfig,
+    suite: tuple[TestCase, ...],
+    *,
+    policy: Policy | None = None,
+    expected_signature: ModelSignature | None = None,
+    environ: Mapping[str, str] | None = None,
+) -> GoldenSuiteReport:
+    """Run explicit test cases sequentially, with one no-retry POST per case."""
+    report, _started, _not_run, _requests = _run_golden_suite_with_deadline(
+        target,
+        suite,
+        policy=policy,
+        expected_signature=expected_signature,
+        environ=environ,
+    )
+    return report

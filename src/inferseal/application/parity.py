@@ -515,13 +515,14 @@ def _pair_case(
     )
 
 
-def compare_capsule_matrix(
+def _compare_capsule_matrix_with_deadline(
     capsule_path: Path,
     targets: Mapping[str, TargetConfig],
     *,
     environ: Mapping[str, str] | None = None,
-) -> ParityMatrixReport:
-    """Replay a verified capsule once per target and compare all unordered pairs.
+    deadline: float | None = None,
+) -> tuple[ParityMatrixReport, tuple[str, ...]]:
+    """Execute a verified matrix with an optional deadline checked between cases.
 
     Mapping iteration order defines endpoint request order and pair orientation.
     No inference POST is sent unless every discovery and capsule-contract check
@@ -691,7 +692,7 @@ def compare_capsule_matrix(
             if contract_failed
             else "PARITY_CONTRACT_PREFLIGHT_ERROR"
         )
-        return ParityMatrixReport(
+        matrix_report = ParityMatrixReport(
             capsule_sha256=capsule.capsule_sha256,
             capsule_contract_fingerprint=capsule.contract_lock.fingerprint,
             policy_id=capsule.policy.policy_id,
@@ -702,10 +703,15 @@ def compare_capsule_matrix(
             elapsed_seconds=max(0.0, time.monotonic() - started),
             diagnostic_code=diagnostic_code,
         )
+        return matrix_report, case_ids
 
     pair_cases: list[list[ParityCaseComparison]] = [[] for _ in pair_definitions]
+    not_run_case_ids: list[str] = []
 
-    for case in capsule.suite:
+    for case_index, case in enumerate(capsule.suite):
+        if deadline is not None and time.monotonic() >= deadline:
+            not_run_case_ids.extend(item.case_id for item in capsule.suite[case_index:])
+            break
         responses: list[InferenceResponse | None] = [None] * len(target_items)
         errors: list[InferSealError | None] = [None] * len(target_items)
         for target_index, client in enumerate(clients):
@@ -761,13 +767,13 @@ def compare_capsule_matrix(
             ParityPairReport(
                 left_target_id=target_items[left_index][0],
                 right_target_id=target_items[right_index][0],
-                execution_status="COMPLETED",
+                execution_status="NOT_RUN" if not_run_case_ids else "COMPLETED",
                 contract_diff=pair_diff,
                 cases=tuple(cases),
             )
         )
 
-    return ParityMatrixReport(
+    matrix_report = ParityMatrixReport(
         capsule_sha256=capsule.capsule_sha256,
         capsule_contract_fingerprint=capsule.contract_lock.fingerprint,
         policy_id=capsule.policy.policy_id,
@@ -776,4 +782,26 @@ def compare_capsule_matrix(
         pairs=tuple(pair_reports),
         requests_attempted=requests_attempted,
         elapsed_seconds=max(0.0, time.monotonic() - started),
+        diagnostic_code=(
+            "PARITY_DURATION_BUDGET_EXCEEDED" if not_run_case_ids else None
+        ),
     )
+    return matrix_report, tuple(not_run_case_ids)
+
+
+def compare_capsule_matrix(
+    capsule_path: Path,
+    targets: Mapping[str, TargetConfig],
+    *,
+    environ: Mapping[str, str] | None = None,
+) -> ParityMatrixReport:
+    """Replay a verified capsule once per target and compare all unordered pairs.
+
+    Mapping iteration order defines endpoint request order and pair orientation.
+    No inference POST is sent unless every discovery and capsule-contract check
+    passes. The capsule's numeric tolerances (including per-case overrides) apply.
+    """
+    report, _not_run = _compare_capsule_matrix_with_deadline(
+        capsule_path, targets, environ=environ
+    )
+    return report

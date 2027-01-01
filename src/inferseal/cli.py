@@ -22,8 +22,16 @@ from inferseal.application.discovery import discover_target, write_contract_draf
 from inferseal.application.gate import run_gate
 from inferseal.application.golden_testing import run_golden_suite
 from inferseal.application.parity import compare_capsule_matrix
+from inferseal.application.profiled_execution import ProfiledExecutionReport
+from inferseal.application.profiled_runs import (
+    compare_profiled_capsule_matrix,
+    compare_profiled_suite,
+    run_profiled_gate,
+    run_profiled_golden_suite,
+)
 from inferseal.application.replay import replay_capsule
 from inferseal.configuration import load_policy, load_target_config, load_test_suite
+from inferseal.configuration.profile_loader import load_verification_profile
 from inferseal.configuration.target import TargetConfig
 from inferseal.domain.errors import (
     ConfigurationError,
@@ -142,6 +150,66 @@ def _emit_cli_error(output_format: str, message: str, exit_code: ExitCode) -> No
         print(message, file=sys.stderr)
 
 
+def _emit_profiled_execution(
+    report: ProfiledExecutionReport,
+    report_path: Path | None,
+    output_format: str,
+    *,
+    label: str,
+) -> int:
+    """Render and optionally persist the versioned profile execution envelope."""
+    document = report.to_dict()
+    if report_path is not None:
+        write_json_report(report_path, document)
+    selection = report.selection
+    summary = selection.to_dict()["summary"]
+    if not isinstance(summary, dict):
+        raise InferSealError("Profile selection summary is invalid")
+    if output_format == "json":
+        _emit_document(document, output_format, [])
+    else:
+        lines = [
+            f"{label}: {report.outcome.value}",
+            f"Profile: {selection.profile.profile_id}",
+            (
+                f"Selected cases: {summary['selected_case_count']}/"
+                f"{summary['total_case_count']} "
+                f"({summary['coverage_ratio']:.1%} suite coverage)"
+            ),
+            f"Omitted cases: {summary['omitted_case_count']}",
+            f"Inference POST attempts: {report.inference_requests_attempted}/"
+            f"{summary['effective_max_requests']}",
+            f"Cases started: {len(report.started_case_ids)}; NOT_RUN: {len(report.not_run_case_ids)}",
+        ]
+        if report.duration_budget_exceeded:
+            lines.append("WARNING: profile duration budget was exceeded")
+        if report_path is not None:
+            lines.append(f"Complete profile report: {report_path}")
+        if report.not_run_case_ids:
+            lines.append("NOT_RUN case IDs: " + ", ".join(report.not_run_case_ids[:20]))
+            if len(report.not_run_case_ids) > 20:
+                lines.append(
+                    f"... {len(report.not_run_case_ids) - 20} additional IDs recorded in the JSON report"
+                )
+        print("\n".join(lines))
+    if report.outcome is GateOutcome.PASS:
+        return int(ExitCode.SUCCESS)
+    if report.outcome is GateOutcome.FAIL:
+        return int(ExitCode.VERIFICATION_FAILED)
+    return int(ExitCode.EXECUTION_ERROR)
+
+
+def _validate_report_path(path: Path | None, label: str) -> None:
+    if path is None:
+        return
+    if path.exists() or path.is_symlink():
+        raise ConfigurationError(
+            f"{label} already exists; refusing to overwrite evidence"
+        )
+    if not path.parent.exists() or not path.parent.is_dir():
+        raise ConfigurationError(f"{label} parent directory must already exist")
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the currently implemented CLI surface."""
     parser = argparse.ArgumentParser(
@@ -204,6 +272,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     test.add_argument("--target", type=Path, required=True)
     test.add_argument("--suite", type=Path, required=True)
+    test.add_argument(
+        "--profile", help="built-in profile (smoke/standard/deep) or JSON profile path"
+    )
+    test.add_argument(
+        "--report", type=Path, help="create a versioned JSON report (never overwrites)"
+    )
     _add_output_format(test)
 
     benchmark = commands.add_parser(
@@ -226,6 +300,9 @@ def build_parser() -> argparse.ArgumentParser:
     compare.add_argument("--suite", type=Path, required=True)
     compare.add_argument("--atol", type=float, default=0.0)
     compare.add_argument("--rtol", type=float, default=0.0)
+    compare.add_argument(
+        "--profile", help="built-in profile (smoke/standard/deep) or JSON profile path"
+    )
     compare.add_argument("--report", type=Path)
     compare.add_argument(
         "--max-mismatch-examples",
@@ -246,6 +323,9 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="NAME=PATH",
         help="named target configuration; repeat for each endpoint (2–8 targets)",
     )
+    parity.add_argument(
+        "--profile", help="built-in profile (smoke/standard/deep) or JSON profile path"
+    )
     parity.add_argument("--report", type=Path)
     _add_output_format(parity)
 
@@ -262,7 +342,15 @@ def build_parser() -> argparse.ArgumentParser:
     gate.add_argument("--benchmark-requests", type=int, default=100)
     gate.add_argument("--benchmark-warmups", type=int, default=10)
     gate.add_argument("--benchmark-max-duration-seconds", type=float, default=300.0)
-    gate.add_argument("--report", type=Path, required=True)
+    gate.add_argument(
+        "--profile", help="built-in profile (smoke/standard/deep) or JSON profile path"
+    )
+    gate.add_argument(
+        "--report",
+        type=Path,
+        required=True,
+        help="create a gate receipt, or a profiled-execution report when --profile is supplied",
+    )
     _add_output_format(gate)
 
     verify = commands.add_parser(
@@ -401,27 +489,47 @@ def _run_contract_diff(target_path: Path, lock_path: Path, output_format: str) -
     return int(ExitCode.EXECUTION_ERROR)
 
 
-def _run_test(target_path: Path, suite_path: Path, output_format: str) -> int:
+def _run_test(
+    target_path: Path,
+    suite_path: Path,
+    output_format: str,
+    profile_source: str | None = None,
+    report_path: Path | None = None,
+) -> int:
+    _validate_report_path(report_path, "Golden test report")
     target = load_target_config(target_path)
     suite = load_test_suite(suite_path)
-    report = run_golden_suite(target, suite)
-    payload = report.to_dict()
+    if profile_source is not None:
+        profile = load_verification_profile(profile_source)
+        profiled_report = run_profiled_golden_suite(target, suite, profile)
+        return _emit_profiled_execution(
+            profiled_report,
+            report_path,
+            output_format,
+            label="Profiled golden suite",
+        )
+    golden_report = run_golden_suite(target, suite)
+    payload = golden_report.to_dict()
+    if report_path is not None:
+        write_json_report(report_path, payload)
     human = _human_check_summary(
         "Golden suite",
-        report.outcome.value,
+        golden_report.outcome.value,
         {
-            "total": len(report.cases),
-            "passed": report.passed,
-            "failed": report.failed,
-            "errored": report.errored,
+            "total": len(golden_report.cases),
+            "passed": golden_report.passed,
+            "failed": golden_report.failed,
+            "errored": golden_report.errored,
         },
     )
-    for case in report.cases:
+    for case in golden_report.cases:
         human.append(f"  [{case.state.value}] {case.case_id}: {case.summary}")
+    if report_path is not None:
+        human.append(f"Complete JSON report: {report_path}")
     _emit_document(payload, output_format, human)
-    if report.outcome is GateOutcome.PASS:
+    if golden_report.outcome is GateOutcome.PASS:
         return int(ExitCode.SUCCESS)
-    if report.outcome is GateOutcome.FAIL:
+    if golden_report.outcome is GateOutcome.FAIL:
         return int(ExitCode.VERIFICATION_FAILED)
     return int(ExitCode.EXECUTION_ERROR)
 
@@ -481,6 +589,7 @@ def _run_compare(
     report_path: Path | None,
     max_mismatch_examples: int | None,
     output_format: str,
+    profile_source: str | None = None,
 ) -> int:
     if report_path is not None:
         if not report_path.parent.exists() or not report_path.parent.is_dir():
@@ -498,10 +607,31 @@ def _run_compare(
             raise ConfigurationError(
                 "--max-mismatch-examples must be between 0 and 100"
             )
+    baseline_target = load_target_config(baseline_path)
+    candidate_target = load_target_config(candidate_path)
+    suite = load_test_suite(suite_path)
+    if profile_source is not None:
+        if max_mismatch_examples is not None:
+            raise ConfigurationError(
+                "--max-mismatch-examples is not supported with --profile; "
+                "the profiled JSON report preserves complete case details"
+            )
+        profile = load_verification_profile(profile_source)
+        profiled_report = compare_profiled_suite(
+            baseline_target,
+            candidate_target,
+            suite,
+            profile,
+            atol=atol,
+            rtol=rtol,
+        )
+        return _emit_profiled_execution(
+            profiled_report, report_path, output_format, label="Profiled comparison"
+        )
     report = compare_suite(
-        load_target_config(baseline_path),
-        load_target_config(candidate_path),
-        load_test_suite(suite_path),
+        baseline_target,
+        candidate_target,
+        suite,
         atol=atol,
         rtol=rtol,
     )
@@ -575,6 +705,7 @@ def _run_parity(
     target_specs: Sequence[str],
     report_path: Path | None,
     output_format: str,
+    profile_source: str | None = None,
 ) -> int:
     if report_path is not None and (
         not report_path.parent.exists()
@@ -597,6 +728,14 @@ def _run_parity(
             raise ConfigurationError(f"Duplicate parity target ID: {name!r}")
         targets[name] = load_target_config(Path(raw_path))
 
+    if profile_source is not None:
+        profile = load_verification_profile(profile_source)
+        profiled_report = compare_profiled_capsule_matrix(
+            capsule_path, targets, profile
+        )
+        return _emit_profiled_execution(
+            profiled_report, report_path, output_format, label="Profiled runtime parity"
+        )
     report = compare_capsule_matrix(capsule_path, targets)
     document = report.to_dict()
     if report_path is not None:
@@ -664,6 +803,7 @@ def _run_gate(
     benchmark_max_duration_seconds: float,
     report_path: Path,
     output_format: str,
+    profile_source: str | None = None,
 ) -> int:
     if report_path.exists() or report_path.is_symlink():
         raise ConfigurationError(
@@ -679,6 +819,28 @@ def _run_gate(
         if baseline_target_path is None
         else load_target_config(baseline_target_path)
     )
+    if profile_source is not None:
+        if suite is None:
+            raise ConfigurationError("--profile requires --suite for a gate command")
+        profile = load_verification_profile(profile_source)
+        profiled_report = run_profiled_gate(
+            target,
+            policy,
+            suite,
+            profile,
+            contract_lock_path=contract_lock_path,
+            baseline_target=baseline_target,
+            skip_checks=tuple(skip_checks),
+            benchmark_requests=benchmark_requests,
+            benchmark_warmups=benchmark_warmups,
+            benchmark_max_duration_seconds=benchmark_max_duration_seconds,
+        )
+        return _emit_profiled_execution(
+            profiled_report,
+            report_path,
+            output_format,
+            label="Profiled verification gate",
+        )
     report = run_gate(
         target,
         policy,
@@ -931,7 +1093,13 @@ def main(argv: Sequence[str] | None = None) -> int:
                     arguments.target, arguments.lock, arguments.output_format
                 )
         if arguments.command == "test":
-            return _run_test(arguments.target, arguments.suite, arguments.output_format)
+            return _run_test(
+                arguments.target,
+                arguments.suite,
+                arguments.output_format,
+                arguments.profile,
+                arguments.report,
+            )
         if arguments.command == "benchmark":
             return _run_benchmark(
                 arguments.target,
@@ -952,6 +1120,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 arguments.report,
                 arguments.max_mismatch_examples,
                 arguments.output_format,
+                arguments.profile,
             )
         if arguments.command == "parity":
             return _run_parity(
@@ -959,6 +1128,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 arguments.target,
                 arguments.report,
                 arguments.output_format,
+                arguments.profile,
             )
         if arguments.command == "gate":
             return _run_gate(
@@ -973,6 +1143,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 arguments.benchmark_max_duration_seconds,
                 arguments.report,
                 arguments.output_format,
+                arguments.profile,
             )
         if arguments.command == "verify":
             return _run_verify(
