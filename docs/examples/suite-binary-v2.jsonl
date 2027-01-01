@@ -1,0 +1,3 @@
+{"schema_version": "inferseal.suite.v2"}
+{"case_id": "fp16-example", "inputs": [{"name": "half", "datatype": "FP16", "shape": [2], "data": [1.5, -2.0]}]}
+{"case_id": "bytes-example", "inputs": [{"name": "raw", "datatype": "BYTES", "shape": [2], "data": [{"base64": "AP8Q"}, {"base64": ""}]}]}

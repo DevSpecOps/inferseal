@@ -7,11 +7,15 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
 
-from inferseal.configuration.target import TargetConfig
+from inferseal.configuration.target import BinaryTargetConfig, TargetConfig
 from inferseal.domain.errors import HttpStatusError, ProtocolError, ValidationError
 from inferseal.domain.model_signature import ModelSignature
 from inferseal.domain.outcomes import CheckState
-from inferseal.domain.tensors import TensorMetadata, TensorPayload
+from inferseal.domain.tensors import BinaryTensorPayload, TensorMetadata, TensorPayload
+from inferseal.protocols.kserve_v2_binary import (
+    decode_binary_tensor,
+    encode_binary_tensor,
+)
 from inferseal.transport.http_client import HttpResponse, HttpTransport
 
 
@@ -142,6 +146,203 @@ class InferenceResponse:
     elapsed_seconds: float
 
 
+def _parse_binary_response(
+    response: HttpResponse,
+    *,
+    expected_model_name: str,
+    expected_model_version: str | None,
+    expected_request_id: str,
+) -> InferenceResponse:
+    """Split and validate one strict KServe JSON-header + binary-segment response."""
+    content_type = response.headers.get("content-type")
+    if (
+        not isinstance(content_type, str)
+        or content_type.split(";", 1)[0].strip().lower() != "application/octet-stream"
+    ):
+        raise ProtocolError(
+            "Binary inference response Content-Type must be application/octet-stream"
+        )
+    content_length = response.headers.get("content-length")
+    if (
+        not isinstance(content_length, str)
+        or not content_length.isascii()
+        or not content_length.isdecimal()
+        or len(content_length) > 20
+        or int(content_length) != len(response.body)
+    ):
+        raise ProtocolError(
+            "Binary inference response Content-Length does not match the body"
+        )
+    raw_header_length = response.headers.get("inference-header-content-length")
+    if (
+        not isinstance(raw_header_length, str)
+        or not raw_header_length.isascii()
+        or not raw_header_length.isdecimal()
+        or len(raw_header_length) > 20
+    ):
+        raise ProtocolError(
+            "Binary inference response is missing a valid Inference-Header-Content-Length"
+        )
+    header_length = int(raw_header_length)
+    if header_length <= 0 or header_length > len(response.body):
+        raise ProtocolError(
+            "Binary inference response header length is outside the body"
+        )
+    header_bytes = response.body[:header_length]
+    binary_bytes = response.body[header_length:]
+    try:
+        value = json.loads(
+            header_bytes.decode("utf-8", errors="strict"),
+            object_pairs_hook=_reject_duplicate_keys,
+            parse_constant=_reject_non_finite,
+        )
+    except (
+        UnicodeDecodeError,
+        json.JSONDecodeError,
+        ValueError,
+        RecursionError,
+    ) as exc:
+        raise ProtocolError(
+            "Binary inference response header is not strict UTF-8 JSON"
+        ) from exc
+    if not isinstance(value, dict):
+        raise ProtocolError("Binary inference response header must be a JSON object")
+    allowed_fields = {"id", "model_name", "model_version", "parameters", "outputs"}
+    unknown = value.keys() - allowed_fields
+    if unknown:
+        raise ProtocolError(
+            "Binary inference response has unknown fields: "
+            + ", ".join(sorted(unknown))
+        )
+    if "parameters" in value and not isinstance(value["parameters"], dict):
+        raise ProtocolError("Binary inference response parameters must be an object")
+    model_name = _required_string(
+        value.get("model_name"), "model_name", "binary inference"
+    )
+    if model_name != expected_model_name:
+        raise ProtocolError(
+            "Binary inference response model_name does not match target"
+        )
+    model_version: str | None = None
+    if "model_version" in value:
+        model_version = _required_string(
+            value["model_version"], "model_version", "binary inference"
+        )
+        if (
+            expected_model_version is not None
+            and model_version != expected_model_version
+        ):
+            raise ProtocolError(
+                "Binary inference response model_version does not match target"
+            )
+    response_id = _required_string(value.get("id"), "id", "binary inference")
+    if response_id != expected_request_id:
+        raise ProtocolError("Binary inference response id does not match request id")
+    raw_outputs = value.get("outputs")
+    if not isinstance(raw_outputs, list) or not raw_outputs:
+        raise ProtocolError(
+            "Binary inference response outputs must be a non-empty array"
+        )
+
+    outputs: list[TensorPayload] = []
+    offset = 0
+    for index, raw_output in enumerate(raw_outputs):
+        if not isinstance(raw_output, dict):
+            raise ProtocolError(
+                f"Binary inference output {index} must be a JSON object"
+            )
+        allowed_output_fields = {"name", "shape", "datatype", "data", "parameters"}
+        unknown_output_fields = raw_output.keys() - allowed_output_fields
+        if unknown_output_fields:
+            raise ProtocolError(
+                f"Binary inference output {index} has unknown fields: "
+                + ", ".join(sorted(unknown_output_fields))
+            )
+        name = _required_string(
+            raw_output.get("name"), "name", "binary inference output"
+        )
+        datatype = _required_string(
+            raw_output.get("datatype"), "datatype", "binary inference output"
+        )
+        raw_shape = raw_output.get("shape")
+        if not isinstance(raw_shape, list) or any(
+            type(dimension) is not int or dimension < 0 for dimension in raw_shape
+        ):
+            raise ProtocolError(
+                f"Binary inference output {index} shape must contain non-negative integers"
+            )
+        shape = tuple(raw_shape)
+        parameters = raw_output.get("parameters", {})
+        if not isinstance(parameters, dict):
+            raise ProtocolError(
+                f"Binary inference output {index} parameters must be an object"
+            )
+        if "binary_data_size" in parameters:
+            if "data" in raw_output:
+                raise ProtocolError(
+                    f"Binary inference output {index} cannot contain both data and binary_data_size"
+                )
+            size = parameters["binary_data_size"]
+            if type(size) is not int or size < 0:
+                raise ProtocolError(
+                    f"Binary inference output {index} binary_data_size must be a non-negative integer"
+                )
+            if size > len(binary_bytes) - offset:
+                raise ProtocolError(
+                    f"Binary inference output {index} segment is truncated"
+                )
+            segment = binary_bytes[offset : offset + size]
+            offset += size
+            outputs.append(
+                decode_binary_tensor(
+                    name=name,
+                    datatype=datatype,
+                    shape=shape,
+                    segment=segment,
+                )
+            )
+        else:
+            if "data" not in raw_output:
+                raise ProtocolError(
+                    f"Binary inference output {index} requires data or binary_data_size"
+                )
+            if datatype == "FP16":
+                raise ProtocolError(
+                    f"Binary inference output {index} FP16 data must use binary_data_size"
+                )
+            try:
+                outputs.append(
+                    BinaryTensorPayload(
+                        name=name,
+                        datatype=datatype,
+                        shape=shape,
+                        data=raw_output["data"],
+                    )
+                )
+            except ValidationError as exc:
+                raise ProtocolError(
+                    f"Binary inference output {index} JSON tensor is invalid"
+                ) from exc
+
+    if offset != len(binary_bytes):
+        raise ProtocolError(
+            "Binary inference response contains unclaimed trailing bytes"
+        )
+    names = tuple(item.name for item in outputs)
+    if len(names) != len(set(names)):
+        raise ProtocolError(
+            "Binary inference response contains duplicate output tensor names"
+        )
+    return InferenceResponse(
+        model_name=model_name,
+        model_version=model_version,
+        request_id=response_id,
+        outputs=tuple(outputs),
+        status_code=response.status_code,
+        elapsed_seconds=response.elapsed_seconds,
+    )
+
+
 class KServeV2RestClient:
     """Read KServe V2 metadata and issue explicit, single-attempt inference calls."""
 
@@ -258,7 +459,62 @@ class KServeV2RestClient:
             raise ValidationError("Inference requires at least one input tensor")
         if not request_id or request_id.strip() != request_id:
             raise ValidationError("Inference request_id must be non-empty and trimmed")
-        request: dict[str, object] = {
+        if isinstance(self._target, BinaryTargetConfig):
+            binary_inputs: list[dict[str, object]] = []
+            segments: list[bytes] = []
+            remaining = self._target.max_request_bytes
+            for tensor in inputs:
+                segment = encode_binary_tensor(tensor, max_bytes=remaining)
+                remaining -= len(segment)
+                if remaining < 0:
+                    raise ValidationError(
+                        "Binary inference request exceeds target byte limit"
+                    )
+                binary_inputs.append(
+                    {
+                        "name": tensor.name,
+                        "shape": list(tensor.shape),
+                        "datatype": tensor.datatype,
+                        "parameters": {"binary_data_size": len(segment)},
+                    }
+                )
+                segments.append(segment)
+            request: dict[str, object] = {
+                "id": request_id,
+                "inputs": binary_inputs,
+                "parameters": {"binary_data_output": True},
+            }
+            if requested_outputs is not None:
+                if not requested_outputs or len(requested_outputs) != len(
+                    set(requested_outputs)
+                ):
+                    raise ValidationError(
+                        "requested_outputs must be non-empty and unique"
+                    )
+                request["outputs"] = [{"name": name} for name in requested_outputs]
+            header = json.dumps(
+                request,
+                ensure_ascii=False,
+                allow_nan=False,
+                separators=(",", ":"),
+            ).encode("utf-8", errors="strict")
+            response = self._transport.post_binary(
+                f"{self._model_path()}/infer", header, tuple(segments)
+            )
+            self._require_success(response, "model inference")
+            return _parse_binary_response(
+                response,
+                expected_model_name=self._target.model_name,
+                expected_model_version=self._target.model_version,
+                expected_request_id=request_id,
+            )
+
+        if any(isinstance(item, BinaryTensorPayload) for item in inputs):
+            raise ValidationError(
+                "BinaryTensorPayload requires an explicit target.v2 binary transport; "
+                "JSON target.v1 never falls back to base64 JSON"
+            )
+        json_request: dict[str, object] = {
             "id": request_id,
             "inputs": [item.to_dict() for item in inputs],
         }
@@ -267,9 +523,11 @@ class KServeV2RestClient:
                 set(requested_outputs)
             ):
                 raise ValidationError("requested_outputs must be non-empty and unique")
-            request["outputs"] = [{"name": name} for name in requested_outputs]
+            json_request["outputs"] = [{"name": name} for name in requested_outputs]
 
-        response = self._transport.post_json(f"{self._model_path()}/infer", request)
+        response = self._transport.post_json(
+            f"{self._model_path()}/infer", json_request
+        )
         self._require_success(response, "model inference")
         value = _parse_json_object(response, "model inference")
         allowed_response_fields = {

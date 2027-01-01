@@ -1,0 +1,7 @@
+{
+  "schema_version": "inferseal.target.v2",
+  "protocol": "kserve-v2-rest",
+  "base_url": "https://inference.example",
+  "model_name": "model",
+  "tensor_data_format": "binary"
+}

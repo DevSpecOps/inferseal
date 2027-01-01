@@ -30,7 +30,11 @@ from inferseal.configuration.suite_loader import (
     SUITE_SCHEMA,
     load_test_suite,
 )
-from inferseal.domain.errors import ConfigurationError, InferSealError, IntegrityError
+from inferseal.domain.errors import (
+    ConfigurationError,
+    InferSealError,
+    IntegrityError,
+)
 from inferseal.domain.policy import Policy
 from inferseal.domain.test_cases import TestCase
 from inferseal.evidence.canonical_json import (
@@ -38,9 +42,15 @@ from inferseal.evidence.canonical_json import (
     canonical_json_bytes,
     canonical_sha256,
 )
-from inferseal.evidence.input_fingerprints import policy_document, suite_document
+from inferseal.evidence.input_fingerprints import (
+    policy_document,
+    suite_document,
+    suite_schema_version,
+)
 
 CAPSULE_SCHEMA = "inferseal.capsule.v1"
+CAPSULE_SCHEMA_V2 = "inferseal.capsule.v2"
+CAPSULE_FORMAT_VERSION_V2 = 2
 CAPSULE_EXTENSION = ".iscapsule"
 MANIFEST_MEMBER = "manifest.json"
 CONTRACT_MEMBER = "contract.lock.json"
@@ -126,7 +136,10 @@ def _suite_jsonl_bytes(suite: tuple[TestCase, ...]) -> bytes:
     cases = document.get("cases")
     if not isinstance(cases, list):
         raise ConfigurationError("Selected suite could not be serialized")
-    lines = [canonical_json_bytes({"schema_version": SUITE_SCHEMA})]
+    schema_version = document.get("schema_version")
+    if schema_version not in {SUITE_SCHEMA, "inferseal.suite.v2"}:
+        raise ConfigurationError("Selected suite schema version is unsupported")
+    lines = [canonical_json_bytes({"schema_version": schema_version})]
     lines.extend(canonical_json_bytes(case) for case in cases)
     payload = b"\n".join(lines) + b"\n"
     if len(payload) > MAX_SUITE_BYTES:
@@ -154,10 +167,12 @@ def _build_manifest(
     case_ids: tuple[str, ...],
     policy: Policy,
     contract_lock: ContractLock,
+    schema_version: str = CAPSULE_SCHEMA,
+    format_version: int = 1,
 ) -> dict[str, object]:
     manifest: dict[str, object] = {
-        "schema_version": CAPSULE_SCHEMA,
-        "format_version": 1,
+        "schema_version": schema_version,
+        "format_version": format_version,
         "tool_version": __version__,
         "archive_profile": {
             "container": "zip",
@@ -297,11 +312,15 @@ def export_capsule(
         raise ConfigurationError(
             f"Capsule expanded content exceeds {MAX_CAPSULE_EXPANDED_BYTES} bytes"
         )
+    suite_version = suite_schema_version(selected)
+    is_v2 = suite_version == "inferseal.suite.v2"
     manifest = _build_manifest(
         members,
         case_ids=case_ids,
         policy=policy,
         contract_lock=contract_lock,
+        schema_version=CAPSULE_SCHEMA_V2 if is_v2 else CAPSULE_SCHEMA,
+        format_version=CAPSULE_FORMAT_VERSION_V2 if is_v2 else 1,
     )
     archive_payload = _archive_bytes(members, manifest)
     _write_capsule_exclusive(path, archive_payload)
@@ -417,10 +436,18 @@ def _parse_manifest(raw: bytes) -> dict[str, Any]:
         raise IntegrityError("Capsule manifest is not strict UTF-8 JSON") from exc
     _validate_finite_tree(manifest)
     value = _exact_object(manifest, _REQUIRED_MANIFEST_KEYS, "manifest")
+    schema_version = value["schema_version"]
+    expected_format_version = (
+        1
+        if schema_version == CAPSULE_SCHEMA
+        else CAPSULE_FORMAT_VERSION_V2
+        if schema_version == CAPSULE_SCHEMA_V2
+        else None
+    )
     if (
-        value["schema_version"] != CAPSULE_SCHEMA
+        expected_format_version is None
         or type(value["format_version"]) is not int
-        or value["format_version"] != 1
+        or value["format_version"] != expected_format_version
     ):
         _fail("Capsule manifest version is not supported")
     if not isinstance(value["tool_version"], str) or not value["tool_version"]:
@@ -544,6 +571,24 @@ def load_capsule(path: Path) -> ReplayCapsule:
         _fail(f"Capsule archive exceeds {MAX_CAPSULE_ARCHIVE_BYTES} bytes")
     members = _read_archive_members(raw)
     manifest = _parse_manifest(members[MANIFEST_MEMBER])
+    try:
+        suite_first_line = members[SUITE_MEMBER].splitlines()[0]
+        suite_header = json.loads(
+            suite_first_line.decode("utf-8", errors="strict"),
+            object_pairs_hook=_reject_duplicate_keys,
+            parse_constant=_reject_non_finite,
+        )
+    except (IndexError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+        raise IntegrityError("Capsule suite header is invalid") from exc
+    if not isinstance(suite_header, dict) or set(suite_header) != {"schema_version"}:
+        _fail("Capsule suite header is invalid")
+    expected_suite_schema = (
+        "inferseal.suite.v2"
+        if manifest["schema_version"] == CAPSULE_SCHEMA_V2
+        else SUITE_SCHEMA
+    )
+    if suite_header.get("schema_version") != expected_suite_schema:
+        _fail("Capsule manifest and suite schema versions do not match")
 
     descriptors = manifest["members"]
     if not isinstance(descriptors, dict):

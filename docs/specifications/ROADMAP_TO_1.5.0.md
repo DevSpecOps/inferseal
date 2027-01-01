@@ -3,7 +3,7 @@
 - Document ID: IG-ROADMAP-150
 - Version: 1.0.0
 - Status: OWNER-DIRECTED EXECUTION PLAN (2027-01-01)
-- Baseline: `main` at `c064fbbf0064c39c7ed485eeefeca5cb58c14a4f`
+- Baseline: `main` after Phase 11 merge `f853449`
 - Release target: `1.5.0`
 
 This plan turns the accepted post-MVP candidates into five ordered engineering milestones. The minor numbers below are planning checkpoints, not independent PyPI releases: do not create or publish `1.1.0`, `1.2.0`, `1.3.0` or `1.4.0`. Keep the published package at `1.0.0` until the complete `1.5.0` release candidate is ready. This preserves one cumulative, auditable feature line and avoids publishing partially integrated transports or trust features.
@@ -23,8 +23,8 @@ This plan turns the accepted post-MVP candidates into five ordered engineering m
 | Phase | Planning checkpoint | Scope | Exit evidence |
 |---|---:|---|---|
 | 10 | 1.0.0 development line | N-way Runtime Parity Matrix | **Complete**; PR #17 merged as `c064fbb`; hosted baseline checks green. |
-| 11 | 1.1.0 | Verification Profiles with honest budgets | **Implementation complete locally; hosted PR validation pending.** The versioned profile and execution-report schemas, deterministic selector, request/time budgets, and CLI/API wrappers are implemented on `feature/phase-11-verification-profiles`. Full regression (**355 passed, 559 subtests**), local static/security/schema checks and wheel/sdist + clean-install/package validation are green. Hosted PR validation remains pending. |
-| 12 | 1.2.0 | KServe V2 HTTP Binary Tensor Data Extension | Strict bounded body framing/codec; explicit opt-in; JSON default unchanged; byte-level interoperability fixtures and live-compatible smoke test. |
+| 11 | 1.1.0 | Verification Profiles with honest budgets | **Complete**; PR #19 merged to `main` as `f853449`; hosted run `53130927698` passed all three mandatory baseline checks. Full local regression passed 355 tests / 559 subtests. |
+| 12 | 1.2.0 | KServe V2 HTTP Binary Tensor Data Extension | **Local implementation and gates complete on the Phase 12 branch; PR/hosted CI still pending.** Focused and full regression suites, static/security/schema checks, wheel/sdist validation and clean installed-package checks pass. Independent-server interoperability is reserved for Phase 15. |
 | 13 | 1.3.0 | KServe V2 gRPC transport | Separate transport adapter using the published proto; optional `[grpc]` extra; parity of discovery/inference semantics with REST; TLS/deadline/status/no-retry tests. |
 | 14 | 1.4.0 | Detached artifact signatures | DSSE envelopes and in-toto Statement payloads for receipts/capsules; optional `[signing]` extra; offline trust-key verification, multi-signature threshold and tamper tests. |
 | 15 | 1.5.0 | End-to-end interoperability, evidence and release hardening | All features compose without weakening invariants; full compatibility/security review; exact 1.5.0 candidate and complete 25-job release matrix. |
@@ -52,15 +52,15 @@ This plan turns the accepted post-MVP candidates into five ordered engineering m
 ### Deliverables
 
 - Implement the official Binary Tensor Data Extension over the existing standard-library HTTP transport. Require explicit configuration/CLI opt-in; JSON remains the default and existing v1 target configuration semantics remain unchanged.
-- Introduce a versioned target/transport configuration schema rather than adding fields to `target.v1`.
+- Introduce `target.v2` with explicit binary opt-in rather than adding fields to `target.v1`. The legacy `load_target_config` remains v1-only; the additive transport-aware loader accepts v1 JSON or v2 binary.
 - Parse and emit the JSON header plus contiguous binary tensor segments using `Inference-Header-Content-Length` and each tensor's `binary_data_size`. Validate header length, total body length, tensor ordering, exact byte counts, size limits, data types, element counts and response framing before interpreting tensor bytes.
 - Encode/decode little-endian, row-major values with no padding or stride. Handle BYTES length prefixes according to the protocol. Do not guess missing/contradictory binary metadata.
-- Introduce `suite.v2` and, where needed, a new capsule format/version for FP16 test data. Keep every `suite.v1` and capsule-v1 reader/writer behavior unchanged; no implicit migration or in-place rewrite.
+- Introduce `suite.v2` for FP16 and canonical base64 BYTES test data, and `capsule.v2` when a suite actually requires v2. Keep every `suite.v1` and capsule-v1 reader/writer behavior unchanged; no implicit migration or in-place rewrite. Distinguish JSON-target and binary-target fingerprints without changing historical v1 target fingerprints.
 - Initially support only the documented and tested KServe tensor types. Any unsupported type, malformed binary frame or inconsistent metadata yields an explicit ERROR and no fabricated comparison result.
 
 ### Exit gate
 
-- Golden byte fixtures for every supported datatype, empty/zero-sized dimensions, multiple binary and JSON tensors in one request, FP16, BYTES, malformed lengths, truncation, surplus bytes, overflow and response-limit cases.
+- Golden byte fixtures and local HTTP-socket tests for every supported REST datatype, zero-sized dimensions, FP16, BYTES, malformed lengths, truncation, surplus bytes, overflow and response-limit cases. Require and validate `Content-Type`, exact `Content-Length` and `Inference-Header-Content-Length`; reject FP16 carried as JSON output data. A separately implemented inference-server smoke is an explicit Phase 15 integration gate, not claimed by the local fixture suite.
 - Local HTTP integration fixtures prove exact wire order and no POST retries/redirects. Compatible MLServer/Triton smoke test is recorded where available.
 - JSON-only mode regression remains byte/behavior compatible; no changes to published v1 schema resources.
 
@@ -71,6 +71,7 @@ This plan turns the accepted post-MVP candidates into five ordered engineering m
 - Add a dedicated gRPC transport adapter implementing the official KServe/Open Inference Protocol service methods for server liveness/readiness/metadata, model readiness/metadata and unary model inference.
 - Use the protocol's published `.proto` definitions and pin the upstream source revision used to generate client stubs. Do not hand-roll HTTP/2 or protobuf wire handling.
 - Keep gRPC opt-in through an explicit `grpc` target-v2 transport and a narrowly scoped `inferseal[grpc]` optional extra. The base install and REST-only import path must not import or require `grpcio`/`protobuf`.
+- Implement the protocol's raw-content representation for both `FP16` and `BF16`; the current gRPC proto explicitly requires those datatypes to use raw input/output contents. Do not infer this gRPC rule into the REST JSON datatype allowlist.
 - Define clear TLS, CA trust and optional client-certificate handling; never put credential material in reports. Apply per-RPC deadlines, bounded message sizes, sequential calls and no automatic inference retries. Map gRPC status failures into existing PASS/FAIL/ERROR semantics without treating transport success as model correctness.
 - Reuse the same domain tensor, contract, comparison, profile and report services as REST; transport-specific code must not fork outcome semantics.
 
@@ -124,3 +125,6 @@ This plan turns the accepted post-MVP candidates into five ordered engineering m
 - [in-toto Attestation v1 envelope](https://github.com/in-toto/attestation/blob/main/spec/v1/envelope.md) — recommended authenticated envelope shape and multiple-signature requirements.
 
 These documents are living upstream specifications. Re-check their current revisions, compatibility notes and security advisories during Phase 12–14 implementation and again in the Phase 15 Pre-RC review; the references are not a claim that the current project already implements those extensions.
+
+
+The post-1.5.0 major-release direction is defined in [Roadmap to 2.0.0](ROADMAP_TO_2.0.0.md) and [ADR-0025](../adr/ADR-0025-roadmap-to-2.0.0.md).

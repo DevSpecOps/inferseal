@@ -85,8 +85,12 @@ EXPECTED_PUBLIC_API_EXPORTS = (
     "ModelSignature",
     "Policy",
     "TargetConfig",
+    "BinaryTargetConfig",
+    "load_transport_target_config",
+    "transport_target_config_from_mapping",
     "TensorMetadata",
     "TensorPayload",
+    "BinaryTensorPayload",
     "TestCase",
     "UnsupportedCapabilityError",
     "calculate_coverage",
@@ -207,6 +211,10 @@ EXPECTED_FUNCTION_PARAMETERS = {
     ),
     "load_policy": (("path", "POSITIONAL_OR_KEYWORD", _REQUIRED),),
     "load_target_config": (("path", "POSITIONAL_OR_KEYWORD", _REQUIRED),),
+    "load_transport_target_config": (("path", "POSITIONAL_OR_KEYWORD", _REQUIRED),),
+    "transport_target_config_from_mapping": (
+        ("value", "POSITIONAL_OR_KEYWORD", _REQUIRED),
+    ),
     "load_test_suite": (("path", "POSITIONAL_OR_KEYWORD", _REQUIRED),),
     "build_contract_draft": (("signature", "POSITIONAL_OR_KEYWORD", _REQUIRED),),
     "discover_target": (
@@ -282,6 +290,8 @@ EXPECTED_FUNCTION_SIGNATURES = {
     "write_contract_lock": "(path: 'Path', signature: 'ModelSignature') -> 'Path'",
     "load_policy": "(path: 'Path') -> 'Policy'",
     "load_target_config": "(path: 'Path') -> 'TargetConfig'",
+    "load_transport_target_config": "(path: 'Path') -> 'TargetConfig'",
+    "transport_target_config_from_mapping": "(value: 'dict[str, object]') -> 'TargetConfig'",
     "load_test_suite": "(path: 'Path') -> 'tuple[TestCase, ...]'",
     "build_contract_draft": "(signature: 'ModelSignature') -> 'dict[str, object]'",
     "discover_target": "(target: 'TargetConfig', *, environ: 'Mapping[str, str] | None' = None) -> 'DiscoveryReport'",
@@ -314,6 +324,8 @@ EXPECTED_FUNCTION_RETURN_ANNOTATIONS = {
     "write_contract_lock": "Path",
     "load_policy": "Policy",
     "load_target_config": "TargetConfig",
+    "load_transport_target_config": "TargetConfig",
+    "transport_target_config_from_mapping": "TargetConfig",
     "load_test_suite": "tuple[TestCase, ...]",
     "build_contract_draft": "dict[str, object]",
     "discover_target": "DiscoveryReport",
@@ -327,6 +339,20 @@ EXPECTED_FUNCTION_RETURN_ANNOTATIONS = {
 }
 
 EXPECTED_DATACLASS_FIELDS = {
+    "BinaryTargetConfig": (
+        "base_url",
+        "model_name",
+        "model_version",
+        "auth_env",
+        "ca_bundle",
+        "connect_timeout_seconds",
+        "read_timeout_seconds",
+        "max_request_bytes",
+        "max_response_bytes",
+        "protocol",
+        "tensor_data_format",
+    ),
+    "BinaryTensorPayload": ("name", "datatype", "shape", "data"),
     "BenchmarkReport": (
         "target",
         "case_id",
@@ -574,6 +600,8 @@ EXPECTED_DATACLASS_FIELDS = {
 }
 
 EXPECTED_DATACLASS_CONSTRUCTORS = {
+    "BinaryTargetConfig": "(base_url: 'str', model_name: 'str', model_version: 'str | None' = None, auth_env: 'str | None' = None, ca_bundle: 'str | None' = None, connect_timeout_seconds: 'float' = 5.0, read_timeout_seconds: 'float' = 30.0, max_request_bytes: 'int' = 1048576, max_response_bytes: 'int' = 8388608, protocol: 'str' = 'kserve-v2-rest', tensor_data_format: 'str' = 'binary') -> None",
+    "BinaryTensorPayload": "(name: 'str', datatype: 'str', shape: 'tuple[int, ...]', data: 'TensorData') -> None",
     "BenchmarkReport": "(target: 'TargetConfig', case_id: 'str', requested_samples: 'int', requested_warmups: 'int', completed_samples_ns: 'tuple[int, ...]', completed_warmups: 'int', model_signature: 'ModelSignature | None', elapsed_seconds: 'float', max_duration_seconds: 'float', diagnostic_code: 'str | None' = None, error_summary: 'str | None' = None, budget_exceeded: 'bool' = False) -> None",
     "CapsuleVerification": "(capsule_sha256: 'str', archive_bytes: 'int', case_ids: 'tuple[str, ...]', policy_id: 'str', contract_fingerprint: 'str', member_count: 'int') -> None",
     "ReplayCapsule": "(manifest: 'Mapping[str, Any]', suite: 'tuple[TestCase, ...]', policy: 'Policy', contract_lock: 'ContractLock', capsule_sha256: 'str', archive_bytes: 'int') -> None",
@@ -733,6 +761,20 @@ def _parameter_snapshot(function: object) -> tuple[tuple[str, str, str], ...]:
 
 
 EXPECTED_DATACLASS_FIELD_TYPES = {
+    "BinaryTargetConfig": (
+        "str",
+        "str",
+        "str | None",
+        "str | None",
+        "str | None",
+        "float",
+        "float",
+        "int",
+        "int",
+        "str",
+        "str",
+    ),
+    "BinaryTensorPayload": ("str", "str", "tuple[int, ...]", "TensorData"),
     "BenchmarkReport": (
         "TargetConfig",
         "str",
@@ -1147,8 +1189,14 @@ class PythonApiCompatibilityTests(unittest.TestCase):
             "ModelSignature": signature,
             "Policy": policy,
             "TargetConfig": target,
+            "BinaryTargetConfig": public_api.BinaryTargetConfig(
+                base_url="https://example.test", model_name="model"
+            ),
             "TensorMetadata": tensor,
             "TensorPayload": payload,
+            "BinaryTensorPayload": public_api.BinaryTensorPayload(
+                "x", "FP16", (1,), [1.0]
+            ),
             "TestCase": case,
         }
         self.assertEqual(

@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 from typing import Any
 
-from inferseal.configuration.target import TargetConfig
+from inferseal.configuration.target import BinaryTargetConfig, TargetConfig
 from inferseal.domain.policy import Policy
 from inferseal.domain.test_cases import TestCase
 from inferseal.evidence.canonical_json import canonical_sha256
@@ -13,8 +14,7 @@ from inferseal.evidence.canonical_json import canonical_sha256
 
 def redacted_target_document(target: TargetConfig) -> dict[str, object]:
     """Return the relevant target config without paths or auth-variable names."""
-    return {
-        "schema_version": "inferseal.target-fingerprint.v1",
+    document: dict[str, object] = {
         "protocol": target.protocol,
         "base_url": target.base_url,
         "model_name": target.model_name,
@@ -36,6 +36,12 @@ def redacted_target_document(target: TargetConfig) -> dict[str, object]:
             else hashlib.sha256(str(target.ca_bundle).encode("utf-8")).hexdigest()
         ),
     }
+    if isinstance(target, BinaryTargetConfig):
+        document["schema_version"] = "inferseal.target-fingerprint.v2"
+        document["tensor_data_format"] = target.tensor_data_format
+    else:
+        document["schema_version"] = "inferseal.target-fingerprint.v1"
+    return document
 
 
 def policy_document(policy: Policy) -> dict[str, object]:
@@ -55,7 +61,24 @@ def policy_document(policy: Policy) -> dict[str, object]:
 def _json_data(value: object) -> object:
     if isinstance(value, tuple):
         return [_json_data(item) for item in value]
+    if isinstance(value, bytes):
+        return {"base64": base64.b64encode(value).decode("ascii")}
     return value
+
+
+def _contains_bytes(value: object) -> bool:
+    if isinstance(value, tuple):
+        return any(_contains_bytes(item) for item in value)
+    return isinstance(value, bytes)
+
+
+def suite_schema_version(suite: tuple[TestCase, ...]) -> str:
+    """Use suite v2 only when a value cannot be represented by suite v1 JSON."""
+    for case in suite:
+        for tensor in (*case.inputs, *(case.expected_outputs or ())):
+            if tensor.datatype == "FP16" or _contains_bytes(tensor.data):
+                return "inferseal.suite.v2"
+    return "inferseal.suite.v1"
 
 
 def suite_document(suite: tuple[TestCase, ...]) -> dict[str, object]:
@@ -90,7 +113,7 @@ def suite_document(suite: tuple[TestCase, ...]) -> dict[str, object]:
         if case.rtol is not None:
             item["rtol"] = case.rtol
         cases.append(item)
-    return {"schema_version": "inferseal.suite.v1", "cases": cases}
+    return {"schema_version": suite_schema_version(suite), "cases": cases}
 
 
 def input_fingerprints(

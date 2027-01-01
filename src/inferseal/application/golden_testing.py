@@ -17,7 +17,12 @@ from inferseal.domain.errors import (
 from inferseal.domain.model_signature import ModelSignature
 from inferseal.domain.outcomes import CheckState, GateOutcome
 from inferseal.domain.policy import Policy
-from inferseal.domain.tensors import TensorData, TensorMetadata, TensorPayload
+from inferseal.domain.tensors import (
+    TensorData,
+    TensorMetadata,
+    TensorPayload,
+    TensorScalar,
+)
 from inferseal.domain.test_cases import TestCase
 from inferseal.protocols.kserve_v2_rest import InferenceResponse, KServeV2RestClient
 from inferseal.transport.http_client import HttpTransport
@@ -109,7 +114,7 @@ class GoldenSuiteReport:
         }
 
 
-def _flatten(value: TensorData) -> Iterator[str | int | float | bool]:
+def _flatten(value: TensorData) -> Iterator[TensorScalar]:
     if isinstance(value, tuple):
         for item in value:
             yield from _flatten(item)
@@ -182,7 +187,7 @@ def _compare_outputs(
         for expected_value, actual_value in zip(
             reference_values, observed_values, strict=True
         ):
-            if reference.datatype in {"FP32", "FP64"}:
+            if reference.datatype in {"FP16", "FP32", "FP64"}:
                 # Datatype validation guarantees finite numeric values and excludes bool.
                 difference = abs(float(actual_value) - float(expected_value))
                 limit = atol + rtol * abs(float(expected_value))
