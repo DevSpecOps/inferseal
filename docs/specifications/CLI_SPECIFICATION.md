@@ -17,10 +17,10 @@ All commands use stable exit codes: `0` success/PASS, `1` verification FAIL, `2`
 
 ```text
 inferseal discover --target target.json [--contract-out contract-draft.json] [--format human|json]
-inferseal inspect --target target.json [--format human|json]
+inferseal inspect --target target.json [--contract-out contract-draft.json] [--format human|json]
 ```
 
-Read-only KServe V2 discovery. Uses GET requests only. `inspect` is an alias of `discover`. Optional draft contract output uses exclusive-create and does not issue inference POST requests. Human output lists each check and coverage; JSON emits the full versioned discovery report.
+Read-only KServe V2 discovery. Uses GET requests only. `inspect` is an alias of `discover` and accepts the same options, including `--contract-out`. Optional draft contract output uses exclusive-create and does not issue inference POST requests. Human output lists each check and coverage; JSON emits the full versioned discovery report.
 
 ## Contract lock
 

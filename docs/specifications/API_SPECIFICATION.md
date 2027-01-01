@@ -16,7 +16,7 @@ The published `0.5.0` Python API was pre-1.0 and could change incompatibly. The 
 
 ### 2.1 `inferseal`
 
-The package root defines `__all__` and currently exports:
+The package root defines `__all__` and currently exports 16 public names:
 
 - Domain/value types: `CheckResult`, `CheckState`, `ExitCode`, `GateCoverage`, `GateOutcome`, `ModelSignature`, `Policy`, `TargetConfig`, `TensorMetadata`, `TensorPayload`, `TestCase`.
 - Exceptions: `InferSealError`, `HttpStatusError`, `UnsupportedCapabilityError`.
@@ -26,7 +26,7 @@ This root namespace is intentionally smaller than the full application API.
 
 ### 2.2 `inferseal.public_api`
 
-The module defines an explicit `__all__` and is the current aggregate application interface. The 0.5.0 exports are grouped below.
+The module defines an explicit `__all__` containing 53 public names and is the current aggregate application interface. The current 1.0.0 candidate exports are grouped below. The published 0.5.0 package remains the historical pre-1.0 API baseline.
 
 **Discovery**
 
