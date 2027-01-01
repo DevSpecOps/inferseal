@@ -12,7 +12,7 @@ on:
         required: true
         default: false
       run_apple_silicon_optional:
-        description: Run the optional, non-blocking Apple Silicon test (useful for patch milestones)
+        description: Run the optional, non-blocking Apple Silicon verification (CPython 3.11-3.15)
         type: boolean
         required: true
         default: false
@@ -165,16 +165,16 @@ jobs:
       - name: Run complete test suite
         run: python -m pytest -q
 
-  apple_silicon:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_full_gate || github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'major-release') }}
-    name: Mandatory Apple Silicon ARM64 (CPython 3.11-3.15)
+  apple_silicon_optional:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_apple_silicon_optional && !inputs.run_full_gate }}
+    name: Optional Apple Silicon ARM64 verification (CPython 3.11-3.15)
     runs-on: macos-26
     timeout-minutes: 90
     concurrency:
-      group: inferseal-apple-silicon-${{ github.event.pull_request.number || github.ref }}
+      group: inferseal-optional-apple-silicon-${{ github.ref }}
       cancel-in-progress: true
     steps:
-      - name: Check out source
+      - name: Check out selected ref
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Python 3.11
@@ -193,6 +193,7 @@ jobs:
 
       - name: Run full test suite (CPython 3.11)
         run: python -m pytest -q
+
       - name: Set up Python 3.12
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -206,6 +207,7 @@ jobs:
 
       - name: Run full test suite (CPython 3.12)
         run: python -m pytest -q
+
       - name: Set up Python 3.13
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -219,6 +221,7 @@ jobs:
 
       - name: Run full test suite (CPython 3.13)
         run: python -m pytest -q
+
       - name: Set up Python 3.14
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -232,6 +235,7 @@ jobs:
 
       - name: Run full test suite (CPython 3.14)
         run: python -m pytest -q
+
       - name: Set up Python 3.15
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -244,28 +248,4 @@ jobs:
         run: pip-audit --requirement requirements-test.lock --require-hashes --progress-spinner off
 
       - name: Run full test suite (CPython 3.15)
-        run: python -m pytest -q
-
-  apple_silicon_optional:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_apple_silicon_optional && !inputs.run_full_gate }}
-    name: Optional Apple Silicon test (non-blocking)
-    runs-on: macos-26
-    continue-on-error: true
-    timeout-minutes: 30
-    steps:
-      - name: Check out selected ref
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.11"
-
-      - name: Install test runner
-        run: python -m pip install --require-hashes -r requirements-test.lock
-
-      - name: Audit the selected platform/interpreter test dependencies
-        run: pip-audit --requirement requirements-test.lock --require-hashes --progress-spinner off
-
-      - name: Run complete test suite on Apple Silicon
         run: python -m pytest -q

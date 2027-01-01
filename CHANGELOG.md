@@ -4,7 +4,7 @@ All notable user-facing changes to InferSeal are recorded here.
 
 ## 1.0.0 — Major release candidate (2026-12-31)
 
-Source candidate prepared on `feature/phase-9-stabilization-1.0.0`. **Not yet published.** Release is blocked on the complete 30-job OS/architecture × CPython 3.11–3.15 matrix, final owner review of recorded residual risks and the exact-tag release workflow.
+Source candidate prepared on `feature/phase-9-stabilization-1.0.0`. **Not yet published.** Owner has accepted the documented Phase 9 residual risks. Release requires the 25-configuration mandatory OS/architecture × CPython 3.11–3.15 matrix, final PR review and the exact-tag release workflow. Apple Silicon ARM64 is temporarily optional/non-blocking pending normalization of test-machine infrastructure.
 
 ### Compatibility contract
 
@@ -17,10 +17,10 @@ Source candidate prepared on `feature/phase-9-stabilization-1.0.0`. **Not yet pu
 
 ### Supply-chain and security
 
-- Hash-locked development and test toolchains; `pip-audit` checks both full dependency graphs and each platform/interpreter matrix environment.
+- Hash-locked development and test toolchains; `pip-audit` checks both full dependency graphs and each mandatory platform/interpreter environment.
 - Pinned setuptools 84.2.1 build backend; wheel/sdist are built with `--no-isolation` from the verified lock.
 - CI actions pinned to immutable commit SHAs and Node 24 runtime.
-- Threat model includes tested controls and explicit residual-risk register; owner review remains required before RC.
+- Threat model includes tested controls and explicit residual-risk register; owner accepted the documented residual risks for the 1.0.0 release on 2027-01-01.
 
 ### Release boundary
 

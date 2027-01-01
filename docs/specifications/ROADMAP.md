@@ -88,11 +88,11 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 ## Phase 7 — Quality and security closure
 
-**Implementation status:** merged in PR #10 (`b8f4e25`). Local gates and all three required hosted baseline jobs passed. The full 30-job matrix remains configured for the `1.0.0` major-release checkpoint and has not been run yet.
+**Implementation status:** merged in PR #10 (`b8f4e25`). Local gates and all three required hosted baseline jobs passed. The 25-configuration matrix is mandatory for the `1.0.0` major-release checkpoint; Apple Silicon remains optional/non-blocking under the temporary infrastructure exception.
 
 - Human-readable CLI default, `--format json`, `inspect` alias and versioned CLI error envelope.
 - Bounded line-by-line JSONL suite parsing; no full source-text/splitlines duplication.
-- Support contract for CPython 3.11–3.15 and six OS/architecture pairs; distinguish configured matrix from completed test evidence.
+- Support intent for CPython 3.11–3.15 across six OS/architecture pairs; distinguish the 25-configuration mandatory release gate from optional Apple Silicon evidence and from completed test results.
 - Full tests, type/lint/security and filesystem supply-chain scan; wheel/sdist, metadata, clean install and all schema resources.
 - Review NFR/FR traceability, threat model, KServe protocol compatibility and platform lifecycle.
 
@@ -113,7 +113,7 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 ## Phase 9 — Stabilization and `1.0.0` major-release closure
 
-**Implementation status:** `1.0.0` Production/Stable candidate prepared on `feature/phase-9-stabilization-1.0.0`; local acceptance passed and version metadata is set. No major-release matrix has been run yet, and no 1.0.0 API/schema freeze is declared until owner review and all 30 major matrix legs pass.
+**Implementation status:** `1.0.0` Production/Stable candidate prepared on `feature/phase-9-stabilization-1.0.0`; local acceptance passed and version metadata is set. The owner-approved mandatory major-release matrix contains 25 configurations; Apple Silicon is temporarily optional/non-blocking until test-machine infrastructure normalizes. No 1.0.0 API/schema freeze is declared until the accepted compatibility decisions, all 25 mandatory legs and final owner review are complete.
 
 - Reconcile and freeze the public API export list, exception guarantees, dataclass mutability and function signatures; back the decisions with compatibility tests. Candidate decisions and tests are recorded in ADR-0019 and `tests/test_public_contract.py`; final review remains open.
 - Bound interpreter metadata to the actually tested CPython set (or expand the matrix before advertising additional interpreters).
@@ -123,10 +123,10 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 - Approve a documented 1.x deprecation and migration policy; preserve frozen contracts for the full 1.x line.
 - Refresh the competitive and threat-model reviews; resolve all critical/high findings or document explicitly approved mitigations. Initial Phase 9 refreshes are in `docs/competitive/COMPETITIVE_MATRIX.md` and `docs/security/THREAT_MODEL.md`; repeat the source/advisory review before RC.
 - Re-run the KServe/Open Inference Protocol, CPython lifecycle, GitHub runner/action, JSON Schema, dependency/security advisory and PyPI OIDC forward-compatibility review before RC freeze. The initial 2026-12-31 review is recorded in `PHASE9_FORWARD_COMPATIBILITY_REVIEW.md`; it is not the final RC review.
-- Run all 30 mandatory OS/architecture × CPython 3.11–3.15 configurations against the exact `v1.0.0` candidate/tag; five Apple Silicon versions execute sequentially on one native M1 runner. Every leg, including macOS Intel and Apple Silicon, must pass.
+- Run all 25 mandatory OS/architecture × CPython 3.11–3.15 configurations against the exact `v1.0.0` candidate/tag across Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel. Apple Silicon remains a manually dispatched optional/non-blocking lane across five Python versions until test-machine infrastructure normalizes.
 - Publish `1.0.0` only after the full exact-tag matrix, baseline tests, static/security and packaging gates pass.
 
-**Exit gate:** documented API/schema compatibility freeze, migration/deprecation policy, full 30-configuration exact-tag gate PASS, and successful OIDC PyPI publication of `1.0.0`.
+**Exit gate:** documented API/schema compatibility freeze, migration/deprecation policy, all 25 mandatory configurations passing on the exact tag, and successful OIDC PyPI publication of `1.0.0`. Apple Silicon is non-blocking under the temporary owner-approved exception.
 
 ## Post-MVP candidates
 

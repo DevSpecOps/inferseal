@@ -1,58 +1,47 @@
-# ADR-0020: Serialize the Mandatory Apple Silicon Major-Release Gate
+# ADR-0020: Keep Apple Silicon Verification Available but Non-Blocking
 
-- Status: PROPOSED — implementation and hosted acceptance criteria PASS; owner ratification pending
-- Decision date: 2026-12-31
+- Status: ACCEPTED WITH TEMPORARY NON-BLOCKING SCOPE
+- Decision date: 2027-01-01
+- Owner approval: confirmed in project conversation on 2027-01-01
 - Scope: major-release CI and exact-tag PyPI publication workflows
+- Review trigger: test-machine infrastructure has normalized and reliable Apple Silicon capacity is available
 
 ## Context
 
-The major-release support contract covers six platform/architecture pairs across CPython 3.11–3.15, for 30 required compatibility configurations. The initial workflow represented all 30 as independent matrix jobs, allowing five Apple Silicon macOS jobs to request hosted M1 runners at the same time.
+InferSeal's intended compatibility set includes Linux x86_64/ARM64, Windows x86_64/ARM64, macOS Intel x86_64 and Apple Silicon ARM64 across CPython 3.11–3.15. The initial major-release design required all 30 platform/interpreter combinations. Five concurrent M1 requests caused runner allocation delays and confusing duplicate queued check-run records. A serial native `macos-26` job was introduced and successfully exercised all five CPython versions in hosted runs.
 
-On PR #12, non-Apple-Silicon legs completed. Apple Silicon jobs experienced runner allocation delays/cancellation. A targeted retry later obtained an M1 runner and passed the full test suite on CPython 3.11 (298 tests, 424 subtests) after a clean hash-locked dependency audit. However, the GitHub Actions API exposed multiple same-name queued check-run records for that one target while the successful execution and workflow conclusion disagreed with the PR check's pending state. Re-running the same matrix child is therefore not a dependable operational recovery mechanism. The available evidence points to hosted macOS runner capacity/check-run behavior, not a package failure.
+The owner has now clarified that the current test-machine situation is not reliable enough to make Apple Silicon a release blocker. The residual risks in `docs/security/THREAT_MODEL.md` were also explicitly accepted as justified limitations for the 1.0.0 scope. This operational decision takes precedence over the earlier six-platform mandatory release matrix until test-machine infrastructure normalizes.
 
-## Decision proposed
+## Decision
 
-Preserve all 30 platform/interpreter combinations but change their scheduling topology:
-
-1. Keep five non-Apple-Silicon platform/architecture pairs × five CPython minors as 25 independent parallel matrix jobs: Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel x86_64.
-2. Replace the five concurrent Apple Silicon matrix jobs with one mandatory job on native `macos-26` ARM64. On that single M1 runner, set up CPython 3.11, 3.12, 3.13, 3.14 and 3.15 sequentially. For each interpreter, independently install `requirements-test.lock` with hashes, run `pip-audit --require-hashes`, and execute the complete pytest suite. Assert the runner is Darwin/ARM64 before running tests.
-3. Give the PR Apple Silicon job its own concurrency group and no `needs` dependency. A targeted retry must not replay the 25 other platform configurations. A newer PR run may supersede an older queued ARM job for the same PR.
-4. Apply the same 25-plus-one topology to the exact-tag publish workflow. The Apple Silicon job may depend on the build/metadata classifier only; the PyPI publish job requires the build, all 25 matrix jobs, and all five serial Apple Silicon interpreter runs to succeed. Non-major release channels keep their current skip policy.
-5. Keep unavailable/cancelled/queued Apple Silicon work as a hard major-release blocker. Never use `continue-on-error`, silently skip a version, or turn infrastructure unavailability into PASS.
+1. **Mandatory major-release gate:** keep five platform/architecture pairs × five CPython minors as the required 25 configurations: Linux x86_64, Linux ARM64, Windows x86_64, Windows ARM64 and macOS Intel x86_64. Every required configuration independently installs the hash-locked test dependencies, runs `pip-audit --require-hashes` and executes the full pytest suite.
+2. **Apple Silicon lane:** preserve a separate manually dispatched `workflow_dispatch` job on native `macos-26`. It sequentially sets up CPython 3.11–3.15, audits the locked test dependencies and runs the full test suite for each interpreter. Do not mask failures with `continue-on-error`: a manually requested run must report its actual PASS/FAIL result. It must not run automatically on pull requests and must not be a dependency of the PyPI publisher; optionality is enforced by isolation, not by hiding failures.
+3. **Exact-tag publication:** the major release publisher requires the successful build/metadata/package gate and all 25 mandatory matrix jobs. It does not depend on Apple Silicon job existence, scheduling, conclusion or runner availability.
+4. **Status reporting:** optional Apple Silicon status is reported truthfully as PASS, FAIL, CANCELLED, QUEUED or NOT RUN. No missing or failed optional result may be represented as PASS. The distinction between non-blocking and passed must remain explicit in release notes/evidence.
+5. **Temporary policy:** revisit this ADR when the owner confirms the test-machine infrastructure is normalized. Restore Apple Silicon as a mandatory gate only through a deliberate policy change, updated workflow/validator/tests/support contract, and hosted evidence on the restored required lane.
+6. **No coverage claim by metadata:** the project may continue to list Apple Silicon as an intended compatibility target, but release eligibility does not certify it while the optional lane is not run.
 
 ## Alternatives considered
 
-- **Keep five concurrent Apple Silicon jobs and retry them:** rejected because it retains five simultaneous hosted runner requests and the observed duplicate/pending check-run problem.
-- **Remove Apple Silicon from the major gate or make it informational:** rejected because that would weaken the declared support contract and omit a required architecture.
-- **Use a self-hosted M1 runner:** deferred. It introduces hardware ownership, runner patching, isolation, credential and availability obligations. Reconsider only if serial hosted allocation remains unreliable after the change.
-- **Run only CPython 3.11 on Apple Silicon:** rejected because the declared support contract requires 3.11–3.15 on every declared platform/architecture.
+- **Keep Apple Silicon mandatory with serial scheduling:** rejected for the current period because even one hosted M1 allocation remains vulnerable to unavailable test-machine capacity and must not block a release under the owner's stated operational constraints.
+- **Remove Apple Silicon testing entirely:** rejected; an opt-in five-version lane retains useful early compatibility evidence.
+- **Require only CPython 3.11 on Apple Silicon:** rejected; when the optional lane is run, it should continue to cover the full declared CPython 3.11–3.15 set.
+- **Treat absent Apple Silicon results as PASS:** rejected; optional means non-blocking, not passed.
 
 ## Consequences
 
-- The 30 required configurations remain unchanged: 25 parallel jobs plus five sequential test runs in one Apple Silicon job.
-- Apple Silicon now consumes one M1 runner allocation per workflow, reducing capacity pressure and isolating retries from the other platforms. Total wall-clock time for the five Apple Silicon versions may increase because they run sequentially.
-- The single ARM job has a longer timeout and emits separate setup, audit and pytest steps for each Python minor, preserving per-interpreter evidence.
-- Local workflow validation must assert the exact five Python versions, one native ARM runner, five locked installs, five audits, five full test runs, and a fail-closed exact-tag publish dependency.
-- This decision changes scheduling only. It does not change supported platforms, interpreters, package metadata, runtime behavior or release requirements.
+- Major releases have 25 release-blocking platform/interpreter configurations, not 30.
+- The 25 required configurations remain strict; any required job failure or unavailability blocks publication.
+- Apple Silicon tests can be run manually when a suitable runner is available and provide useful evidence without holding up release delivery.
+- The package's intended Apple Silicon compatibility is not release-certified for a given commit unless the optional job actually passes for that commit.
+- The temporary exception must be reviewed when dedicated/reliable test-machine capacity normalizes.
 
-## Acceptance criteria
+## Validation history
 
-- CI and publish workflows each validate as 25 matrix jobs plus one serial Apple Silicon job covering all 30 configurations.
-- Actionlint and local validator tests pass.
-- The new PR workflow run completes the serial M1 job for all five CPython versions and all 25 matrix legs successfully.
-- Exact-tag release workflow repeats both gates and cannot publish unless both succeed.
+- Before this policy amendment, hosted PR run `53037621584` passed 25 parallel platform/interpreter jobs and the serial Apple Silicon job for all five CPython versions.
+- Hosted run `53059593132` on commit `9d40ec8` also passed the full then-mandatory set. Those results remain valid historical test evidence for that commit; they do not make Apple Silicon mandatory under this amended policy.
+- The amended workflow must be validated on the current PR head: 25 required configurations pass; optional Apple Silicon remains manual/non-blocking; the publish dependency graph excludes Apple Silicon.
 
-This ADR remains proposed until the owner reviews the operational trade-off and explicitly ratifies the serial scheduling topology. Hosted end-to-end evidence is now recorded in the validation section below.
+## Owner risk disposition
 
-
-## Validation evidence — 2027-01-01
-
-PR #12 commit `d5a83273e93eaf16db340def20580e8e8a4dc27e`, workflow run `53037621584`:
-
-- All 25 non-Apple-Silicon platform/interpreter jobs succeeded.
-- The mandatory native Apple Silicon ARM64 job on `macos-26` succeeded, sequentially installing, auditing and running the full test suite on CPython 3.11, 3.12, 3.13, 3.14 and 3.15.
-- All three baseline jobs succeeded.
-- The only skipped check is the explicitly optional/non-blocking Apple Silicon dispatch job.
-- PR check rollup: 29 `SUCCESS`, one `SKIPPED`, zero failed and zero pending required jobs.
-
-The hosted acceptance criteria in this ADR are now satisfied. The ADR remains PROPOSED until the project owner explicitly ratifies the serial scheduling topology and accepts its longer single-runner wall-clock trade-off. This evidence does not waive any platform/interpreter configuration or the exact-tag release gate.
+On 2027-01-01 the owner explicitly accepted the residual risks listed in `docs/security/THREAT_MODEL.md` as justified for the present InferSeal release scope and operating constraints. The risk register remains published and controls remain in effect; acceptance is not a claim that those risks have been eliminated or independently audited.

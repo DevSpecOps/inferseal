@@ -28,7 +28,7 @@ Build wheel and sdist; inspect metadata to prove no `Requires-Dist` runtime depe
 
 ## 2. Test environments
 
-The supported release matrix is Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel x86_64/Apple Silicon ARM64, across CPython 3.11–3.15. Every pull request runs the complete test suite on Linux x86_64 / CPython 3.11. Fifth-patch milestone releases use the same single-platform regression gate and may run Apple Silicon as an optional, non-blocking check. Major releases (`X.0.0`) must pass every OS/CPU/interpreter combination; Apple Silicon is mandatory. The project keeps distinct test status per combination. Infrastructure allocation failures are not test passes and do not justify removing a mandatory major-release matrix leg.
+The mandatory major-release verification matrix is Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel x86_64 across CPython 3.11–3.15 (25 configurations). Every pull request runs the complete test suite on Linux x86_64 / CPython 3.11. Fifth-patch milestone releases use the same single-platform regression gate. Apple Silicon ARM64 remains an optional manual lane covering CPython 3.11–3.15 sequentially; while test-machine infrastructure remains unstable, it is non-blocking for pull requests and all release channels. This is a temporary owner-approved exception dated 2027-01-01, to be reviewed when test machines normalize. The project keeps distinct test status per configuration; an absent optional run is recorded as unverified, never as PASS.
 
 ## 3. Test data
 
@@ -40,7 +40,7 @@ Tests must use fixed request sequences and synthetic outputs. No public external
 
 ## 5. Quality gates
 
-Required PR/release checks are the complete pytest suite on the baseline Linux x86_64 / CPython 3.11 runner, Ruff lint/format, strict mypy, Bandit, compileall, wheel/sdist build, distribution metadata validation, Twine and clean wheel installation. Trivy is used where relevant for repository/artifact scanning; no runtime dependency is introduced. Major releases additionally run all 30 six-platform/architecture × five-interpreter combinations: 25 independent matrix jobs and one native Apple Silicon job that sequentially sets up, audits and tests CPython 3.11–3.15. Apple Silicon is optional and non-blocking only for fifth-patch milestone releases.
+Required PR/release checks are the complete pytest suite on the baseline Linux x86_64 / CPython 3.11 runner, Ruff lint/format, strict mypy, Bandit, compileall, wheel/sdist build, distribution metadata validation, Twine and clean wheel installation. Trivy is used where relevant for repository/artifact scanning; no runtime dependency is introduced. Major releases additionally run all 25 mandatory platform/architecture × interpreter combinations: five Linux/Windows/macOS Intel platforms times CPython 3.11–3.15. Apple Silicon can be tested through the separate manually dispatched, non-blocking lane; it is not a publish dependency under the temporary infrastructure exception.
 
 ## 6. End-to-end acceptance fixture
 
@@ -61,4 +61,4 @@ A second mock endpoint must support baseline/candidate comparison. Tests prove t
 
 ## 7. Release gate
 
-A fifth-patch milestone is not publishable until the single-platform full test suite, static/security checks and packaging gates pass, runtime dependency metadata is empty, documentation matches implementation, and all open critical/high security findings are resolved or explicitly accepted with documented rationale. A major release (`X.0.0`) additionally requires every OS/CPU/CPython matrix leg, including macOS Apple Silicon, to pass. Infrastructure failures remain unresolved blockers for major releases.
+A fifth-patch milestone is not publishable until the single-platform full test suite, static/security checks and packaging gates pass, runtime dependency metadata is empty, documentation matches implementation, and all open critical/high security findings are resolved or explicitly accepted with documented rationale. A major release (`X.0.0`) additionally requires all 25 mandatory OS/CPU/CPython configurations across Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel x86_64. Apple Silicon ARM64 remains a separate manually dispatched, non-blocking lane while test-machine infrastructure remains unstable; the lane must report actual failures and is not a publish dependency.

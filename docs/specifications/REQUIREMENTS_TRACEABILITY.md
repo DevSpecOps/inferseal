@@ -25,7 +25,7 @@ This matrix connects requirements to implementation areas and the tests required
 | Requirement IDs | Validation |
 |---|---|
 | NFR-001–NFR-006 | Wheel metadata has zero Requires-Dist; clean install; CLI smoke; build/sdist validation |
-| NFR-010–NFR-014 | Configured 30-configuration OS/CPU/Python major-release gate (25 parallel jobs plus five sequential Apple Silicon interpreter runs) and platform-specific tests; a matrix result is marked PASS only after all hosted legs actually complete. |
+| NFR-010–NFR-014 | Configured 25-configuration mandatory OS/CPU/Python major-release gate plus a separate manually dispatched, non-blocking Apple Silicon lane for five CPython minors; mandatory matrix results are marked PASS only after all 25 hosted configurations complete successfully. |
 | NFR-020–NFR-031 | Security tests, redaction tests, network/redirect tests, archive tests, no-telemetry inspection |
 | NFR-040–NFR-046 | Deterministic domain tests, outcome truth table, schema compatibility and percentile tests |
 | NFR-050–NFR-055 | File/line/case/tensor/request/response/capsule/benchmark boundary tests; line-by-line suite loader and bounded aggregate tests |

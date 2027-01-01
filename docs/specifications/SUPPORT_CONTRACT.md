@@ -3,7 +3,7 @@
 - Document ID: IG-SUPPORT-001
 - Version: 0.1.0
 - Status: 0.5.0 PUBLISHED; 1.0.0 CANDIDATE SUPPORT CONTRACT
-- Reviewed: 2026-12-31
+- Reviewed: 2027-01-01
 
 ## Supported runtime
 
@@ -17,20 +17,20 @@ Official lifecycle: <https://devguide.python.org/versions/>.
 
 ## Supported operating-system and architecture combinations
 
-The major-release matrix declares six combinations:
+The **mandatory major-release matrix** declares five combinations:
 
-| Platform | Architecture | GitHub-hosted runner label | Python versions |
-|---|---|---|---|
-| Linux Ubuntu 24.04 | x86_64 | `ubuntu-24.04` | 3.11–3.15 |
-| Linux Ubuntu 24.04 | ARM64 | `ubuntu-24.04-arm` | 3.11–3.15 |
-| Windows Server 2025 | x86_64 | `windows-2025` | 3.11–3.15 |
-| Windows 11 | ARM64 | `windows-11-arm` | 3.11–3.15 |
-| macOS 26 | Intel x86_64 | `macos-26-intel` | 3.11–3.15 |
-| macOS 26 | Apple Silicon ARM64 | `macos-26` | 3.11–3.15 |
+| Platform | Architecture | GitHub-hosted runner label | Python versions | Gate status |
+|---|---|---|---|---|
+| Linux Ubuntu 24.04 | x86_64 | `ubuntu-24.04` | 3.11–3.15 | Required |
+| Linux Ubuntu 24.04 | ARM64 | `ubuntu-24.04-arm` | 3.11–3.15 | Required |
+| Windows Server 2025 | x86_64 | `windows-2025` | 3.11–3.15 | Required |
+| Windows 11 | ARM64 | `windows-11-arm` | 3.11–3.15 | Required |
+| macOS 26 | Intel x86_64 | `macos-26-intel` | 3.11–3.15 | Required |
+| macOS 26 | Apple Silicon ARM64 | `macos-26` | 3.11–3.15 | Optional / non-blocking |
 
-This is 30 OS/architecture/interpreter configurations in the major-release gate: 25 parallel matrix jobs plus one serial native Apple Silicon job that tests all five supported Python minors. The matrix is declarative CI coverage; it must not be described as having passed until the corresponding workflow run has actually completed successfully.
+The release-blocking gate is 25 OS/architecture/interpreter configurations (five required platforms × five CPython minors). Apple Silicon remains an explicit compatibility target, but under the temporary owner-approved infrastructure exception dated 2027-01-01 it is exercised only through a manually dispatched, non-blocking lane. That lane sequentially installs, audits and tests CPython 3.11–3.15 on one native runner. Its absence, queue delay or failure does not block merge or release and must not be represented as a PASS. Reconsider this exception when dedicated/reliable test-machine availability normalizes.
 
-GitHub-hosted runner label availability is checked against the official runner documentation before a major release. Public runner inventory and hardware are service-managed and can change. If a runner is unavailable, record the leg as unavailable/infrastructure-blocked and keep the release gate closed; never convert an unavailable leg into PASS or silently remove it.
+GitHub-hosted runner label availability is checked against official runner documentation before a major release. Public runner inventory and hardware are service-managed and can change. Failures or unavailable runners in the five required configurations block the release; optional Apple Silicon infrastructure failures do not.
 
 Official runner inventory: <https://docs.github.com/en/actions/reference/runners/github-hosted-runners>.
 
@@ -42,8 +42,8 @@ The hosted workflows pin the first-party test/quality/build front-end tools to t
 
 - Every pull request runs the full regression suite on Linux x86_64 / CPython 3.11, plus static quality/security and distribution/clean-install checks.
 - Fifth-patch milestones from `1.x` onward (`X.Y.5`, `X.Y.10`, ...) use the same mandatory single-platform full regression, quality/security and packaging gates. Apple Silicon may be manually dispatched as additional evidence but is optional/non-blocking for this release channel.
-- Major releases (`X.0.0`) require every declared OS/architecture/interpreter matrix leg, including macOS Apple Silicon ARM64, against the exact release candidate/tag before publication.
-- The first public release `0.5.0` was published through the narrowly scoped Phase 8 exception; no other `0.x` tag is eligible. From `1.x` onward, fifth-patch milestones use the single-platform gate and major releases require all 30 mandatory platform/interpreter configurations.
+- Major releases (`X.0.0`) require the 25 mandatory Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel x86_64 configurations against the exact release tag. Apple Silicon is temporarily optional/non-blocking and does not participate in the publish dependency graph.
+- The first public release `0.5.0` was published through the narrowly scoped Phase 8 exception; no other `0.x` tag is eligible. From `1.x` onward, fifth-patch milestones use the single-platform gate and major releases require 25 mandatory platform/interpreter configurations.
 
 ## Runtime and protocol boundaries
 
@@ -60,9 +60,9 @@ A target that omits `model_version` delegates version selection to the serving i
 Before a major release, reconfirm:
 
 1. CPython lifecycle status and the supported Python list.
-2. All six runner labels and their availability.
-3. All 30 major matrix legs completed successfully on the exact candidate/tag.
+2. All five mandatory runner labels and their availability.
+3. All 25 mandatory major matrix configurations completed successfully on the exact candidate/tag.
 4. No unsupported interpreter/platform is implied by package metadata or docs.
-5. Any infrastructure failure is distinguished from a code/test failure and blocks publication until resolved.
+5. Any infrastructure failure in a mandatory configuration is distinguished from a code/test failure and blocks publication. Apple Silicon remains optional until test-machine infrastructure normalizes.
 
 This document describes tested intent and release policy. It is not a vendor SLA for GitHub-hosted runner availability.

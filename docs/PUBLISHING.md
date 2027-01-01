@@ -23,7 +23,7 @@ InferSeal uses three narrowly defined public release channels:
 |---|---|---|
 | First public release | Exact tag `v0.5.0` only | Complete test suite on Linux x86_64 / CPython 3.11, static quality and security checks, wheel/sdist build, metadata validation, Twine and clean wheel installation. The full OS/CPU matrix is not required. |
 | Fifth-patch milestone | `vX.Y.5`, `vX.Y.10`, `vX.Y.15`, ... with X >= 1 and a positive patch multiple of five | Same complete single-platform regression, quality/security and packaging gate. The full OS/CPU matrix is not required. |
-| Major release | `vX.0.0` where X >= 1 | Full mandatory OS/CPU/Python matrix, plus static quality/security and packaging gates. Apple Silicon is mandatory. |
+| Major release | `vX.0.0` where X >= 1 | 25 mandatory OS/CPU/Python configurations, plus static quality/security and packaging gates. Apple Silicon is temporarily optional/non-blocking. |
 
 Examples accepted by the publisher include `v0.5.0`, `v1.0.5`, `v1.2.10` and `v2.0.0`. No other `0.x` tag is eligible, including `v0.1.5`, `v0.5.1` and `v0.5.5`. Tags such as `v1.0.1`, `v1.2.0`, `v1.2.4`, `v1.0.5rc1` and other non-milestone versions are rejected. Only stable semantic versions are published.
 
@@ -54,11 +54,10 @@ The `major-release` label on the release PR triggers the full matrix. The publis
 | Windows | x86_64 | `windows-2025` |
 | Windows | ARM64 | `windows-11-arm` |
 | macOS | Intel x86_64 | `macos-26-intel` |
-| macOS | Apple Silicon ARM64 | `macos-26` |
 
-Each of the six platform/architecture combinations is tested on CPython 3.11, 3.12, 3.13, 3.14 and 3.15 (30 required configurations). The 25 Linux/Windows/macOS Intel configurations run in the parallel matrix; one isolated native M1 job runs all five Apple Silicon interpreter configurations sequentially. This reduces Apple Silicon runner allocations from five to one without reducing coverage. Infrastructure allocation failures, missing interpreters or unavailable runners are not passes; unresolved configurations block a major publication.
+The five mandatory platform/architecture combinations are tested on CPython 3.11, 3.12, 3.13, 3.14 and 3.15 (25 release-blocking configurations). Apple Silicon ARM64 (`macos-26`) remains a separate manually dispatched best-effort lane that tests all five Python versions sequentially on one native M1 runner. Until test-machine infrastructure normalizes, this lane is non-blocking for merge and PyPI publication: it may be unavailable, queued or fail without blocking the release. Its status must still be reported honestly as PASS, FAIL or NOT RUN; it must never be represented as a successful mandatory configuration. The owner-approved temporary exception is dated 2027-01-01 and must be reviewed when test machines normalize.
 
-The runner labels are pinned to explicit OS/architecture variants rather than `*-latest` aliases. Review GitHub's current [hosted runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) before a major release because runner availability and labels can change.
+The mandatory runner labels are pinned to explicit OS/architecture variants rather than `*-latest` aliases. Apple Silicon uses `macos-26` only when the optional lane is manually dispatched. Review GitHub's current [hosted runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) before a major release because runner availability and labels can change.
 
 ## Release procedure
 
@@ -66,12 +65,12 @@ The runner labels are pinned to explicit OS/architecture variants rather than `*
 2. For a fifth-patch milestone, confirm the patch number is a positive multiple of five. For a major release, use `X.0.0` and add the `major-release` label to its PR.
 3. Ensure `[project].version` in `pyproject.toml` exactly matches the planned tag without its leading `v`.
 4. Ensure `[project].name = "inferseal"`, `dependencies = []`, and that `requires-python` exactly matches the tested release support range. For the current `1.0.0` candidate this is `>=3.11,<3.16`; recheck the supported interpreter list before RC.
-5. Confirm the appropriate release-channel gates have passed. Do not waive failures in required jobs. Apple Silicon is optional and non-blocking for the first-public and fifth-patch channels; it is mandatory for major releases.
+5. Confirm the appropriate release-channel gates have passed. Do not waive failures in required jobs. Apple Silicon is optional and non-blocking for every release channel under the temporary infrastructure exception; no publish job may depend on its result.
 6. Create and publish a non-prerelease GitHub Release with the eligible tag. The publish workflow rejects tags outside the three supported release channels.
-7. Review the `Publish to PyPI` Actions run. Its OIDC publish job starts only after the Linux build/quality/package gate and, for major releases, both the 25-configuration parallel matrix and the serial five-version Apple Silicon gate have succeeded.
+7. Review the `Publish to PyPI` Actions run. Its OIDC publish job starts only after the Linux build/quality/package gate and, for major releases, the 25-configuration mandatory parallel matrix has succeeded. It must not depend on Apple Silicon.
 8. Verify the uploaded files and metadata on PyPI after publication.
 
-Do not create a release tag merely to test Trusted Publishing. The exact `v0.5.0` first-public release is complete and immutable. No other `0.x` tag is eligible. Future major release `1.0.0` remains subject to full cross-platform closure.
+Do not create a release tag merely to test Trusted Publishing. The exact `v0.5.0` first-public release is complete and immutable. No other `0.x` tag is eligible. Future major release `1.0.0` remains subject to the 25-configuration mandatory cross-platform gate; Apple Silicon is temporarily non-blocking under the owner-approved infrastructure exception.
 
 ## First public release record — 2026-12-31
 

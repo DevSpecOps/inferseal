@@ -4,7 +4,7 @@
 
 InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deployed ML inference endpoints. It is designed to inspect serving health and model metadata, lock input/output contracts, run golden inference cases, compare baseline and candidate endpoints, measure sequential latency, and produce auditable release-gate evidence.
 
-> **Project status (2026-12-31):** Phases 1–8 are merged (through PR #11). `inferseal==0.5.0` is the latest public PyPI release; its wheel and sdist publisher attestations were verified. Phase 9 has prepared the `1.0.0` Production/Stable candidate in the `feature/phase-9-stabilization-1.0.0` branch. It is not published: the major-release PR must pass all 30 OS/architecture × CPython matrix jobs, plus the exact-tag release gate, before a `v1.0.0` tag can be created.
+> **Project status (2027-01-01):** Phases 1–8 are merged (through PR #11). `inferseal==0.5.0` is the latest public PyPI release; its wheel and sdist publisher attestations were verified. Phase 9 has prepared the `1.0.0` Production/Stable candidate in the `feature/phase-9-stabilization-1.0.0` branch. It is not published: the major-release PR must pass all 25 mandatory OS/architecture × CPython configurations, plus the exact-tag release gate, before a `v1.0.0` tag can be created. Apple Silicon is temporarily optional/non-blocking until test-machine infrastructure normalizes.
 
 ## Unified project identity
 
@@ -159,7 +159,7 @@ Remote targets require HTTPS. Cleartext HTTP is limited to loopback targets with
 
 ## Continuous integration and publishing
 
-Every pull request runs the full test suite on Linux x86_64 / Python 3.11, static quality/security checks and wheel/sdist clean-install validation. The first public `0.5.0` release and subsequent fifth-patch milestones use this complete single-platform gate; Apple Silicon testing is optional and non-blocking for these channels. Major releases (`X.0.0`) require all 30 OS/CPU/CPython configurations across six supported platform/architecture pairs and CPython 3.11–3.15. CI runs 25 configurations in the parallel matrix and the five Apple Silicon configurations sequentially on one native M1 runner. GitHub Actions publishes verified artifacts through PyPI Trusted Publishing (OIDC). See [the publishing guide](docs/PUBLISHING.md). No PyPI API token is stored in GitHub Secrets.
+Every pull request runs the full test suite on Linux x86_64 / Python 3.11, static quality/security checks and wheel/sdist clean-install validation. The first public `0.5.0` release and subsequent fifth-patch milestones use this complete single-platform gate; Apple Silicon testing is optional and non-blocking for these channels. Major releases (`X.0.0`) require 25 mandatory OS/CPU/CPython configurations across Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel x86_64, for CPython 3.11–3.15. Apple Silicon ARM64 is retained as a manually dispatched, sequential five-version verification lane, but remains optional/non-blocking while test-machine infrastructure normalizes. GitHub Actions publishes verified artifacts through PyPI Trusted Publishing (OIDC). See [the publishing guide](docs/PUBLISHING.md). No PyPI API token is stored in GitHub Secrets.
 
 ## License
 

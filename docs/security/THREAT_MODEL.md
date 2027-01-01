@@ -2,7 +2,7 @@
 
 - Document ID: IG-SEC-001
 - Version: 0.2.0
-- Status: PHASE 9 SECURITY REVIEW COMPLETE — OWNER REVIEW OF RESIDUAL RISKS REQUIRED; EXTERNAL AUDIT NOT PERFORMED
+- Status: PHASE 9 SECURITY REVIEW COMPLETE — OWNER ACCEPTED DOCUMENTED RESIDUAL RISKS FOR 1.0.0 ON 2027-01-01; EXTERNAL AUDIT NOT PERFORMED
 - Reviewed: 2026-12-31
 
 ## 1. Scope and assumptions
@@ -76,7 +76,7 @@ This review maps the implemented controls to regression evidence. It is an engin
 | SEC-11 | Runtime has no third-party dependencies and does not load/execute model artifacts or user plugins. | `pyproject.toml`, `tests/test_runtime_dependency_boundary.py`, wheel metadata validator. | Development/build/CI tools still have a supply-chain footprint; their pins and advisories require regular review. |
 | SEC-12 | PyPI releases use isolated GitHub OIDC publisher; no long-lived PyPI API token. Artifact publish attestations are verified after release. | `.github/workflows/publish.yml`, `docs/PUBLISHING.md`, PEP 740 verification record. | PyPI publish attestation is not a complete SLSA build provenance or source-code safety audit. |
 
-### Residual risks and deployment assumptions requiring owner approval
+### Owner-reviewed residual risks and deployment assumptions
 
 1. **Operator-configured network target:** InferSeal is not a remote service receiving arbitrary user input. A user who runs a malicious target file can direct the CLI to networks reachable from that host. There is no built-in CIDR/SSRF allowlist because this is an operator-run client. In CI or shared environments, apply egress policy and review target files.
 2. **Endpoint trust and model identity:** TLS authenticates the endpoint hostname, not the model's provenance or operational safety. Model-version pinning and contract locks improve repeatability but do not prove the model is trustworthy.
@@ -85,6 +85,12 @@ This review maps the implemented controls to regression evidence. It is an engin
 5. **DNS/endpoint behavior:** the application validates URL syntax/origin and applies socket connect/read settings, but does not pin resolved IP addresses. A hostname can resolve differently between runs. OS-level name resolution occurs before the socket connection timeout is applied and is not independently time-bounded by the CLI. Use trusted DNS, bounded host resolver configuration and network egress controls where this matters.
 6. **No independent audit:** Bandit and Trivy are scoped automated scans. Trivy 0.77.0 found zero language-specific dependency manifests and zero IaC/config files, so it had no dependency or infrastructure targets to inventory. No independent penetration test or external security certification is claimed.
 
+### Owner disposition — 2027-01-01
+
+The project owner explicitly reviewed and accepted the residual risks listed above as justified limitations for the current InferSeal 1.0.0 scope and available test/operating infrastructure. This acceptance covers the documented operator-configured network target, endpoint/model identity, host/process trust, payload privacy, DNS/endpoint behavior and lack of an independent external audit. The risks remain visible and are not represented as eliminated. Existing mitigations and safe-operation guidance remain applicable; organizations with stricter assurance requirements should apply their own network egress, host isolation, data handling and independent security review controls.
+
+The owner also directed that Apple Silicon ARM64 not be a mandatory merge or publication gate while test-machine infrastructure remains unstable. The major-release blocking matrix therefore contains 25 configurations; Apple Silicon remains an opt-in, non-blocking manual lane. This is a release-policy decision, not a claim that Apple Silicon compatibility is certified when no optional run exists.
+
 ### Phase 9 release-security gate
 
 Before `1.0.0` RC freeze:
@@ -92,7 +98,7 @@ Before `1.0.0` RC freeze:
 - Re-run all security tests and the scoped scanner against the release tree, excluding generated `.git`, `.mycodex`, build and distribution artifacts.
 - Refresh action pins/advisories, Python security lifecycle and pinned developer-tool advisories.
 - Reconcile any new high/critical finding with an implementation fix, regression test or explicitly approved residual-risk record.
-- Complete all 30 platform/interpreter configurations in the exact release gate; a skipped/unavailable leg is not a security or compatibility PASS.
+- Complete all 25 mandatory platform/interpreter configurations in the exact release gate. Apple Silicon is temporarily optional and non-blocking while test-machine infrastructure is unstable; absence of that optional run must be recorded as unverified, never represented as a PASS.
 - Recheck package metadata and ensure `dependencies=[]`; any runtime dependency requires a separate architectural/security decision.
 
 ## 7. Out of scope

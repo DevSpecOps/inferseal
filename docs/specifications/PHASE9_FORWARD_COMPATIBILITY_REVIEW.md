@@ -3,7 +3,7 @@
 - Review date: 2026-12-31
 - Scope: opening compatibility review for the `1.0.0` candidate branch
 - Branch: `feature/phase-9-stabilization-1.0.0`
-- Status: INITIAL REVIEW AND 2027-01-01 PRE-RC RECHECK COMPLETE — OWNER RISK APPROVAL AND EXACT-TAG RELEASE GATE REMAIN
+- Status: INITIAL REVIEW AND 2027-01-01 PRE-RC RECHECK COMPLETE — OWNER RISK ACCEPTANCE RECORDED; 25-CONFIGURATION POLICY AMENDMENT REQUIRES FRESH HOSTED VALIDATION
 - Baseline release: `0.5.0` (published)
 
 ## 1. Executive outcome
@@ -45,7 +45,7 @@ The official GitHub-hosted runner reference currently lists the six labels used 
 | macOS Intel x86_64 | `macos-26-intel` | Yes |
 | macOS Apple Silicon ARM64 | `macos-26` | Yes |
 
-This remains 6 OS/architecture pairs × 5 CPython versions = 30 required matrix jobs. The matrix is configured in both `ci.yml` and `publish.yml`. Label availability in documentation is not evidence that a specific job has run or that capacity is currently available; all exact-tag major legs remain mandatory. A failed, skipped or unavailable leg blocks the release.
+This section records the initial 2026-12-31 matrix inventory snapshot. The owner-approved policy effective 2027-01-01 requires five platforms × five CPython versions = 25 configurations for major release; Apple Silicon ARM64 is a separate manual, non-blocking lane pending normalization of test-machine infrastructure. The CI and publish workflows enforce the amended policy; see ADR-0020.
 
 GitHub runner inventory: https://docs.github.com/en/actions/reference/runners/github-hosted-runners
 
@@ -128,7 +128,7 @@ The GitHub Actions release tags and their official release notes were checked at
 | P9-FC-01 | CPython 3.16 is not yet a stable release and is outside the tested matrix. | Keep 1.0 candidate bound `>=3.11,<3.16`; recheck at RC. | Implemented |
 | P9-FC-02 | CPython 3.11 approaches end-of-life in 2027-10. | Keep it in the current matrix, schedule a lifecycle review before 1.0 RC and in future 1.x maintenance. | Accepted with review |
 | P9-FC-03 | GitHub Actions no longer supplies Node 20 runtime. | Move four JavaScript actions to latest Node24 releases and pin commit SHAs. | Implemented |
-| P9-FC-04 | All six declared GitHub-hosted runner labels remain listed by GitHub. | Preserve all 30 exact platform/interpreter jobs; unavailable legs block publication. | Confirmed |
+| P9-FC-04 | All six declared GitHub-hosted runner labels remain listed by GitHub. | Five platforms (25 configurations) are mandatory; Apple Silicon remains a manual, non-blocking lane under ADR-0020. | Inventory confirmed; release policy amended 2027-01-01 |
 | P9-FC-05 | KServe V2 route and optional model-version semantics remain applicable to the implemented REST subset. | No adapter change; retain version-pinning guidance and HTTP-only scope. | Confirmed |
 | P9-FC-06 | JSON Schema 2020-12 remains current. | Keep 19 resources on this dialect and validate all against meta-schema. | Confirmed |
 | P9-FC-07 | PyPI publish attestations verify upload identity but do not claim SLSA source-build provenance. | Document the assurance boundary; use OIDC-only publishing and verify both artifacts at every release. | Implemented |
@@ -149,7 +149,7 @@ Immediately before RC freeze, re-run this review against current official source
 7. Refresh vulnerability/advisory sources for all pinned development/build tools and the GitHub Actions supply chain.
 8. Record findings, severity, code/docs fixes, regression tests and unresolved risks; any critical/high blocker must be closed or explicitly approved before freeze.
 
-**At the 2026-12-31 opening-review snapshot, this was not the final RC review and the hosted major gate had not yet passed. The 2027-01-01 recheck and subsequent hosted PASS are recorded in section 11; owner risk approval and the exact-tag release gate remain outstanding.**
+**At the 2026-12-31 opening-review snapshot, this was not the final RC review and the hosted major gate had not yet passed. The 2027-01-01 recheck and subsequent hosted PASS are recorded in section 11. Owner risk acceptance was completed on 2027-01-01 (sections 11–12); the exact-tag release gate remains outstanding.**
 
 
 ## 11. Pre-RC recheck — 2027-01-01
@@ -199,7 +199,7 @@ Sources:
 ### 11.5 Dependency and security-tool review
 
 - Fresh hash-mode audits of `requirements-dev.lock` (73 locked package entries) and `requirements-test.lock` (39 locked package entries) both completed with `No known vulnerabilities found` using pip-audit 2.10.1.
-- The latest hosted PR run's static/security job passed; its exact steps included Ruff lint/format, strict mypy, Bandit and both hash-locked pip-audit graphs. Each of the 30 logical platform/interpreter configurations also ran its test-lock audit before the full pytest suite.
+- The latest hosted PR run's static/security job passed; its exact steps included Ruff lint/format, strict mypy, Bandit and both hash-locked pip-audit graphs. Each mandatory platform/interpreter configuration ran its test-lock audit before the full pytest suite; the earlier hosted run also ran the optional Apple Silicon lane successfully.
 - Trivy's earlier scoped scan still has the recorded limitation: it found no language dependency manifests and no IaC/config targets. This does not constitute a full dependency or infrastructure inventory. No independent penetration test or external security audit has been performed.
 - The PyPI OIDC publisher configuration and publish attestations remain as previously documented. The v1.14.3 action pin includes the upstream security fix and dependency hash-checking; no token fallback is permitted.
 
@@ -212,4 +212,13 @@ Sources:
 
 No new blocking Python lifecycle, JSON Schema publication-status, KServe REST, GitHub-hosted runner, action-pin or locked-dependency finding requires a code or schema change for this 1.0.0 candidate. The IETF JSON Schema draft and CPython 3.11's 2027-10 EOL are explicit watch items. The current supported Python range, v1 schema dialect, KServe HTTP/JSON scope and immutable action pins remain unchanged.
 
-This completes the fresh compatibility/advisory recheck. It does **not** close the separate owner-approval requirement for the residual risks in `docs/security/THREAT_MODEL.md`, ratify ADR-0020, provide an external audit, merge PR #12, or run the exact-tag `v1.0.0` publication workflow. Those gates remain separate.
+This completes the fresh compatibility/advisory recheck. On 2027-01-01 the owner accepted the documented residual risks and approved the temporary policy that Apple Silicon is optional/non-blocking until test-machine infrastructure normalizes. ADR-0020 records this amendment. This does **not** provide an external audit, merge PR #12, or run the exact-tag `v1.0.0` publication workflow. The amended 25-configuration required gate must be validated on the current PR head and exact release tag.
+
+
+## 12. Owner policy amendment — 2027-01-01
+
+- The owner accepted the residual risks in `docs/security/THREAT_MODEL.md` as justified for the current 1.0.0 scope and operating constraints. The register remains published; acceptance is not risk elimination or an external audit.
+- Apple Silicon ARM64 must not be a mandatory merge or release gate while test-machine infrastructure remains unstable. The major-release blocking matrix is five platform/architecture pairs × five CPython versions = 25 required configurations.
+- The optional Apple Silicon lane remains available via manual `workflow_dispatch`, runs CPython 3.11–3.15 sequentially with hash-locked dependency audit and full pytest, and reports genuine PASS/FAIL outcomes without suppressing errors. It is not run automatically on PRs and is not included in the publish workflow's dependencies.
+- Review the temporary exception when test-machine infrastructure normalizes. Reinstatement as mandatory requires a deliberate ADR/workflow/validator/test/support-contract change and fresh hosted evidence.
+- The workflow implementation and validator changes are part of PR #12 after commit `9d40ec8`; fresh hosted validation on the amended policy is still required.
