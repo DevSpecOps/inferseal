@@ -106,7 +106,7 @@ Run the same suite against baseline and candidate endpoints. Report:
 
 ## 6. Runtime Parity Matrix — compare one model contract across a fleet
 
-Phase 10 implementation on the main development branch: replay one verified capsule against 2–8 explicitly named endpoints (for example CPU and GPU, two serving runtimes, staging and production) and produce an all-unordered-pairs parity matrix. The `inferseal parity` command and additive `compare_capsule_matrix` API are not included in the published PyPI `1.0.0` package yet.
+Phase 10 is implemented and merged on `main`: replay one verified capsule against 2–8 explicitly named endpoints (for example CPU and GPU, two serving runtimes, staging and production) and produce an all-unordered-pairs parity matrix. The `inferseal parity` command and additive `compare_capsule_matrix` API are not included in the published PyPI `1.0.0` package yet.
 
 The matrix identifies which endpoint pairs diverge, where tensor values diverge and whether their signatures differ. Reports include endpoint metadata and conditions so hardware/backend changes are not hidden.
 
@@ -114,11 +114,11 @@ The matrix identifies which endpoint pairs diverge, where tensor values diverge 
 
 **Guardrail:** no claim of bitwise equality unless the test's explicit policy requires it; floating-point runtime differences are evaluated under declared tolerances.
 
-**Status:** Phase 10 implementation in progress; 1.0.0 remains immutable and contains only two-endpoint `compare`.
+**Status:** Phase 10 implementation complete and merged in PR #17; the published 1.0.0 artefacts remain immutable and contain only two-endpoint `compare`. The N-way capability is planned for the cumulative 1.5.0 release.
 
 ## 7. Verification Profiles with honest budgets
 
-Post-MVP extension: predefined `smoke`, `standard` and `deep` profiles with request/time budgets. Any selection must be deterministic and reported with selected/total case counts and coverage. No hidden random sampling and no profile may claim full coverage when it ran only a subset.
+Phase 11 (1.1.0 engineering checkpoint): predefined `smoke`, `standard` and `deep` profiles with request/time budgets. Any selection must be deterministic and reported with selected/total case counts and coverage. No hidden random sampling and no profile may claim full coverage when it ran only a subset.
 
 **Wow moment:** teams can choose a fast PR gate and a deeper pre-release gate while understanding the exact coverage sacrificed.
 

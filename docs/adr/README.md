@@ -23,6 +23,7 @@
 | [0018](ADR-0018-bounded-cpython-support.md) | Bound CPython support to tested minors | Accepted; applied in published 1.0.0 |
 | [0019](ADR-0019-python-cli-public-contract.md) | Freeze Python and CLI public contract for 1.x | Accepted; owner-ratified and effective in published 1.0.0 |
 | [0020](ADR-0020-serial-apple-silicon-major-gate.md) | Keep all Apple Silicon coverage while serializing M1 runner allocation | Accepted with temporary non-blocking scope (owner-approved 2027-01-01; explicit GitHub-normalization re-entry trigger) |
-| [0021](ADR-0021-runtime-parity-matrix.md) | N-way Runtime Parity Matrix from a verified replay capsule | Accepted for Phase 10; validation in progress |
+| [0021](ADR-0021-runtime-parity-matrix.md) | N-way Runtime Parity Matrix from a verified replay capsule | Accepted; Phase 10 complete and PR #17 merged |
+| [0022](ADR-0022-roadmap-to-1.5.0.md) | Cumulative feature roadmap and designated 1.5.0 milestone | Accepted for execution; owner-directed 2027-01-01 |
 
 ADR-0020's temporary exception remains active until GitHub explicitly confirms hosted macOS ARM64 capacity/scheduling normalization, the full five-version native ARM64 lane passes, and a separate owner-approved policy PR changes the required matrix. Accepted in principle means the product direction is approved; the exact public schema/command contract remains subject to specification review and implementation tests. ADR-0010, ADR-0011 and ADR-0016 are fully accepted with Phase 3; ADR-0012 and ADR-0017 are fully accepted with Phase 4; ADR-0013 is accepted with Phase 5.

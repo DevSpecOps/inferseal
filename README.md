@@ -116,9 +116,9 @@ Reports distinguish client-observed request latency from server-side compute tim
 
 
 
-## N-way Runtime Parity Matrix — Phase 10 development
+## N-way Runtime Parity Matrix — Phase 10 (merged to main)
 
-The main development branch adds `inferseal parity` for replaying one verified `.iscapsule` against 2–8 named endpoints and comparing every unordered pair. It completes all discovery, capsule-contract and case-tensor validation checks, re-fetches model metadata from every discovery-eligible endpoint and confirms the signatures are unchanged before the first inference POST. It then calls each endpoint once per case, validates each response against live server metadata and computes pairwise diagnostics from the same captured responses. Hard limits are 2,000 requests and 10,000 pair-case rows; execution is sequential with no automatic POST retries.
+The main branch includes `inferseal parity` for replaying one verified `.iscapsule` against 2–8 named endpoints and comparing every unordered pair. It completes all discovery, capsule-contract and case-tensor validation checks, re-fetches model metadata from every discovery-eligible endpoint and confirms the signatures are unchanged before the first inference POST. It then calls each endpoint once per case, validates each response against live server metadata and computes pairwise diagnostics from the same captured responses. Hard limits are 2,000 requests and 10,000 pair-case rows; execution is sequential with no automatic POST retries.
 
 ```console
 inferseal parity --capsule release.iscapsule \
@@ -127,7 +127,7 @@ inferseal parity --capsule release.iscapsule \
   --report parity-report.json --format json
 ```
 
-**Release boundary:** this Phase 10 capability is under development on `main` and is not included in the already-published PyPI `inferseal==1.0.0`. It will be available from a future eligible 1.x release after its full validation/PR gate. See [Runtime Parity Matrix specification](docs/specifications/RUNTIME_PARITY_MATRIX.md) and [ADR-0021](docs/adr/ADR-0021-runtime-parity-matrix.md).
+**Release boundary:** Phase 10 is merged to `main` but is not included in the already-published PyPI `inferseal==1.0.0`. It will be available in a future eligible 1.x release after its complete validation and release gates. The cumulative engineering roadmap to the designated `1.5.0` milestone is in [ROADMAP_TO_1.5.0.md](docs/specifications/ROADMAP_TO_1.5.0.md). See the [Runtime Parity Matrix specification](docs/specifications/RUNTIME_PARITY_MATRIX.md) and [ADR-0021](docs/adr/ADR-0021-runtime-parity-matrix.md).
 
 ## Contract lock and golden tests
 

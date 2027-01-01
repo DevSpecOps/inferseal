@@ -1,6 +1,6 @@
 # ADR-0021: N-way Runtime Parity Matrix from a Verified Replay Capsule
 
-- Status: ACCEPTED; LOCAL IMPLEMENTATION GATES PASS; HOSTED PR VALIDATION PENDING
+- Status: ACCEPTED; IMPLEMENTATION COMPLETE AND MERGED IN PR #17 (2027-01-01)
 - Decision date: 2027-01-01
 - Scope: additive 1.x capability; existing `compare` and `inferseal.comparison-report.v1` remain unchanged
 
@@ -45,3 +45,8 @@ Add `compare_capsule_matrix(capsule_path, targets)` and the `inferseal parity` C
 - Deterministic target order, case-input/expected-output validation, metadata freshness recheck, one-request-per-target/case behavior and all-target preflight are testable invariants.
 - The feature is sequential and intentionally not a load generator. A matrix with many targets/cases can still take time; the hard request/result limits bound its scale.
 - Future concurrency, per-target budgets, sampling profiles, signature authentication or additional protocols require separate decisions and must not weaken these invariants silently.
+
+
+## Implementation closeout
+
+Phase 10 was merged by PR #17 at `c064fbbf0064c39c7ed485eeefeca5cb58c14a4f`. Hosted run `53124516794` passed the required Linux regression, static/security and build/metadata/clean-install checks. The optional major matrix and Apple Silicon lane were skipped by design for this non-major PR.
