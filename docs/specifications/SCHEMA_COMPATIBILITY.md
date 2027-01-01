@@ -3,13 +3,13 @@
 - Document ID: IG-SCHEMA-COMPAT-001
 - Review / owner-ratification date: 2027-01-01
 - Baseline public release: `0.5.0` (13 packaged schema resources)
-- Phase 9 candidate registry: 19 packaged schema resources
+- Published 1.0.0 registry: 19 packaged schema resources
 - Dialect: JSON Schema Draft 2020-12
-- Status: FROZEN FOR 1.x — OWNER RATIFIED 2027-01-01; 1.0.0 NOT YET RELEASED
+- Status: FROZEN FOR 1.x — OWNER RATIFIED AND EFFECTIVE IN PUBLISHED 1.0.0
 
 ## 1. Purpose and compatibility rule
 
-This catalogue is the authoritative inventory of versioned JSON/JSONL contracts emitted, accepted or embedded by InferSeal. Schema version (`v1`) is independent of package version. The 1.0 release candidate adds six schema resources for result envelopes that were already emitted with `schema_version` fields but did not previously have packaged schema documents. The published `0.5.0` wheel remains unchanged and contains its original 13 schemas. Cross-platform verification is content-based with canonical LF normalization; line-ending conversion is not treated as a schema change. Their SHA-256 baseline is stored in `tests/fixtures/schema_baselines/inferseal-0.5.0-schemas.json`; a regression test compares every original schema using canonical LF text bytes against that released wheel. `.gitattributes` fixes JSON/JSONL checkout line endings to LF, and the test normalizes CRLF to LF so Windows checkout conversion cannot create a false schema drift. The 1.0 candidate cannot silently alter one of the original 13 v1 schemas.
+This catalogue is the authoritative inventory of versioned JSON/JSONL contracts emitted, accepted or embedded by InferSeal. Schema version (`v1`) is independent of package version. The 1.0.0 release adds six schema resources for result envelopes that were already emitted with `schema_version` fields but did not previously have packaged schema documents. The published `0.5.0` wheel remains unchanged and contains its original 13 schemas. Cross-platform verification is content-based with canonical LF normalization; line-ending conversion is not treated as a schema change. Their SHA-256 baseline is stored in `tests/fixtures/schema_baselines/inferseal-0.5.0-schemas.json`; a regression test compares every original schema using canonical LF text bytes against that released wheel. `.gitattributes` fixes JSON/JSONL checkout line endings to LF, and the test normalizes CRLF to LF so Windows checkout conversion cannot create a false schema drift. The published 1.0.0 package cannot silently alter one of the original 13 v1 schemas.
 
 The owner-approved 1.x compatibility policy is:
 
@@ -78,11 +78,11 @@ A schema validator should validate every line against the correct header/case br
 
 ## 7. Automated validation and release gates
 
-The candidate uses `scripts/validate_schemas.py` with the development-only, exact top-level version `jsonschema==4.26.0`. It checks every packaged schema against the Draft 2020-12 meta-schema and validates six representative output fixtures. Integration tests additionally validate real application serialization for discovery/contract draft/lock/diff/freeze, golden testing, benchmark, comparison, gate receipt/command result, offline receipt verification, capsule manifest/export/verification and replay report. The 19-file registry, exact `$id` values and versioned schema IDs in application source are checked in unit tests. The 13 files from the actual published 0.5.0 wheel are additionally locked by SHA-256 baseline; nested `target-fingerprint` and canonicalization algorithm IDs are explicitly classified as non-standalone schema IDs. No JSON Schema package is installed as an InferSeal runtime dependency.
+The 1.0.0 release gate used `scripts/validate_schemas.py` with the development-only, exact top-level version `jsonschema==4.26.0`. It checks every packaged schema against the Draft 2020-12 meta-schema and validates six representative output fixtures. Integration tests additionally validate real application serialization for discovery/contract draft/lock/diff/freeze, golden testing, benchmark, comparison, gate receipt/command result, offline receipt verification, capsule manifest/export/verification and replay report. The 19-file registry, exact `$id` values and versioned schema IDs in application source are checked in unit tests. The 13 files from the actual published 0.5.0 wheel are additionally locked by SHA-256 baseline; nested `target-fingerprint` and canonicalization algorithm IDs are explicitly classified as non-standalone schema IDs. No JSON Schema package is installed as an InferSeal runtime dependency.
 
 Negative compatibility tests mutate valid v1 fixtures to an unknown v2 schema identifier and add an undeclared root property; the strict Draft 2020-12 schemas reject both without fallback or silent field loss. Configuration loaders independently reject target/policy/JSONL/contract-lock v2 identifiers, the receipt verifier rejects an unknown receipt schema major, and capsule verification rejects an unknown capsule manifest schema major. The reader policy is therefore fail-closed for unsupported schema versions.
 
-Before merging the 1.0 release candidate:
+For the published 1.0.0 release, the following verification was required and completed:
 
 - Validate all 19 schemas against the Draft 2020-12 meta-schema.
 - Validate every checked-in JSON result fixture against its complete schema.
@@ -91,6 +91,6 @@ Before merging the 1.0 release candidate:
 - Preserve the original 13 schemas from 0.5.0 unless a versioned migration explicitly justifies a change.
 - Run all Python API/CLI/schema compatibility tests on the 25-configuration mandatory platform/interpreter gate at the `1.0.0` boundary. Apple Silicon may be exercised through the optional manual lane but does not block release under the temporary infrastructure policy.
 
-## 8. Outstanding decision
+## 8. Frozen contract and maintenance
 
-The schema IDs and field definitions in this branch are the 1.0 candidate. Final freeze requires explicit review of the registry, sample fixtures, compatibility policy and any generated output not yet represented by a fixture. The 1.x compatibility policy was owner-ratified on 2027-01-01 and becomes publicly effective with the first published `1.0.x` release. The mandatory major-release gate is 25 configurations; Apple Silicon is optional/non-blocking under the temporary infrastructure policy defined in ADR-0020.
+The 19 schema IDs and field definitions listed in this catalogue are the published 1.0.0 contract and are frozen for the 1.x line. The owner ratified this policy on 2027-01-01; it became publicly effective with the published `1.0.0` release. All packaged schemas, fixtures and the 25-configuration major-release gate passed before publication. Future breaking or forward-incompatible formats require explicit v2 schema IDs, readers/writers and migration guidance; no automatic migration framework is promised. Apple Silicon remains optional/non-blocking under ADR-0020.

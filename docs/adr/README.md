@@ -20,8 +20,8 @@
 | [0015](ADR-0015-tiered-release-cadence.md) | Fifth-patch milestone and mandatory major-release matrix | Accepted |
 | [0016](ADR-0016-kserve-json-tensor-profile.md) | Strict KServe V2 JSON tensor datatype profile | Accepted |
 | [0017](ADR-0017-sequential-benchmarking.md) | Sequential, budgeted client-observed benchmarking | Accepted |
-| [0018](ADR-0018-bounded-cpython-support.md) | Bound CPython support to tested minors | Accepted for 1.0.0 candidate |
-| [0019](ADR-0019-python-cli-public-contract.md) | Freeze Python and CLI public contract for 1.x | Accepted for 1.0.0 candidate |
+| [0018](ADR-0018-bounded-cpython-support.md) | Bound CPython support to tested minors | Accepted; applied in published 1.0.0 |
+| [0019](ADR-0019-python-cli-public-contract.md) | Freeze Python and CLI public contract for 1.x | Accepted; owner-ratified and effective in published 1.0.0 |
 | [0020](ADR-0020-serial-apple-silicon-major-gate.md) | Keep all Apple Silicon coverage while serializing M1 runner allocation | Accepted with temporary non-blocking scope (owner-approved 2027-01-01; explicit GitHub-normalization re-entry trigger) |
 
 ADR-0020's temporary exception remains active until GitHub explicitly confirms hosted macOS ARM64 capacity/scheduling normalization, the full five-version native ARM64 lane passes, and a separate owner-approved policy PR changes the required matrix. Accepted in principle means the product direction is approved; the exact public schema/command contract remains subject to specification review and implementation tests. ADR-0010, ADR-0011 and ADR-0016 are fully accepted with Phase 3; ADR-0012 and ADR-0017 are fully accepted with Phase 4; ADR-0013 is accepted with Phase 5.

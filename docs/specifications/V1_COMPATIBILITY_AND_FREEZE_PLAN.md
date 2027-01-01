@@ -4,12 +4,12 @@
 - Opened: 2026-12-31
 - Baseline release: `0.5.0` (published)
 - Branch: `main` (candidate merged in PR #12 at `0eef4818ddf2b3bb25dc6adb26983f74221a2a9a`)
-- Candidate package metadata: `1.0.0`, `Development Status :: 5 - Production/Stable` (not released). The wheel/sdist candidate passes metadata validation and is built locally, and the owner-approved 25-configuration mandatory CI gate remains the release criterion; Apple Silicon is temporarily optional/non-blocking.
-- Status: OWNER RATIFIED THE SIX 1.x PUBLIC-CONTRACT DECISIONS ON 2027-01-01; API/CLI/SCHEMA FROZEN FOR 1.x; FINAL PRE-RC REVIEW COMPLETE 2027-01-01; 25-CONFIGURATION PR GATE PASSED; APPLE SILICON TEMPORARY EXCEPTION ACTIVE; EXACT-TAG GATE PENDING; NO TAG OR PUBLICATION
+- Published package metadata: `1.0.0`, `Development Status :: 5 - Production/Stable`, published to PyPI on 2027-01-01 through GitHub OIDC Trusted Publishing.
+- Status: OWNER RATIFIED THE SIX 1.x PUBLIC-CONTRACT DECISIONS; API/CLI/SCHEMA FROZEN FOR 1.x; FINAL PRE-RC REVIEW COMPLETE; EXACT-TAG PUBLISHER GATE PASSED (27/27 JOBS); 25/25 REQUIRED CONFIGURATIONS PASSED; PYPI FILES AND PEP 740 ATTESTATIONS VERIFIED; 1.0.0 RELEASED; APPLE SILICON TEMPORARY NON-BLOCKING EXCEPTION ACTIVE
 
 ## 1. Objective
 
-Prepare a defensible `1.0.0` public contract rather than merely changing the version number. Freeze the Python import surface, CLI behavior, versioned JSON/JSONL formats, security/side-effect guarantees and supported runtime matrix. The exact `v1.0.0` release tag may be published only after all 25 mandatory platform/interpreter configurations and all other mandatory release checks pass. Apple Silicon is temporarily optional/non-blocking.
+Prepare a defensible `1.0.0` public contract rather than merely changing the version number. Freeze the Python import surface, CLI behavior, versioned JSON/JSONL formats, security/side-effect guarantees and supported runtime matrix. The exact `v1.0.0` release tag was published only after all 25 mandatory platform/interpreter configurations and all other mandatory release checks passed. Future major-release tags follow the same gate. Apple Silicon is temporarily optional/non-blocking.
 
 `0.5.0` is the first public release and is now verified on PyPI. Its current API and schemas remain pre-1.0. Phase 9 does not retroactively claim that 0.5 was a stable 1.x API.
 
@@ -21,7 +21,7 @@ Prepare a defensible `1.0.0` public contract rather than merely changing the ver
 - All three required hosted PR #11 jobs passed. The release workflow `52996464535` completed successfully.
 - PyPI Integrity API and `pypi-attestations` verified publish attestations for both files. Publisher identity: GitHub repository `DevSpecOps/inferseal`, workflow `publish.yml`, environment `pypi`.
 - Release files and SHA-256 values are recorded in `../PUBLISHING.md`.
-- Latest Phase 9 full local acceptance on the merged `1.0.0` candidate: **304 passed, 424 subtests in 77.75s**; focused release-matrix validator tests: 14 passed / 2 subtests. Ruff, strict mypy (39 source files), Bandit, actionlint, compileall, all 19 schemas/6 output fixtures/3 input examples/13 published-schema SHA baselines, 25-required-configuration validator, both SHA-256 lockfile audits, 111 relative Markdown links, package wheel/sdist, distribution metadata, Twine, clean wheel install, 19 packaged schemas, PEP 561 and `pip check` all passed using the hash-locked toolchain. `project-doctor` 8/8 passed. Clean Trivy 0.77.0 scoped scan reported 0 vulnerability/misconfiguration/secret findings but found no dependency manifests or IaC/config targets; this remains a documented scope limitation.
+- Pre-release Phase 9 local acceptance (before exact-tag validation) on the merged `1.0.0` release-candidate tree: **304 passed, 424 subtests in 77.75s**; focused release-matrix validator tests: 14 passed / 2 subtests. Ruff, strict mypy (39 source files), Bandit, actionlint, compileall, all 19 schemas/6 output fixtures/3 input examples/13 published-schema SHA baselines, 25-required-configuration validator, both SHA-256 lockfile audits, 111 relative Markdown links, package wheel/sdist, distribution metadata, Twine, clean wheel install, 19 packaged schemas, PEP 561 and `pip check` all passed using the hash-locked toolchain. `project-doctor` 8/8 passed. Clean Trivy 0.77.0 scoped scan reported 0 vulnerability/misconfiguration/secret findings but found no dependency manifests or IaC/config targets; this remains a documented scope limitation.
 
 The original six-platform × five-CPython coverage model has been amended: 25 configurations are release-blocking; Apple Silicon remains optional/non-blocking until GitHub explicitly confirms hosted ARM64 runner normalization and the full five-version native ARM64 manual lane passes, as specified in ADR-0020.
 
@@ -33,7 +33,7 @@ The Phase 9 security/threat-model refresh is recorded in [`../security/THREAT_MO
 
 The current explicit root namespace is `inferseal.__all__`; the aggregate application namespace is `inferseal.public_api.__all__`. The latter exports the implemented discovery, contract, golden test, benchmark, comparison, gate, receipt and replay-capsule functions/types. The complete list and signatures are now recorded in `API_SPECIFICATION.md`.
 
-**Finding API-01 — outdated proposed facade:** the previous API specification contained a sample `InferSeal.from_config()` client and `client.inspect()/client.run()` methods. No such class or methods exist in the package. This was an illustrative proposal, not an implementation. The specification has been reconciled to the actual 0.5.0 exports; the facade is not part of the candidate 1.0.0 API unless separately designed and implemented.
+**Finding API-01 — outdated proposed facade:** the previous API specification contained a sample `InferSeal.from_config()` client and `client.inspect()/client.run()` methods. No such class or methods exist in the package. This was an illustrative proposal, not an implementation. The specification has been reconciled to the actual published 0.5.0 baseline and the stable 1.0.0 exports; the facade is not part of the published 1.x API unless separately designed and implemented.
 
 **Finding API-02 — shallow frozen values and explicit hashability (decision recorded):** exported dataclasses guarantee frozen attribute assignment. `GateReport` mapping fields and `ReplayCapsule.manifest` are defensively copied and exposed through root-level read-only mapping proxies; nested JSON values are not recursively frozen and must be treated as read-only. `ContractDifference`, `ContractDiff`, `ComparisonReport`, `GateReport`, `ReplayCapsule` and `ReplayReport` are explicitly unhashable because they can contain mapping/open-ended JSON values. Other typed value dataclasses remain hashable when values satisfy their declared types. Constructor signatures, equality, root-mapping immutability and hashability are snapshot-tested. No promise of deep immutability is made.
 
@@ -56,7 +56,7 @@ Every leaf command supports `--format human|json`. Exit codes are `0` success, `
 
 ### 3.3 Schemas and persisted data
 
-The 1.0 candidate now includes 19 Draft 2020-12 schema resources: the 13 files shipped in `0.5.0` plus six result-envelope schemas added in Phase 9. The full file/ID inventory is in `SCHEMA_COMPATIBILITY.md`. Each schema is meta-validated; six output fixtures and target/policy/JSONL input examples are validated against their schemas. The `0.5.0` release itself remains unchanged at 13 resources.
+The published 1.0.0 package includes 19 Draft 2020-12 schema resources: the 13 files shipped in `0.5.0` plus six result-envelope schemas added in Phase 9. The full file/ID inventory is in `SCHEMA_COMPATIBILITY.md`. Each schema is meta-validated; six output fixtures and target/policy/JSONL input examples are validated against their schemas. The `0.5.0` release itself remains unchanged at 13 resources.
 
 **Finding SCHEMA-01 — strict v1 compatibility:** because v1 object schemas commonly use `additionalProperties: false`, adding a new field to an existing v1 format may cause an older strict consumer to reject a newer producer's document. The safe default for 1.x is to freeze existing v1 resource semantics and field sets. A genuinely incompatible or forward-incompatible format change receives a new `v2` schema identifier and explicit read/write compatibility behavior.
 
@@ -66,13 +66,13 @@ The 1.0 candidate now includes 19 Draft 2020-12 schema resources: the 13 files s
 
 The mandatory major gate includes CPython 3.11–3.15 across Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel x86_64: 25 platform/interpreter combinations. macOS Apple Silicon ARM64 is exercised separately through a manual, non-blocking lane.
 
-**Finding RUNTIME-01 — unbounded published metadata:** PyPI 0.5.0 metadata states `>=3.11`, while the tested support contract is CPython 3.11–3.15. That historic public metadata admits future Python minors not in the current matrix. The Phase 9 source branch now uses `>=3.11,<3.16` and adds CPython-only classifiers for the 1.0.0 candidate. This decision must be reconfirmed against Python lifecycle and matrix availability immediately before RC; the already-published 0.5.0 metadata cannot be retroactively changed.
+**Finding RUNTIME-01 — unbounded published metadata:** PyPI 0.5.0 metadata states `>=3.11`, while the tested support contract is CPython 3.11–3.15. That historic public metadata admits future Python minors not in the current matrix. The Phase 9 source branch set `>=3.11,<3.16` and added CPython-only classifiers for 1.0.0. The final Pre-RC lifecycle review reconfirmed this bound, the exact-tag mandatory matrix passed, and the published package enforces the tested CPython 3.11–3.15 range. The already-published 0.5.0 metadata cannot be retroactively changed.
 
-CPython 3.11–3.13 were security-fix-only as of the 2026-12-31 support review; 3.14 and 3.15 were in bugfix phase. Reconfirm support status and the runner inventory before the `1.0.0` RC because the current support set may be stale by then.
+CPython 3.11–3.13 were security-fix-only as of the final 2027-01-01 Pre-RC review; 3.14 and 3.15 were in bugfix phase. Reconfirm support status and runner inventory before future major releases because lifecycle states and runner availability can change.
 
 ### 3.5 Security/side-effect guarantees
 
-Candidate guarantees requiring explicit 1.0 regression coverage:
+Published 1.0.0 guarantees with regression coverage:
 
 - Discovery uses GET requests only.
 - Inference POST is opt-in and explicit, sequential and never automatically retried.
@@ -83,16 +83,16 @@ Candidate guarantees requiring explicit 1.0 regression coverage:
 - The runtime dependency list remains empty; no model artifact is deserialized or executed.
 - Receipt/capsule hashes are content-integrity controls, not signatures or producer identity.
 
-## 4. Candidate 1.x compatibility policy
+## 4. Owner-ratified 1.x compatibility policy
 
-The following decisions are recorded as the current 1.0 candidate contract; final freeze remains contingent on complete review and major-release validation:
+The owner ratified the following public compatibility decisions on 2027-01-01. They were implemented, tested on the exact `v1.0.0` tag and are effective for the published `1.x` line:
 
-| Surface | Candidate 1.x rule |
+| Surface | Frozen 1.x rule |
 |---|---|
 | Python imports | Freeze the approved `inferseal.__all__` and `inferseal.public_api.__all__`; new exports may be added, existing names remain available. |
 | Function signatures | Do not remove/reorder existing parameters or change their meaning. New optional parameters are keyword-only and have backward-compatible defaults. |
 | Data classes/enums | Do not remove or rename public fields/members or change their meaning/value. New fields require safe defaults and explicit compatibility tests. Dataclass attribute assignment is frozen; `GateReport` and `ReplayCapsule` expose defensively copied root mapping proxies; nested values are not deeply immutable. Six mapping/open-value dataclasses are explicitly unhashable. |
-| Exceptions | `InferSealError` is the catch-all public base; `HttpStatusError` and `UnsupportedCapabilityError` are the only specialized error exports in the candidate public lists. Other subtypes remain internal. |
+| Exceptions | `InferSealError` is the catch-all public base; `HttpStatusError` and `UnsupportedCapabilityError` are the only specialized error exports in the published public lists. Other subtypes remain internal. |
 | CLI | Do not remove/rename commands/options, change defaults or reinterpret existing switches in 1.x. New commands/options may be added. Exit codes 0–5 retain semantics. |
 | JSON/JSONL schemas | Existing v1 IDs/field meanings remain frozen. Breaking or forward-incompatible format changes use new schema IDs and explicit migration/read behavior. |
 | Security semantics | Do not weaken HTTPS, credential redaction, bounded parsing, explicit POST, no-retry, offline verification or fail-closed policy behavior. |
@@ -114,7 +114,7 @@ Deprecation policy: no removal or behavior-breaking change within 1.x. Any depre
 ## 6. Release gate for `1.0.0`
 
 - Complete API/CLI/schema compatibility freeze and migration notes.
-- Re-run protocol, schema, CPython lifecycle, GitHub runner/action, dependency/security advisory and PyPI Trusted Publisher forward-compatibility review immediately before RC freeze.
+- Before the 1.0.0 RC, the protocol, schema, CPython lifecycle, GitHub runner/action, dependency/security advisory and PyPI Trusted Publisher forward-compatibility review was refreshed; the result is in `PHASE9_FORWARD_COMPATIBILITY_REVIEW.md` section 14. Repeat this review immediately before every future major release.
 - Refresh exact supported Python/runtime metadata in `pyproject.toml`, `SUPPORT_CONTRACT.md` and CI matrix consistently.
 - Add `major-release` label to the release PR; all 25 mandatory CI platform/interpreter configurations must pass before merge. Apple Silicon is manually dispatched and non-blocking under ADR-0020.
 - Create the exact `v1.0.0` tag only from merged `main`; publish a non-prerelease GitHub Release.
@@ -133,9 +133,9 @@ Deprecation policy: no removal or behavior-breaking change within 1.x. Any depre
 | P9.5 — Schema v1 freeze/migration contract | OWNER RATIFIED 2027-01-01; FROZEN FOR 1.x | 19 Draft 2020-12 resources, six output fixtures, three input examples, registry, strict unknown-field/unknown-v2 rejection tests and all 13 original 0.5.0 canonical schema digests are covered. No automatic migration framework is promised; unsupported schema majors fail closed. |
 | P9.6 — Python metadata and platform contract | OWNER RATIFIED 2027-01-01; FROZEN FOR 1.x | `>=3.11,<3.16`, CPython-only classifiers, exact CPython 3.11–3.15 support; 25 mandatory combinations passed in run `53063261846`; Apple Silicon is optional. Lifecycle rechecked 2027-01-01; 3.16 remains pre-release/development and the 3.11 EOL watch item is recorded. |
 | P9.7 — Security/protocol/standards and competitive review | FINAL PRE-RC REVIEW COMPLETE 2027-01-01 | `PHASE9_FORWARD_COMPATIBILITY_REVIEW.md` section 14 records current Python, JSON Schema, KServe, runner/action, GHSA and hash-locked dependency evidence. No current pin update or source/schema change is required; CPython 3.11 EOL, the JSON Schema WG draft and Apple Silicon capacity remain watch items. Owner-accepted residual risks remain visible in the Threat Model. |
-| P9.8 — Full major-release matrix and exact-tag gate | PR GATE COMPLETE AND MERGED; EXACT-TAG GATE PENDING | 25 mandatory combinations passed on the exact candidate tree in run `53063261846`; 3/3 baseline jobs passed; optional Apple Silicon lane skipped by policy. PR #12 merged at `0eef481`. The `publish.yml` workflow will independently repeat build/metadata/security and all 25 mandatory configurations on the exact `v1.0.0` tag. No tag or publication has been performed. |
+| P9.8 — Full major-release matrix and exact-tag gate | RELEASED 2027-01-01; EXACT-TAG GATE COMPLETE | Pre-publication exact-tag CI run `53068056626`: 25/25 required configurations + 3/3 baseline jobs PASS (28 SUCCESS, optional Apple Silicon SKIPPED). Publisher run `53068863454`: 27/27 jobs SUCCESS, including the repeated 25-config matrix, build/security/package checks and OIDC upload. GitHub Release `v1.0.0` and PyPI `inferseal==1.0.0` are live; wheel/sdist SHA-256 and both PEP 740 attestations are verified (see `../PUBLISHING.md`). |
 
-**Phase 9 implementation and public-contract freeze:** merged to `main`; all six 1.x contract decisions were explicitly ratified by the owner on 2027-01-01; 25 mandatory PR configurations and all baseline checks passed; Apple Silicon remains temporarily optional/non-blocking under ADR-0020; documented threat-model residuals were accepted by the owner. **Final Pre-RC compatibility/advisory review was refreshed and completed on 2027-01-01** with no current pinned-action or locked-dependency blocker. **1.0.0 release readiness remains OPEN** until owner release authorization and the exact-tag `v1.0.0` workflow pass all required release checks. Only then may `1.0.0` be published.
+**Phase 9 implementation, public-contract freeze and 1.0.0 release:** COMPLETE. The six stable 1.x contract decisions were ratified by the owner; the final Pre-RC compatibility/advisory review is complete; the exact `v1.0.0` tag passed the full publisher gate (27/27 SUCCESS, including all 25 mandatory platform/interpreter jobs); PyPI OIDC publication succeeded; both published files and attestations were independently verified. The GitHub Release and PyPI package are public. Apple Silicon remains temporarily optional/non-blocking under ADR-0020; documented threat-model residual risks remain visible and accepted for the current release scope.
 
 
 ## 8. Owner ratification record — approved 2027-01-01
@@ -149,4 +149,4 @@ The owner explicitly approved all six decisions below on 2027-01-01. This approv
 5. **Runtime and behavioral guarantees.** Freeze CPython 3.11–3.15 (`Requires-Python >=3.11,<3.16`), zero runtime dependencies, KServe V2 HTTP/JSON REST scope, GET-only discovery, explicit sequential POST with no automatic retries, offline receipt/capsule verification, verified TLS for remote targets, bounded parsing/network phases, and no model artifact execution.
 6. **Platform gate.** Keep the five mandatory OS/architecture pairs across CPython 3.11–3.15 (25 configurations). Per the already accepted temporary ADR-0020 policy, Apple Silicon remains an opt-in manual, non-blocking lane until GitHub explicitly confirms hosted macOS ARM64 capacity/scheduling normalization and our full five-version native ARM64 validation passes; no isolated run or runner-label availability is sufficient.
 
-**Ratification record:** the owner approved all six points on 2027-01-01. P9.2–P9.6 and the API/CLI/schema specifications now record `FROZEN FOR 1.x`. The final pre-RC standards/advisory review was subsequently refreshed and completed on 2027-01-01 (see `PHASE9_FORWARD_COMPATIBILITY_REVIEW.md`, section 14). This does not create a release tag: the exact-tag `v1.0.0` workflow still must pass after separate owner release authorization. The Apple Silicon exception remains active until the explicit GitHub confirmation and full native ARM validation requirements in ADR-0020 are fulfilled; after that, changing the mandatory gate requires a separate reviewed policy PR.
+**Ratification and release record:** the owner approved all six points on 2027-01-01. P9.2–P9.6 and the API/CLI/schema specifications record `FROZEN FOR 1.x`; this contract became effective with the published `1.0.0` release on 2027-01-01. The final pre-RC review is documented in `PHASE9_FORWARD_COMPATIBILITY_REVIEW.md`, section 14; the release and exact-tag publisher result are recorded in section 15. The exact `v1.0.0` tag passed publisher run `53068863454` (27/27 SUCCESS), followed by successful PyPI publication and independent wheel/sdist and PEP 740 verification. The Apple Silicon exception remains active until the explicit GitHub confirmation and full native ARM validation requirements in ADR-0020 are fulfilled; after that, changing the mandatory gate requires a separate reviewed policy PR.

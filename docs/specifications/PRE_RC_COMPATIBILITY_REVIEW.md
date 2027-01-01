@@ -44,7 +44,7 @@ The Python Developer's Guide reports the following lifecycle states as of this r
 | 3.14 | bugfix | 2030-10 |
 | 3.15 | bugfix | 2031-10 |
 
-The 3.11–3.15 range in `SUPPORT_CONTRACT.md` and the 30-job major matrix was consistent with the lifecycle at review time. The published `0.5.0` package intentionally retains `Requires-Python >=3.11`; Phase 9 now adds an upper bound to the `1.0.0` candidate (`>=3.11,<3.16`) so the metadata matches the tested interpreter set. The final bound and lifecycle must be reconfirmed before 1.0.0 RC.
+The 3.11–3.15 range in `SUPPORT_CONTRACT.md` and the 30-job major matrix was consistent with the lifecycle at review time. The published `0.5.0` package intentionally retains `Requires-Python >=3.11`; Phase 9 now adds an upper bound to the `1.0.0` candidate (`>=3.11,<3.16`) so the metadata matches the tested interpreter set. The final bound and lifecycle were subsequently reconfirmed in the Phase 9 Pre-RC review (section 14), and the exact `v1.0.0` release matrix passed before publication (section 15).
 
 Source: https://devguide.python.org/versions/
 

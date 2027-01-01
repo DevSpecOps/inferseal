@@ -2,13 +2,13 @@
 
 - Document ID: IG-REVIEW-001
 - Version: 0.1.0-draft
-- Status: DESIGN RESOLUTIONS IMPLEMENTED; RELEASE VERIFICATION IN PROGRESS
+- Status: HISTORICAL DESIGN REGISTER; 1.0.0 PUBLIC CONTRACT RATIFIED, RELEASED AND FROZEN FOR 1.x
 
 This register separates decisions already accepted at the product-direction level from detailed engineering parameters that must be pinned before they become public contracts.
 
 ## Accepted direction
 
-- CPython floor >=3.11; the 1.0.0 candidate support range is `>=3.11,<3.16` (3.11–3.15).
+- CPython floor >=3.11; the published 1.0.0 support range is `>=3.11,<3.16` (3.11–3.15).
 - Zero runtime dependencies / Python Standard Library only.
 - KServe / Open Inference Protocol V2 HTTP/REST first.
 - JSON configuration, policy and reports; JSONL golden suites.
@@ -62,3 +62,17 @@ After approval, detailed resolutions SR-01 through SR-10 can be closed through i
 - CI tool front-ends are pinned to pytest 9.2.0, Ruff 0.17.8, mypy 2.5.0, Bandit 1.9.4, build 1.6.1 and Twine 7.0.0; isolated setuptools backend is pinned to 84.2.1. Dev/test transitive packages are hash-locked in `requirements-dev.lock` and `requirements-test.lock`; the complete dev lock is checked with `pip-audit`. These are build/test tools only, not runtime dependencies.
 - The 30-leg runner matrix is configured but remains a major-release blocking run, not a Phase 7 result. Current ordinary PR/hosted evidence is the single-platform baseline plus static/security and packaging gates.
 - Trivy 0.77.0 filesystem run completed exit 0. Secret scan reported no issues. Trivy detected no language-specific package manifests and no infrastructure/config files; therefore its vulnerability and misconfiguration scanners had no dependency or IaC targets in this zero-runtime-dependency source repository. This is recorded as a scope limitation, not a full dependency/IaC audit.
+
+
+## 1.0.0 release closure — 2027-01-01
+
+This section supersedes earlier statements in this design register that the API/schema freeze or release verification remained open. Those statements describe the review state when their dated addenda were written.
+
+- The owner ratified all six 1.x public-contract decisions on 2027-01-01. API, CLI and schema specifications are frozen for 1.x and effective in the published `1.0.0` release.
+- Final Pre-RC compatibility and security-advisory review is complete; see `PHASE9_FORWARD_COMPATIBILITY_REVIEW.md`, section 14.
+- The exact `v1.0.0` tag passed the pre-publication full gate (25/25 mandatory platform/interpreter jobs and three baseline jobs) in run `53068056626`.
+- The tag-triggered publisher workflow `53068863454` passed 27/27 jobs, including its independent 25-configuration matrix and OIDC publication.
+- PyPI wheel and sdist SHA-256 values were independently verified against PyPI metadata; both PEP 740 attestations were cryptographically verified against the exact `publish.yml@refs/tags/v1.0.0` identity. A clean official-PyPI installation, CLI version, zero runtime dependencies, PEP 561 marker and all 19 schema resources were verified. Full evidence is recorded in `PUBLISHING.md` and `PHASE9_FORWARD_COMPATIBILITY_REVIEW.md`, section 15.
+- The temporary Apple Silicon ARM64 non-blocking policy remains unchanged under ADR-0020; a future policy change requires the documented explicit GitHub confirmation, native five-version run and separate owner-approved PR.
+
+**Release outcome: COMPLETE.** InferSeal `1.0.0` is published on PyPI and its GitHub Release is public.

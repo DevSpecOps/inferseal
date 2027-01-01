@@ -20,7 +20,7 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 **Implementation status:** merged in PR #2 (`880f911`). See [Foundation API and Input Contracts](FOUNDATION_API.md).
 
 - src-layout package and pyproject metadata.
-- Python floor >=3.11; the 1.0.0 candidate support range is CPython 3.11–3.15 (`>=3.11,<3.16`); empty runtime dependencies.
+- Python floor >=3.11; the published 1.0.0 support range is CPython 3.11–3.15 (`>=3.11,<3.16`); empty runtime dependencies.
 - CLI parser and stable outcome/error types.
 - Typed domain models and canonical JSON.
 - JSON target/policy loaders and JSONL suite loader.
@@ -113,7 +113,7 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 ## Phase 9 — Stabilization and `1.0.0` major-release closure
 
-**Implementation status (2027-01-01):** the `1.0.0` Production/Stable candidate and 25-configuration major-release policy are merged to `main` in PR #12 (`0eef481`). The 25 mandatory configurations plus three baseline checks passed in hosted run `53063261846`. The owner ratified the six Python API/data-model/CLI/schema/runtime/platform contract decisions on 2027-01-01; API/CLI/schema contracts are frozen for 1.x. Apple Silicon remains temporarily optional/non-blocking under ADR-0020 until GitHub explicitly confirms hosted macOS ARM64 capacity/scheduling normalization and the full five-version native ARM64 manual lane passes. The final pre-RC compatibility/advisory review was refreshed and completed on 2027-01-01 with no current pinned-action or lockfile blocker (see `PHASE9_FORWARD_COMPATIBILITY_REVIEW.md`, section 14). No `v1.0.0` tag or PyPI publication exists; owner release authorization and the exact-tag release workflow remain outstanding.
+**Release status (2027-01-01):** InferSeal `1.0.0` is published on PyPI and the GitHub Release is live. Implementation and owner-ratified 1.x contracts are merged to `main`; the final Pre-RC review is complete. Pre-publication exact-tag CI run `53068056626` passed all 25 mandatory platform/interpreter configurations and three baseline jobs; the publisher workflow `53068863454` independently repeated the full 25-config matrix and completed 27/27 jobs successfully, including OIDC publication. Both PyPI artifacts and PEP 740 attestations were independently verified; hashes and upload details are in `docs/PUBLISHING.md`. Apple Silicon remains temporarily optional/non-blocking under ADR-0020 until GitHub explicitly confirms hosted macOS ARM64 capacity/scheduling normalization, the full five-version native ARM64 manual lane passes and a separate reviewed policy PR restores it as mandatory.
 
 - Public Python API, exception, dataclass, CLI, v1 schema/migration and runtime compatibility decisions are owner-ratified and frozen for 1.x on 2027-01-01. Exact exports/signatures/data-model behavior are in `API_SPECIFICATION.md`; tests are in `tests/test_public_contract.py`.
 - Bound interpreter metadata to the actually tested CPython set (or expand the matrix before advertising additional interpreters).
@@ -123,10 +123,10 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 - Approve a documented 1.x deprecation and migration policy; preserve frozen contracts for the full 1.x line.
 - The Phase 9 competitive matrix and threat model were refreshed in `docs/competitive/COMPETITIVE_MATRIX.md` and `docs/security/THREAT_MODEL.md`; the owner accepted the documented threat-model residual risks on 2027-01-01. Keep these records current and resolve newly identified critical/high findings or document explicitly approved mitigations. The final Pre-RC source/advisory refresh is complete; repeat it immediately before a future tag/publication.
 - Final Pre-RC KServe/Open Inference Protocol, CPython lifecycle, GitHub runner/action, JSON Schema, dependency/security advisory and PyPI OIDC review completed 2027-01-01; evidence and watch items are recorded in section 14 of `PHASE9_FORWARD_COMPATIBILITY_REVIEW.md`. Repeat the source/advisory check immediately before a future tag/publication because advisory status can change.
-- Run all 25 mandatory OS/architecture × CPython 3.11–3.15 configurations against the exact `v1.0.0` candidate/tag across Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel. Apple Silicon remains a manually dispatched optional/non-blocking lane across five Python versions until GitHub explicitly confirms hosted macOS ARM64 normalization and the full manual native ARM64 lane passes; a separate reviewed policy PR is required to reinstate it as mandatory.
-- Publish `1.0.0` only after the full exact-tag matrix, baseline tests, static/security and packaging gates pass.
+- Exact `v1.0.0` tag release completed on 2027-01-01: pre-publication full gate passed 25/25 mandatory OS/architecture × CPython 3.11–3.15 configurations plus all baseline checks; `publish.yml` repeated the same matrix on the exact tag and completed the OIDC PyPI upload only after success. See the release record in `docs/PUBLISHING.md`.
+- Keep Apple Silicon ARM64 manually dispatched and non-blocking under ADR-0020 until GitHub explicitly confirms hosted macOS ARM64 capacity/scheduling normalization, the full five-version native ARM64 lane passes, and a separate reviewed owner-approved policy PR restores it as mandatory.
 
-**Exit gate:** completed final Pre-RC compatibility/advisory review; separate owner release authorization; all 25 mandatory configurations passing on the exact tag; required baseline/package/security checks passing; and successful OIDC PyPI publication of `1.0.0`. The owner-approved 1.x API/CLI/schema freeze is complete. Apple Silicon remains non-blocking under ADR-0020 until the explicit GitHub confirmation and native-run criteria are fulfilled.
+**Exit gate: COMPLETE.** Final Pre-RC compatibility/advisory review, owner release authorization, all 25 mandatory exact-tag configurations, baseline/static/security/package checks and OIDC PyPI publication all passed. `inferseal==1.0.0` is published and both artifact attestations were verified. The owner-approved 1.x API/CLI/schema freeze is active. Apple Silicon remains non-blocking under ADR-0020 until the explicit GitHub confirmation and native-run criteria are fulfilled.
 
 ## Post-MVP candidates
 

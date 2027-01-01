@@ -1,14 +1,14 @@
 # InferSeal Phase 9 — Forward-Compatibility and Protocol Review
 
 - Review date: 2027-01-01 (final Pre-RC refresh)
-- Scope: final forward-compatibility, protocol, platform, CI/action and security-advisory review for the merged `1.0.0` candidate
+- Scope: final forward-compatibility, protocol, platform, CI/action and security-advisory review for the merged `1.0.0` release candidate (completed before the exact-tag publication recorded in section 15)
 - Branch: `main` (`0eef4818ddf2b3bb25dc6adb26983f74221a2a9` candidate code; `3e8691aae5ab4e9e305ea8ad6d1ead030fd44887` owner-ratified documentation)
-- Status: FINAL PRE-RC REVIEW REFRESHED 2027-01-01; OWNER CONTRACT/RISK RATIFICATIONS RECORDED; NO OPEN CRITICAL/HIGH FINDING ON CURRENT PINS; EXACT-TAG RELEASE GATE AND OWNER RELEASE AUTHORIZATION PENDING
+- Status: FINAL PRE-RC REVIEW COMPLETE; OWNER CONTRACT/RISK RATIFICATIONS RECORDED; 1.0.0 RELEASED 2027-01-01; EXACT-TAG PUBLISHER GATE 27/27 SUCCESS; PYPI ARTIFACTS AND PEP 740 ATTESTATIONS VERIFIED (SECTION 15)
 - Baseline release: `0.5.0` (published)
 
 ## 1. Executive outcome
 
-No blocking upstream protocol, JSON Schema, CPython lifecycle or currently pinned GitHub Action/dependency advisory was identified for the merged candidate in the final 2027-01-01 refresh. The candidate's CPython range `>=3.11,<3.16` still matches the stable CPython 3.11–3.15 support set; 3.16 remains in alpha development. JSON Schema Draft 2020-12 remains the current published specification. The KServe/Open Inference Protocol V2 REST profile retains the implemented health, metadata and inference route families, with model-version path segments optional. The mandatory hosted major gate passed 25/25 required configurations plus three baseline jobs on the tested candidate; Apple Silicon remains an explicit manual/non-blocking lane under ADR-0020. Three published action advisories were matched during the final scan, but every selected action pin is at or beyond its patched version. Fresh hash-mode audits of both locked Python tool sets report no known vulnerabilities. The exact-tag release workflow and separate owner release authorization remain outstanding.
+No blocking upstream protocol, JSON Schema, CPython lifecycle or currently pinned GitHub Action/dependency advisory was identified for the merged 1.0.0 release candidate in the final 2027-01-01 Pre-RC refresh. The tested CPython range `>=3.11,<3.16` matched the stable CPython 3.11–3.15 support set; 3.16 remained in alpha development. JSON Schema Draft 2020-12 remained the current published specification. The KServe/Open Inference Protocol V2 REST profile retained the implemented health, metadata and inference route families, with model-version path segments optional. The exact-tag mandatory major gate later passed 25/25 required configurations plus three baseline jobs, and the separate publisher workflow repeated all 25 configurations before OIDC upload (section 15). Three published action advisories were matched during the final scan, but every selected action pin was at or beyond its patched version. Fresh hash-mode audits of both locked Python tool sets reported no known vulnerabilities. The stable 1.0.0 release is now published; its file hashes and provenance attestations are independently verified in section 15.
 
 One infrastructure lifecycle change is material: GitHub Actions no longer provides the Node 20 runtime as of 2026-09-23. The workflow's four JavaScript actions are already on currently released Node 24 versions, pinned by full immutable commit SHA. `actions/checkout`, `actions/setup-python`, `actions/upload-artifact` and `actions/download-artifact` action descriptors were inspected directly and each declares `runs.using: node24`. The PyPA publishing action remains pinned to v1.14.3 and is a composite/Docker action, not an inline Node action.
 
@@ -213,7 +213,7 @@ Sources:
 
 ### 11.7 Recheck conclusion
 
-No new blocking Python lifecycle, JSON Schema publication-status, KServe REST, GitHub-hosted runner, action-pin or locked-dependency finding requires a code or schema change for this 1.0.0 candidate. The IETF JSON Schema draft and CPython 3.11's 2027-10 EOL are explicit watch items. The current supported Python range, v1 schema dialect, KServe HTTP/JSON scope and immutable action pins remain unchanged.
+No new blocking Python lifecycle, JSON Schema publication-status, KServe REST, GitHub-hosted runner, action-pin or locked-dependency finding required a code or schema change for the 1.0.0 release candidate at this pre-release review snapshot. The IETF JSON Schema draft and CPython 3.11's 2027-10 EOL are explicit watch items. The current supported Python range, v1 schema dialect, KServe HTTP/JSON scope and immutable action pins remain unchanged.
 
 This paragraph records the state at the opening-review snapshot, before PR #12 merge and before the owner ratified the six public-contract decisions. The later owner confirmation, merged PR, hosted evidence and exact GitHub runner-normalization condition are recorded in section 13. This review is not an external audit and does not replace the exact-tag `v1.0.0` publication workflow.
 
@@ -230,14 +230,14 @@ This paragraph records the state at the opening-review snapshot, before PR #12 m
 ## 13. Owner-ratified contract and GitHub runner re-entry policy — 2027-01-01
 
 - PR #12 was merged to `main` at `0eef4818ddf2b3bb25dc6adb26983f74221a2a9`. The tested PR head tree matches the merged main tree. Hosted run `53063261846` passed all 25 required platform/interpreter configurations and all three baseline jobs; the optional Apple Silicon lane was skipped by policy.
-- The owner explicitly ratified the six public-contract decisions in `V1_COMPATIBILITY_AND_FREEZE_PLAN.md` on 2027-01-01. API, CLI and schema specifications now state `FROZEN FOR 1.x`; their published guarantee takes effect with the first published `1.0.x` release.
+- The owner explicitly ratified the six public-contract decisions in `V1_COMPATIBILITY_AND_FREEZE_PLAN.md` on 2027-01-01. API, CLI and schema specifications state `FROZEN FOR 1.x`; the guarantee became effective with the first published `1.0.0` release.
 - The owner separately accepted the documented Threat Model residual risks. This is not an independent security audit or a claim that the risks were eliminated.
 - Apple Silicon ARM64 remains a manually dispatched, non-blocking lane. Its exception does not expire by date, runner-label availability or an isolated successful job.
 - Re-entry condition: require an explicit GitHub Status incident/update resolving the relevant Actions hosted macOS/ARM64 machine capacity/scheduling issue, or a written GitHub Support response explicitly confirming resolution. A generic docs page or macOS runner GA announcement is insufficient. After GitHub confirmation, run CPython 3.11–3.15 sequentially on native `macos-26`, with each version passing the locked dependency audit and full pytest suite; record run URLs, queue/start times, actual runner/architecture and per-version outcomes. Only then propose restoring Apple Silicon as required through a separate reviewed owner-approved policy PR. No automatic reactivation.
 - GitHub documents `macos-26` as the standard native ARM64 label and announced general availability on 2026-02-26, while also noting that high demand can delay macOS job startup. This establishes runner/image availability, not normalization of the scheduling/capacity condition experienced by InferSeal.
   - https://blog.github.com/changelog/2026-02-26-macos-26-is-now-generally-available-for-github-hosted-runners/
   - https://docs.github.com/en/actions/reference/runners/github-hosted-runners
-- No `v1.0.0` tag, GitHub Release or PyPI publication has been created. The final pre-RC compatibility/advisory review and exact-tag release gate remain mandatory.
+- At the time this owner-ratification snapshot was recorded, no `v1.0.0` tag, GitHub Release or PyPI publication had been created. The subsequent exact-tag gate and publication are recorded in section 15.
 
 
 ## 14. Final Pre-RC refresh — 2027-01-01
@@ -312,14 +312,14 @@ Sources: <https://github.com/advisories/GHSA-5xjx-3w67-w9x9>; <https://github.co
 - The dev lock contains the pinned build backend `setuptools==84.2.1`, `build==1.6.1` and `twine==7.0.0`; test/runtime-related tools remain development-only. Package runtime metadata continues to contain zero `Requires-Dist` entries.
 - Trivy's previous scoped repository scan limitation remains: it found no language dependency manifests and no IaC/config targets to inventory. No independent penetration test or external security audit has been performed. These limitations are not represented as a clean external audit.
 
-### 14.7 Trusted Publishing, workflow controls and exact-candidate evidence
+### 14.7 Trusted Publishing, workflow controls and pre-release candidate evidence
 
 - PyPI's current documentation continues to describe Trusted Publishing as OIDC exchange of short-lived identity tokens and documents PEP 740 attestations. The publisher workflow keeps `id-token: write` scoped only to the `publish` job, uses the `pypi` environment, downloads already built artifacts, and has no long-lived PyPI API-token fallback. The selected `pypa/gh-action-pypi-publish` v1.14.3 release exposes PEP 740 attestations enabled by default.
-- The candidate remains `1.0.0`, CPython `>=3.11,<3.16`, zero runtime dependencies, and 19 packaged Draft 2020-12 schema resources.
+- The release candidate at this review snapshot was `1.0.0`, CPython `>=3.11,<3.16`, zero runtime dependencies and 19 packaged Draft 2020-12 schema resources. The final package publication and artifact evidence are in section 15.
 - PR #12's tested candidate tree is merged at `0eef4818ddf2b3bb25dc6adb26983f74221a2a9`. Hosted run `53063261846` passed 25/25 mandatory platform/interpreter jobs and 3/3 baseline jobs; the Apple Silicon manual lane was skipped under the approved policy.
 - PR #13's owner-ratified contract documentation is merged at `3e8691aae5ab4e9e305ea8ad6d1ead030fd44887`. Hosted docs PR run `53065021398` passed all three baseline jobs; the major matrix and manual Apple Silicon job were skipped by design for that docs-only PR.
 - Repository administration remains a documented limitation: no repository rulesets were configured when checked, and Dependabot alerts were disabled. Secret scanning was enabled. Passing CI is execution evidence, not proof that GitHub repository rules enforce required checks; the release must continue to follow the manual merge/tag discipline.
-- No `v1.0.0` tag, GitHub Release or PyPI 1.0.0 publication exists. The exact-tag `publish.yml` workflow has not been run. A separate exact-tag run is mandatory after owner release authorization; pre-merge candidate evidence does not substitute for it.
+- At the final Pre-RC review snapshot, no `v1.0.0` tag or release had yet been created and `publish.yml` had not run. The later exact-tag matrix, OIDC publication and independent PyPI verification are recorded in section 15.
 
 Sources: <https://docs.pypi.org/trusted-publishers/>; <https://docs.pypi.org/attestations/>.
 
@@ -327,4 +327,35 @@ Sources: <https://docs.pypi.org/trusted-publishers/>; <https://docs.pypi.org/att
 
 **Pre-RC compatibility and security-advisory review: COMPLETE as of 2027-01-01.** No new code, schema, runtime metadata or action pin change is required by the findings above. The following watch items remain visible: CPython 3.11 EOL in 2027-10; IETF JSON Schema draft disposition/expiry on 2027-04-17; and the temporary GitHub-hosted macOS ARM64 capacity exception under ADR-0020.
 
-**Release readiness: OPEN.** The exact-tag `v1.0.0` workflow, all 25 mandatory exact-tag platform/interpreter configurations, baseline/static/security/package checks and OIDC publication have not yet been executed against a release tag. This document does not create that tag or authorize publication.
+**Release readiness at the Pre-RC review snapshot: OPEN.** At that point, the exact-tag workflow and publication had not yet run. The subsequent release completion is recorded in section 15; this historical snapshot does not replace the exact-tag evidence.
+
+
+## 15. Exact-tag release and PyPI publication confirmation — 2027-01-01
+
+This section records the completed release after the Pre-RC review in section 14. The owner explicitly authorized the release; the annotated tag was not rewritten or moved.
+
+### 15.1 Tag and GitHub Release
+
+- Annotated tag: `v1.0.0`; tag object `951ee8933cbd3bd0a85f70d3f1a3d53a43a671fa`.
+- Peeled commit: `a22b15ddc9f68e959acd3220cf26f2d2d884bbc6` (the final `main` release commit).
+- Non-prerelease GitHub Release published at `2027-01-01T01:24:49Z`: <https://github.com/DevSpecOps/inferseal/releases/tag/v1.0.0>.
+
+### 15.2 Exact-tag CI and publisher gate
+
+- Pre-publication manual full CI on the exact tag: run `53068056626`, <https://github.com/DevSpecOps/inferseal/actions/runs/53068056626>. Conclusion `success`: 25/25 mandatory major-release matrix configurations and all three baseline jobs passed; rollup 28 SUCCESS / 1 optional Apple Silicon SKIPPED / 0 failures / 0 pending. The optional Apple Silicon lane was not run and is not represented as a pass.
+- Tag-triggered publisher workflow: run `53068863454`, <https://github.com/DevSpecOps/inferseal/actions/runs/53068863454>. Conclusion `success`; 27/27 jobs SUCCESS. The run independently completed the build/metadata/static/security/hash-locked audit/schema/package job, all 25 mandatory matrix configurations and the OIDC publish job. No Apple Silicon job is part of the publisher dependency graph.
+
+### 15.3 PyPI artifacts and attestations
+
+- PyPI project/version: <https://pypi.org/project/inferseal/1.0.0/>; `Requires-Python >=3.11,<3.16`; no `Requires-Dist` entries.
+- Wheel `inferseal-1.0.0-py3-none-any.whl`: 104282 bytes; SHA-256 `567f6f93934ed5149f3730a03b50cfe2c8fe25494c936f39f3cd774a20542d4e`; uploaded `2027-01-01T01:31:39.680322Z`.
+- Sdist `inferseal-1.0.0.tar.gz`: 128856 bytes; SHA-256 `28fe703746dfdcb62126094d1cd44a1df867a3db92113a2c02b20b2e528cc12e`; uploaded `2027-01-01T01:31:40.772547Z`.
+- Both files were independently downloaded from PyPI and their hashes matched the PyPI JSON metadata.
+- PEP 740 attestations were cryptographically verified using `pypi-attestations==0.0.32`; both `verify pypi --repository https://github.com/DevSpecOps/inferseal pypi:<filename>` operations returned `OK`. The certificate URI SAN identifies the exact `DevSpecOps/inferseal/.github/workflows/publish.yml@refs/tags/v1.0.0` workflow. Each attestation subject digest equals the hash of its published artifact.
+- A clean environment installed `inferseal==1.0.0` from the official `https://pypi.org/simple` index. CLI output was `inferseal 1.0.0`; `pip check` passed; `Requires-Dist` was empty; PEP 561 marker and all 19 packaged JSON Schema resources were present.
+
+### 15.4 Release closure
+
+**Phase 9 release exit gate: COMPLETE as of 2027-01-01.** The owner-ratified 1.x contract, final Pre-RC review, exact-tag 25-configuration matrix, publisher build/security/package checks, OIDC PyPI publication, artifact hash verification, PEP 740 provenance verification and clean PyPI installation all passed. The stable 1.0.0 package is publicly available.
+
+The Apple Silicon ARM64 exception remains a separate infrastructure policy and is not changed by this successful x86_64/ARM64 Linux/Windows plus Intel macOS gate. It remains manual/non-blocking until the explicit GitHub confirmation, native five-version run and separate owner-approved policy PR specified in ADR-0020 are completed.
