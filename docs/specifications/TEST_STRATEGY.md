@@ -24,7 +24,7 @@ TLS verification, cross-origin redirects, credentials not forwarded, token redac
 
 ### Packaging tests
 
-Build wheel and sdist; inspect metadata to prove no `Requires-Dist` runtime dependencies; install wheel in a clean environment; run CLI smoke test; validate wheel contents and sdist contents.
+Build wheel and sdist; inspect metadata to prove no unconditional `Requires-Dist` entries and only approved optional-extra markers; install the base wheel and each opted-in extra in separate clean environments; run CLI smoke test; validate wheel contents and sdist contents.
 
 ## 2. Test environments
 
@@ -103,3 +103,13 @@ Phase 12 requires both codec-level golden vectors and end-to-end wire tests:
 - `tests/test_schema_resources.py` validates all three new schemas and the target/suite v2 examples. `tests/test_public_contract.py` snapshots additive public API exports and preserves existing signatures.
 
 No test may accept a silent downgrade from binary to JSON. No malformed header, truncated segment, unconsumed trailing byte, incorrect `binary_data_size`, invalid BOOL byte, malformed BYTES length prefix or target-v1 binary payload may be accepted. The full pre-existing suite is required to prove the JSON REST and historical capsule paths remain compatible.
+
+
+## Phase 13 KServe V2 gRPC
+
+- `tests/test_kserve_v2_grpc.py` uses the pinned generated Open Inference Protocol stubs and a local independent service implementation to test all six unary RPCs, typed protobuf contents, message-wide raw FP16/BF16/BYTES segments, status mapping, deadlines, request/response message caps, custom-CA TLS and required mTLS client certificates, environment-backed Authorization metadata, invalid-CA fail-closed discovery and sanitized errors. OpenSSL generates disposable certificates in a temporary directory; no private key fixture is committed. The test increments the server-side inference counter before each request so the no-retry assertion observes real received attempts.
+- `tests/test_grpc_target.py` covers strict target-v3 parsing, explicit host/port, loopback-only plaintext, TLS requirement for remote hosts and paired mTLS client certificate/key fields.
+- `tests/test_runtime_dependency_boundary.py` statically restricts optional imports and starts a clean subprocess to prove base package import and REST target client construction do not load `grpc` or `google.protobuf`.
+- `requirements-grpc.lock` and `requirements-grpc-tools.lock` are independently hash-audited. Base clean install allows no unconditional dependencies; gRPC clean install uses only the exact `grpc` extra markers.
+- The optional gRPC matrix covers 20 cells: Linux x86_64/ARM64, Windows x86_64 and macOS Intel x86_64 × CPython 3.11–3.15. Windows ARM64 is unsupported for the gRPC extra until upstream wheel support exists. The existing base 25-cell matrix is unchanged.
+- Independent-server smoke was executed against OpenVINO Model Server 2026.5.1 using an ONNX Identity model: all five discovery checks and one FP32 golden inference matched. The image digest and request/output evidence are in `ROADMAP_TO_1.5.0.md` Phase 13.

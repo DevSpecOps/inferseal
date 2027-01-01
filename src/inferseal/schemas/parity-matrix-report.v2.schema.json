@@ -1,0 +1,961 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inferseal:schema:parity-matrix-report:v2",
+  "title": "InferSeal Transport-Aware Parity Matrix Report",
+  "description": "A bounded pairwise output comparison produced by replaying one verified capsule once per named endpoint. This v2 report contract is transport-aware; the frozen v1 schema remains unchanged for the original REST JSON target contract.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "inferseal_version",
+    "outcome",
+    "capsule",
+    "targets",
+    "matrix",
+    "summary",
+    "semantics",
+    "elapsed_seconds"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "inferseal.parity-matrix-report.v2"
+    },
+    "inferseal_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+"
+    },
+    "outcome": {
+      "enum": [
+        "PASS",
+        "FAIL",
+        "ERROR"
+      ]
+    },
+    "capsule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha256",
+        "contract_fingerprint",
+        "policy_id",
+        "case_ids"
+      ],
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "contract_fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "policy_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "case_ids": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "targets": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "items": {
+        "$ref": "#/$defs/target"
+      }
+    },
+    "matrix": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_order",
+        "pair_count",
+        "pairs"
+      ],
+      "properties": {
+        "target_order": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 8,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/targetId"
+          }
+        },
+        "pair_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 28
+        },
+        "pairs": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 28,
+          "items": {
+            "$ref": "#/$defs/pair"
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_count",
+        "pair_count",
+        "case_count",
+        "pair_case_count",
+        "pair_cases_passed",
+        "pair_cases_failed",
+        "pair_cases_errored",
+        "requests_attempted",
+        "pairs_not_run"
+      ],
+      "properties": {
+        "target_count": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 8
+        },
+        "pair_count": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 28
+        },
+        "case_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pair_case_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "pair_cases_passed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pair_cases_failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pair_cases_errored": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "requests_attempted": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2000
+        },
+        "pairs_not_run": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 28
+        }
+      }
+    },
+    "semantics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capsule_loaded_and_verified_offline",
+        "capsule_authenticity_verified",
+        "target_settings_loaded_from_capsule",
+        "all_target_discoveries_before_inference",
+        "all_target_metadata_rechecked_before_inference",
+        "atomic_deployment_snapshot_provided",
+        "all_target_case_preflights_completed_before_inference",
+        "no_inference_on_preflight_failure",
+        "execution_order",
+        "pairwise_mode",
+        "pair_order",
+        "comparison_direction",
+        "relative_tolerance_reference",
+        "same_request_id_and_input_serialization",
+        "inference_responses_validated_against_model_metadata",
+        "inference_requests_per_target_per_case",
+        "automatic_post_retries",
+        "concurrency",
+        "raw_input_or_output_values_in_report",
+        "full_policy_gate_reexecuted",
+        "causal_root_cause_claimed",
+        "model_correctness_or_accuracy_claimed"
+      ],
+      "properties": {
+        "capsule_loaded_and_verified_offline": {
+          "const": true
+        },
+        "capsule_authenticity_verified": {
+          "const": false
+        },
+        "target_settings_loaded_from_capsule": {
+          "const": false
+        },
+        "all_target_discoveries_before_inference": {
+          "const": true
+        },
+        "all_target_metadata_rechecked_before_inference": {
+          "type": "boolean"
+        },
+        "atomic_deployment_snapshot_provided": {
+          "const": false
+        },
+        "all_target_case_preflights_completed_before_inference": {
+          "type": "boolean"
+        },
+        "no_inference_on_preflight_failure": {
+          "const": true
+        },
+        "execution_order": {
+          "const": "case-order-then-target-order"
+        },
+        "pairwise_mode": {
+          "const": "all-unordered-pairs"
+        },
+        "pair_order": {
+          "const": "target-insertion-order-combinations"
+        },
+        "comparison_direction": {
+          "const": "left-to-right"
+        },
+        "relative_tolerance_reference": {
+          "const": "left-output"
+        },
+        "same_request_id_and_input_serialization": {
+          "const": true
+        },
+        "inference_responses_validated_against_model_metadata": {
+          "const": true
+        },
+        "inference_requests_per_target_per_case": {
+          "const": 1
+        },
+        "automatic_post_retries": {
+          "const": false
+        },
+        "concurrency": {
+          "const": 1
+        },
+        "raw_input_or_output_values_in_report": {
+          "const": false
+        },
+        "full_policy_gate_reexecuted": {
+          "const": false
+        },
+        "causal_root_cause_claimed": {
+          "const": false
+        },
+        "model_correctness_or_accuracy_claimed": {
+          "const": false
+        }
+      }
+    },
+    "elapsed_seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "diagnostic_code": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "$defs": {
+    "targetId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$"
+    },
+    "contractDiff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "outcome",
+        "classification",
+        "baseline_fingerprint",
+        "candidate_fingerprint",
+        "change_count",
+        "changes"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": "inferseal.contract-diff.v1"
+        },
+        "outcome": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "ERROR"
+          ]
+        },
+        "classification": {
+          "enum": [
+            "compatible",
+            "additive",
+            "breaking",
+            "unclassified"
+          ]
+        },
+        "baseline_fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "candidate_fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "change_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "change",
+              "classification",
+              "baseline",
+              "candidate"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "change": {
+                "type": "string"
+              },
+              "classification": {
+                "enum": [
+                  "compatible",
+                  "additive",
+                  "breaking",
+                  "unclassified"
+                ]
+              },
+              "baseline": {},
+              "candidate": {}
+            },
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    "discovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "outcome",
+        "target",
+        "checks",
+        "coverage",
+        "elapsed_seconds"
+      ],
+      "properties": {
+        "schema_version": {
+          "enum": [
+            "inferseal.discovery.v1",
+            "inferseal.discovery.v2"
+          ]
+        },
+        "outcome": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "ERROR"
+          ]
+        },
+        "target": {
+          "$ref": "#/$defs/discovery/$defs/target"
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/$defs/discovery/$defs/check"
+          }
+        },
+        "coverage": {
+          "$ref": "#/$defs/discovery/$defs/coverage"
+        },
+        "elapsed_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "server_metadata": {
+          "$ref": "#/$defs/discovery/$defs/server_metadata"
+        },
+        "model_signature": {
+          "$ref": "#/$defs/discovery/$defs/model_signature"
+        }
+      },
+      "$defs": {
+        "target": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "protocol",
+            "base_url",
+            "model_name",
+            "model_version"
+          ],
+          "properties": {
+            "protocol": {
+              "enum": [
+                "kserve-v2-rest",
+                "kserve-v2-grpc"
+              ]
+            },
+            "base_url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "model_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "model_version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "check": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "check_id",
+            "category",
+            "state",
+            "required",
+            "summary"
+          ],
+          "properties": {
+            "check_id": {
+              "enum": [
+                "server.live",
+                "server.ready",
+                "server.metadata",
+                "model.ready",
+                "model.metadata"
+              ]
+            },
+            "category": {
+              "enum": [
+                "health",
+                "metadata"
+              ]
+            },
+            "state": {
+              "enum": [
+                "PASS",
+                "FAIL",
+                "ERROR",
+                "SKIPPED",
+                "NOT_RUN"
+              ]
+            },
+            "required": {
+              "const": true
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1
+            },
+            "diagnostic_code": {
+              "type": "string",
+              "minLength": 1
+            },
+            "http_status_code": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 599
+            },
+            "elapsed_seconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "evidence_source": {
+              "enum": [
+                "http_status",
+                "json_body",
+                "grpc"
+              ]
+            },
+            "grpc_status": {
+              "enum": [
+                "CANCELLED",
+                "UNKNOWN",
+                "INVALID_ARGUMENT",
+                "DEADLINE_EXCEEDED",
+                "NOT_FOUND",
+                "ALREADY_EXISTS",
+                "PERMISSION_DENIED",
+                "RESOURCE_EXHAUSTED",
+                "FAILED_PRECONDITION",
+                "ABORTED",
+                "OUT_OF_RANGE",
+                "UNIMPLEMENTED",
+                "INTERNAL",
+                "UNAVAILABLE",
+                "DATA_LOSS",
+                "UNAUTHENTICATED"
+              ]
+            }
+          }
+        },
+        "coverage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "required_total",
+            "passed",
+            "failed",
+            "errored",
+            "skipped",
+            "not_run"
+          ],
+          "properties": {
+            "required_total": {
+              "const": 5
+            },
+            "passed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "errored": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "skipped": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "not_run": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "server_metadata": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "version",
+            "extensions"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "extensions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "tensor_signature": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "datatype",
+            "shape"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "datatype": {
+              "type": "string",
+              "minLength": 1
+            },
+            "shape": {
+              "type": "array",
+              "maxItems": 64,
+              "items": {
+                "type": "integer",
+                "minimum": -1
+              }
+            }
+          }
+        },
+        "model_signature": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "model_name",
+            "model_version",
+            "platform",
+            "inputs",
+            "outputs"
+          ],
+          "properties": {
+            "model_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "model_version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "platform": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "inputs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/discovery/$defs/tensor_signature"
+              }
+            },
+            "outputs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/discovery/$defs/tensor_signature"
+              }
+            }
+          }
+        }
+      }
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_id",
+        "discovery",
+        "preflight_outcome",
+        "case_input_preflight",
+        "metadata_freshness_check"
+      ],
+      "properties": {
+        "target_id": {
+          "$ref": "#/$defs/targetId"
+        },
+        "discovery": {
+          "$ref": "#/$defs/discovery"
+        },
+        "preflight_outcome": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "ERROR"
+          ]
+        },
+        "case_input_preflight": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "outcome",
+            "invalid_case_ids"
+          ],
+          "properties": {
+            "outcome": {
+              "enum": [
+                "PASS",
+                "ERROR",
+                "NOT_RUN"
+              ]
+            },
+            "invalid_case_ids": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "metadata_freshness_check": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "outcome"
+          ],
+          "properties": {
+            "outcome": {
+              "enum": [
+                "PASS",
+                "ERROR",
+                "NOT_RUN"
+              ]
+            },
+            "contract_fingerprint": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "diagnostic_code": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "capsule_contract_diff": {
+          "$ref": "#/$defs/contractDiff"
+        },
+        "contract_fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "tensorDifference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tensor_name",
+        "classification",
+        "summary",
+        "mismatch_count",
+        "changed_count",
+        "atol",
+        "rtol"
+      ],
+      "properties": {
+        "tensor_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "classification": {
+          "enum": [
+            "contract-breaking",
+            "request-transport-error",
+            "output-structure-change",
+            "numeric-divergence",
+            "within-tolerance-change",
+            "unclassified",
+            "identical"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "mismatch_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "changed_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "left_datatype": {
+          "type": "string"
+        },
+        "right_datatype": {
+          "type": "string"
+        },
+        "left_shape": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "right_shape": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "atol": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rtol": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_absolute_difference": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_relative_difference": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_absolute_index": {
+          "type": "string"
+        }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "state",
+        "classification",
+        "summary",
+        "differences"
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "ERROR"
+          ]
+        },
+        "classification": {
+          "enum": [
+            "contract-breaking",
+            "request-transport-error",
+            "output-structure-change",
+            "numeric-divergence",
+            "within-tolerance-change",
+            "unclassified",
+            "identical"
+          ]
+        },
+        "summary": {
+          "type": "string"
+        },
+        "differences": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tensorDifference"
+          }
+        },
+        "left_status_code": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "right_status_code": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "left_diagnostic_code": {
+          "type": "string"
+        },
+        "right_diagnostic_code": {
+          "type": "string"
+        },
+        "left_model_name": {
+          "type": "string"
+        },
+        "right_model_name": {
+          "type": "string"
+        },
+        "left_model_version": {
+          "type": "string"
+        },
+        "right_model_version": {
+          "type": "string"
+        }
+      }
+    },
+    "pair": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "left_target_id",
+        "right_target_id",
+        "direction",
+        "execution_status",
+        "outcome",
+        "summary",
+        "cases"
+      ],
+      "properties": {
+        "left_target_id": {
+          "$ref": "#/$defs/targetId"
+        },
+        "right_target_id": {
+          "$ref": "#/$defs/targetId"
+        },
+        "direction": {
+          "const": "left-to-right"
+        },
+        "execution_status": {
+          "enum": [
+            "COMPLETED",
+            "NOT_RUN"
+          ]
+        },
+        "outcome": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "ERROR"
+          ]
+        },
+        "summary": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "case_count",
+            "passed",
+            "failed",
+            "errored"
+          ],
+          "properties": {
+            "case_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "passed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "errored": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        },
+        "cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/case"
+          }
+        },
+        "contract_diff": {
+          "$ref": "#/$defs/contractDiff"
+        }
+      }
+    }
+  }
+}

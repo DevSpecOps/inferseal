@@ -47,7 +47,12 @@ class ReplayReport:
 
     def to_dict(self) -> dict[str, object]:
         value: dict[str, object] = {
-            "schema_version": "inferseal.capsule-replay-report.v1",
+            "schema_version": (
+                "inferseal.capsule-replay-report.v2"
+                if redacted_target_document(self.target)["schema_version"]
+                != "inferseal.target-fingerprint.v1"
+                else "inferseal.capsule-replay-report.v1"
+            ),
             "inferseal_version": __version__,
             "outcome": self.outcome.value,
             "started_at": self.started_at,

@@ -15,8 +15,7 @@ from inferseal.domain.errors import InferSealError, InternalError, ValidationErr
 from inferseal.domain.model_signature import ModelSignature
 from inferseal.domain.outcomes import GateOutcome
 from inferseal.domain.test_cases import TestCase
-from inferseal.protocols.kserve_v2_rest import KServeV2RestClient
-from inferseal.transport.http_client import HttpTransport
+from inferseal.protocols.client import create_inference_client
 
 MAX_BENCHMARK_REQUESTS = 10_000
 MAX_WARMUP_REQUESTS = 1_000
@@ -116,7 +115,11 @@ class BenchmarkReport:
 
     def to_dict(self) -> dict[str, object]:
         value: dict[str, object] = {
-            "schema_version": "inferseal.benchmark-report.v1",
+            "schema_version": (
+                "inferseal.benchmark-report.v2"
+                if self.target.protocol == "kserve-v2-grpc"
+                else "inferseal.benchmark-report.v1"
+            ),
             "inferseal_version": __version__,
             "outcome": self.outcome.value,
             "target": {
@@ -226,10 +229,7 @@ def run_benchmark(
             fail_budget()
         else:
             bounded_target = _bounded_target(target, remaining)
-            discovery_client = KServeV2RestClient(
-                bounded_target,
-                HttpTransport(bounded_target, environ=environ),
-            )
+            discovery_client = create_inference_client(bounded_target, environ=environ)
             metadata = discovery_client.model_metadata()
             signature = metadata.signature
             validate_payloads_against_metadata(
@@ -246,10 +246,7 @@ def run_benchmark(
                     fail_budget()
                     break
                 request_target = _bounded_target(target, remaining)
-                client = KServeV2RestClient(
-                    request_target,
-                    HttpTransport(request_target, environ=environ),
-                )
+                client = create_inference_client(request_target, environ=environ)
                 is_warmup = request_index < warmup_count
                 phase_index = (
                     request_index + 1 if is_warmup else request_index - warmup_count + 1

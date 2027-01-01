@@ -2,9 +2,9 @@
 
 - Document ID: IG-API-001
 - Published implementation baseline: `1.0.0` (`v1.0.0`, released 2027-01-01)
-- Main development extensions: Phase 10 N-way Runtime Parity Matrix and Phase 11 Verification Profiles (neither is included in the published 1.0.0 files)
+- Main development extensions: Phases 10–13 N-way Parity, Verification Profiles, REST Binary Tensor Data and gRPC (none is included in the published 1.0.0 files)
 - Review / owner-ratification date: 2027-01-01
-- Status: 1.0.0 BASELINE FROZEN; PHASES 10–11 API ADDITIONS ARE DEVELOPMENT-ONLY AND NOT YET PUBLISHED
+- Status: 1.0.0 BASELINE FROZEN; PHASES 10–13 API ADDITIONS ARE DEVELOPMENT-ONLY AND NOT YET PUBLISHED
 
 ## 1. Scope and compatibility status
 
@@ -26,12 +26,12 @@ This root namespace is intentionally smaller than the full application API.
 
 ### 2.2 `inferseal.public_api`
 
-The published `1.0.0` wheel contains 53 aggregate public names. The Phase 10 main branch added five backward-compatible exports (58 total): `compare_capsule_matrix` and four parity report dataclasses. Phase 11 adds eleven more (69 total): six profile functions and five profile dataclasses. Neither development extension is present in the immutable PyPI `1.0.0` wheel; both are intended for a future eligible 1.x release. The published `0.5.0` package remains the historical pre-1.0 API baseline.
+The published `1.0.0` wheel contains 53 aggregate public names. Phase 10 added five backward-compatible exports (58 total): `compare_capsule_matrix` and four parity report dataclasses. Phase 11 added eleven more (69 total): six profile functions and five profile dataclasses. Phase 12 added four transport/tensor exports (`BinaryTargetConfig`, `load_transport_target_config`, `transport_target_config_from_mapping` and `BinaryTensorPayload`), bringing the main development surface to 73. Phase 13 adds `GrpcTargetConfig` and `GrpcDiscoveryCheck` (75 aggregate names). The frozen 1.0.0 root namespace and its 53 aggregate exports remain unchanged. The published `0.5.0` package remains the historical pre-1.0 API baseline.
 
 **Discovery**
 
 - Functions: `discover_target`, `build_contract_draft`, `write_contract_draft`.
-- Types: `DiscoveryCheck`, `DiscoveryReport`, `ModelSignature`, `TargetConfig`.
+- Types: `DiscoveryCheck`, `GrpcDiscoveryCheck` (gRPC-only check with native status), `DiscoveryReport`, `ModelSignature`, `TargetConfig`.
 
 **Contract locks**
 
@@ -76,12 +76,19 @@ The published `1.0.0` wheel contains 53 aggregate public names. The Phase 10 mai
 - Built-ins: `smoke`, `standard`, `deep`. Include selectors use case-ID OR label semantics; exclusions take precedence; source order is preserved and all omissions have reason codes. `max_requests` counts selected-case inference POST attempts with endpoint multiplicity; profile time is best-effort at case/check boundaries and active operations complete under target timeouts. Omitted or not-run work cannot produce top-level PASS.
 - The profile formats are new, independent versioned documents `inferseal.verification-profile.v1` and `inferseal.profiled-execution-report.v1`; `suite.v1` and existing report/receipt schemas remain unchanged. See [VERIFICATION_PROFILES.md](VERIFICATION_PROFILES.md) and [ADR-0023](../adr/ADR-0023-verification-profiles.md).
 
+**KServe V2 gRPC — Phase 13**
+
+- Type: `GrpcTargetConfig` (aggregate `inferseal.public_api` only; not added to the frozen root `inferseal` namespace).
+- Loader: `load_transport_target_config` accepts explicit `inferseal.target.v3` with `protocol="kserve-v2-grpc"`; historical `load_target_config` / target-v1 behavior and REST target-v2 remain unchanged.
+- The adapter is imported only when a `GrpcTargetConfig` is selected; install `inferseal[grpc]` to use this transport. The base install and REST-only import path do not import `grpc` or `google.protobuf`.
+- `GrpcTargetConfig` has fields `base_url`, `model_name`, optional `model_version`, `auth_env`, `ca_bundle`, `connect_timeout_seconds`, `read_timeout_seconds`, `max_request_bytes`, `max_response_bytes`, `protocol`, `client_certificate`, and `client_key`. The client certificate and key must be supplied together. The auth environment variable holds the complete ASCII Authorization metadata value (for example `Bearer [token]`); credential values and key contents are never put into reports.
+
 **Configuration loaders and errors**
 
 - Functions: `load_policy`, `load_target_config`, `load_test_suite`.
 - Exceptions: `InferSealError`, `HttpStatusError`, `UnsupportedCapabilityError`.
 
-The published 1.0.0 export list remains the stable 53-name baseline. The Phase 10 source tree has 58 entries after five additive parity exports; Phase 11 raises the development-only aggregate count to 69 after eleven additive profile exports. Private implementation modules and symbols not included in the applicable `__all__` are not documented as public API.
+The published 1.0.0 export list remains the stable 53-name baseline. Phase 10 raises the main source tree to 58 names after five additive parity exports; Phase 11 raises it to 69 after eleven profile exports; Phase 12 adds four REST-binary transport/tensor exports (73); Phase 13 adds `GrpcTargetConfig` and `GrpcDiscoveryCheck` (75 aggregate names). Private implementation modules and symbols not included in the applicable `__all__` are not documented as public API.
 
 ## 3. Current application function signatures
 
@@ -151,7 +158,7 @@ Python library functions do not call `sys.exit`; exit-code mapping belongs to th
 
 ## 6. Versioned configuration and evidence schemas
 
-The published 1.0.0 package contains **19 JSON Schema Draft 2020-12 resources** under `inferseal/schemas/`. The Phase 10 main branch adds a twentieth, additive `inferseal.parity-matrix-report.v1` result schema. Phase 11 adds `inferseal.verification-profile.v1` and `inferseal.profiled-execution-report.v1`, bringing the development tree to 22 schemas. None of these three new Phase 10–11 resources is included in the immutable PyPI 1.0.0 wheel. The `0.5.0` release has 13 of these resources; the six additional result schemas listed below are Phase 9 additions and are not represented as contents of the already-published wheel.
+The published 1.0.0 package contains **19 JSON Schema Draft 2020-12 resources** under `inferseal/schemas/`. The Phase 10 main branch adds a twentieth, additive `inferseal.parity-matrix-report.v1` result schema. Phase 11 adds `inferseal.verification-profile.v1` and `inferseal.profiled-execution-report.v1`, bringing the development tree to 22 schemas. Phase 12 adds three target/suite/capsule resources (25), and Phase 13 adds target-v3, receipt-v2 and six transport-aware output report v2 schemas (33 total). None of these development resources is included in the immutable PyPI 1.0.0 wheel. The `0.5.0` release has 13 of these resources; the six additional result schemas listed below are Phase 9 additions and are not represented as contents of the already-published wheel.
 
 The published 1.0.0 registry covers: `inferseal.target.v1`, `inferseal.policy.v1`, `inferseal.suite.v1`, `inferseal.contract-draft.v1`, `inferseal.contract-lock.v1`, `inferseal.contract-diff.v1`, `inferseal.contract-freeze-result.v1`, `inferseal.discovery.v1`, `inferseal.golden-test-report.v1`, `inferseal.benchmark-report.v1`, `inferseal.comparison-report.v1`, `inferseal.gate-command-result.v1`, `inferseal.gate-receipt.v1`, `inferseal.receipt-verification.v1`, `inferseal.capsule.v1`, `inferseal.capsule-export-result.v1`, `inferseal.capsule-verification.v1`, `inferseal.capsule-replay-report.v1` and `inferseal.cli-error.v1`.
 
@@ -169,12 +176,12 @@ The `v1` suffix is the data-contract version and is independent of the package v
 - Credentials are referenced by environment variable name and must not be embedded in target URLs/configuration; diagnostic output must redact them.
 - Remote non-loopback targets require HTTPS with certificate validation. Cleartext HTTP is limited to loopback and cannot carry credentials.
 - Target request/response sizes and network timeouts are bounded by the current `TargetConfig` validation rules.
-- Runtime dependencies remain Python Standard Library only.
+- The base package has no mandatory runtime dependencies; optional third-party packages are installed only through an explicitly selected extra.
 - Hashes provide content integrity; gate receipts and replay capsules do not authenticate their creator. PyPI publish attestations authenticate the configured Trusted Publisher identity for uploaded release files, which is a separate supply-chain statement.
 
 ## 8. Compatibility maintenance for 1.x
 
-The published 1.0.0 interface remains frozen for the 1.x line: its 53 aggregate exports, 22 application-function signatures, 23 dataclass contracts, CLI command/option/default/exit semantics and 19 schemas are unchanged. The Phase 10 main branch adds five exports (one function and four dataclasses), one CLI command and one new report schema. Phase 11 adds eleven exports (six functions and five dataclasses), optional `--profile` selectors to four commands and two new schemas. These extensions are additive and are not represented as part of the published 1.0.0 artifact. Contract snapshots cover both the preserved baseline and the new development surface. Additive public exports/commands and compatible optional extensions may be introduced with release notes; removals or incompatible behavior changes require a new major package/API/schema version. Exact argparse help whitespace/layout is not a compatibility promise.
+The published 1.0.0 interface remains frozen for the 1.x line: its 53 aggregate exports, 22 application-function signatures, 23 dataclass contracts, CLI command/option/default/exit semantics and 19 schemas are unchanged. The Phase 10 main branch adds five exports (one function and four dataclasses), one CLI command and one new report schema. Phase 11 adds eleven exports (six functions and five dataclasses), optional `--profile` selectors to four commands and two new schemas. Phase 12 adds four exports for REST binary transport; Phase 13 adds one aggregate gRPC target configuration export. These extensions are additive and are not represented as part of the published 1.0.0 artifact. Contract snapshots cover both the preserved baseline and the new development surface. Additive public exports/commands and compatible optional extensions may be introduced with release notes; removals or incompatible behavior changes require a new major package/API/schema version. Exact argparse help whitespace/layout is not a compatibility promise.
 
 The intended policy is that `1.x` releases remain backward compatible; breaking Python API, CLI semantics or v1 data-contract changes require a new major version or a separately versioned schema contract. See [V1_COMPATIBILITY_AND_FREEZE_PLAN.md](V1_COMPATIBILITY_AND_FREEZE_PLAN.md).
 
@@ -188,3 +195,22 @@ The published 1.0.0 API remains unchanged. The Phase 12 development branch adds:
 - `encode_binary_tensor` and `decode_binary_tensor` remain protocol implementation helpers; no generic serialization framework is exposed.
 
 The KServe REST client chooses its binary path only for `BinaryTargetConfig`. Target-v1 rejects `BinaryTensorPayload`; it does not convert it to base64 JSON. Binary suite data uses `inferseal.suite.v2` and arbitrary bytes are represented as canonical base64 in the local suite file. Capsules whose suite requires v2 use `inferseal.capsule.v2`; JSON-compatible suites remain v1. See [BINARY_TENSOR_REST.md](BINARY_TENSOR_REST.md) and [ADR-0024](../adr/ADR-0024-kserve-v2-rest-binary-tensor-data.md).
+
+
+## Phase 13 additive KServe V2 gRPC API (development-only)
+
+The Phase 13 branch adds `GrpcTargetConfig` and `GrpcDiscoveryCheck` to the aggregate `inferseal.public_api` namespace. The original `DiscoveryCheck` dataclass field order and constructor signature remain unchanged; gRPC failures use the additive subtype. The frozen top-level `inferseal` exports and all published 1.0.0 root/API signatures remain unchanged. `transport_target_config_from_mapping` and `load_transport_target_config` accept target-v3 in addition to the pre-existing REST target-v1 and binary REST target-v2 documents. A target-v3 document sets `protocol` to `kserve-v2-grpc` and uses an explicit host/port endpoint; target-v1 and target-v2 remain REST-only.
+
+The gRPC adapter is selected only when a validated `GrpcTargetConfig` is passed to the shared client factory. The factory imports `grpcio` and the generated protobuf bindings lazily. Importing the package, using the REST path, and loading REST target-v1/v2 configurations do not import `grpc` or `google.protobuf`. Users who explicitly need the transport install `inferseal[grpc]`. The extra is pinned to `grpcio==1.86.1`, `protobuf==7.37.1`, and `typing-extensions==4.16.0`; its lock and platform support set are maintained separately from the dependency-free base package.
+
+The implementation uses the Open Inference Protocol service and protobuf definitions at upstream commit `d49cc23f89d709d87b210ef9449e273ae243984e`; the checked-in source proto SHA-256 is `0f715460d60b014a23e06ac8e768cfa3d8336221cdb66bd7aeeab6dc27620b0f`. It exposes the six unary server/model health, metadata and inference RPCs. FP16/BF16 inputs or outputs use the protocol's raw-content fields. Those fields apply to the entire message: when a raw field is present, all tensors in that message use raw segments in declared order. Mixed raw and typed protobuf contents are rejected rather than guessed. See [KServe V2 gRPC specification](KServe_V2_GRPC.md) and [ADR-0027](../adr/ADR-0027-kserve-v2-grpc.md).
+
+
+## Phase 13 transport-aware gate receipt
+
+REST JSON `target-fingerprint.v1` runs continue to emit the frozen `inferseal.gate-receipt.v1` envelope. Explicit REST binary `target-fingerprint.v2` and gRPC `target-fingerprint.v3` runs emit `inferseal.gate-receipt.v2`, whose target union identifies the exact transport. `verify_gate_receipt` accepts both receipt majors, rejects a v1 envelope containing a newer target fingerprint, and can recompute a supplied target fingerprint offline without contacting its endpoint. The original receipt-v1 schema bytes remain unchanged.
+
+
+## Phase 13 transport-aware output reports
+
+The frozen v1 output schemas remain REST-JSON contracts. When a gRPC target is selected, discovery and golden execution emit `discovery.v2` and `golden-test-report.v2`; benchmark emits `benchmark-report.v2`; comparison and parity emit v2 envelopes whenever any endpoint uses gRPC. The mixed-transport comparison/parity v2 contracts accept nested discovery v1 (REST JSON) and v2 (gRPC) independently. Capsule replay emits `capsule-replay-report.v2` for binary REST or gRPC targets and explicitly accepts the nested discovery/golden versions corresponding to that transport. These are additive schema resources; no frozen v1 report schema is widened. See [SCHEMA_COMPATIBILITY.md](SCHEMA_COMPATIBILITY.md) for the exact resource inventory and selection rules.

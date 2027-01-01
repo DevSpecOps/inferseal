@@ -149,3 +149,8 @@ Human mode prints the command outcome and the most useful bounded summary (inclu
 ## Phase 12 binary target support (development-only)
 
 The existing target-v1 JSON configuration remains the default. The profile-aware transport loader also accepts an explicit `inferseal.target.v2` document containing `tensor_data_format: "binary"`; the same `--target`/`--baseline-target`/`--candidate-target` flags are used. Target v2 does not create a new command and does not change the default content type. Supply a suite-v2 JSONL file for FP16 or raw BYTES values. The binary path sends KServe V2 REST octet-stream framing; a target-v1 plus binary-only tensor is rejected before inference. See [BINARY_TENSOR_REST.md](BINARY_TENSOR_REST.md).
+
+
+## Phase 13 transport target loading (additive)
+
+CLI commands that accept a target path use the transport-aware loader: existing `target.v1` REST JSON and `target.v2` REST binary remain unchanged, while `target.v3` explicitly selects the KServe V2 gRPC adapter. The command surface and exit-code contract do not change. The gRPC optional extra must be installed before a gRPC target is executed; an absent extra produces a safe capability diagnostic rather than a fallback to REST.

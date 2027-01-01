@@ -27,7 +27,7 @@ This plan turns the accepted post-MVP candidates into five ordered engineering m
 | 10 | 1.0.0 development line | N-way Runtime Parity Matrix | **Complete**; PR #17 merged as `c064fbb`; hosted baseline checks green. |
 | 11 | 1.1.0 | Verification Profiles with honest budgets | **Complete**; PR #19 merged to `main` as `f853449`; hosted run `53130927698` passed all three mandatory baseline checks. Full local regression passed 355 tests / 559 subtests. |
 | 12 | 1.2.0 | KServe V2 HTTP Binary Tensor Data Extension | **Complete; PR #20 merged to `main` as `02c2ffc`.** Hosted run `53142746096` passed all three mandatory baseline checks (Linux regression, static/security, build/metadata/clean-install). Local final regression: 387 tests / 612 subtests; independent-server interoperability remains a Phase 15 gate. |
-| 13 | 1.3.0 | KServe V2 gRPC transport | Separate transport adapter using the published proto; optional `[grpc]` extra; parity of discovery/inference semantics with REST; TLS/deadline/status/no-retry tests. |
+| 13 | 1.3.0 | KServe V2 gRPC transport | **Implementation complete locally**: official generated proto adapter, target-v3, optional extra, raw FP16/BF16, shared application services, full local regression, clean base/extra installs and independent OpenVINO golden smoke. Hosted baseline PR checks and the separate 20-cell gRPC matrix remain pending. |
 | 14 | 1.4.0 | Detached artifact signatures | DSSE envelopes and in-toto Statement payloads for receipts/capsules; optional `[signing]` extra; offline trust-key verification, multi-signature threshold and tamper tests. |
 | 15 | 1.5.0 | End-to-end interoperability, evidence and release hardening | All features compose without weakening invariants; full compatibility/security review; exact 1.5.0 candidate and complete 25-job release matrix. |
 
@@ -73,19 +73,23 @@ This plan turns the accepted post-MVP candidates into five ordered engineering m
 
 ### Deliverables
 
-- Add a dedicated gRPC transport adapter implementing the official KServe/Open Inference Protocol service methods for server liveness/readiness/metadata, model readiness/metadata and unary model inference.
-- Use the protocol's published `.proto` definitions and pin the upstream source revision used to generate client stubs. Do not hand-roll HTTP/2 or protobuf wire handling.
-- Keep gRPC opt-in through an explicit `grpc` target-v2 transport and a narrowly scoped `inferseal[grpc]` optional extra. The base install and REST-only import path must not import or require `grpcio`/`protobuf`.
-- Implement the protocol's raw-content representation for both `FP16` and `BF16`; the current gRPC proto explicitly requires those datatypes to use raw input/output contents. Do not infer this gRPC rule into the REST JSON datatype allowlist.
-- Define clear TLS, CA trust and optional client-certificate handling; never put credential material in reports. Apply per-RPC deadlines, bounded message sizes, sequential calls and no automatic inference retries. Map gRPC status failures into existing PASS/FAIL/ERROR semantics without treating transport success as model correctness.
-- Reuse the same domain tensor, contract, comparison, profile and report services as REST; transport-specific code must not fork outcome semantics.
+- Add a dedicated gRPC transport adapter implementing the six official unary Open Inference Protocol service methods: server liveness/readiness/metadata, model readiness/metadata and model inference.
+- Use the published `.proto` at pinned upstream commit `d49cc23f89d709d87b210ef9449e273ae243984e`; generated Python bindings are produced with pinned `grpcio-tools==1.86.1`. Do not hand-roll HTTP/2 or protobuf wire handling.
+- Keep gRPC opt-in through strict `inferseal.target.v3` / `GrpcTargetConfig` with `protocol="kserve-v2-grpc"` and the `inferseal[grpc]` optional extra. The base install and REST-only import path must not import or require `grpcio`/`protobuf`.
+- Pin optional runtime packages to `grpcio==1.86.1`, `protobuf==7.37.1` and `typing-extensions==4.16.0`; keep `requirements-grpc.lock` and `requirements-grpc-tools.lock` separate, hash-pinned and security-audited. Base package mandatory dependency set remains empty.
+- Implement the protocol raw-content representation for both `FP16` and `BF16`; because raw content lists cover every tensor in a message, the entire input/output message must use raw segments when a half-precision type requires it. Do not mix protobuf typed contents with message raw content. Do not infer this gRPC rule into the REST JSON datatype allowlist.
+- Define TLS/system CA/optional custom CA and paired client-certificate/key handling. Credentials are environment-backed metadata and never appear in reports. Apply per-RPC deadlines and bounded message sizes, sequential calls and no automatic inference retries. Map gRPC status failures into existing PASS/FAIL/ERROR semantics without pretending that transport success means model correctness.
+- Reuse the same domain tensor, contract, comparison, profile and report services as REST; transport-specific code must not fork outcome semantics. Emit additive `gate-receipt.v2` for target fingerprints v2/v3 while keeping frozen receipt-v1 and target-fingerprint-v1 unchanged; offline verification accepts both versions.
+- gRPC optional runtime support is a separately declared 20-cell matrix: Linux x86_64, Linux ARM64, Windows x86_64 and macOS Intel x86_64 × CPython 3.11–3.15. Windows ARM64 is excluded while the pinned upstream gRPC distribution has no compatible wheel and official Windows source builds are unsupported. This does not reduce or otherwise change the base package's mandatory 25-cell matrix.
 
 ### Exit gate
 
-- Proto conformance snapshots, request/response field mapping and status-mapping tests.
-- Recording fake-channel tests for deterministic RPC sequence, deadline, metadata, cancellation, malformed tensor payload and no retry.
-- At least one real KServe-compatible gRPC server smoke test for discovery plus one inference case; explicit record of unsupported optional server features.
-- Test clean base install (zero dependencies) and explicit `[grpc]` install on the declared CPython/platform matrix. Audit optional packages and lockfiles.
+- Proto conformance snapshots, request/response field mapping and status-mapping tests; local gRPC channel tests for deadlines, TLS metadata, message caps, gRPC status mapping and no retry.
+- Clean base and `[grpc]` wheel installs; base import and REST-only subprocess prove no `grpc`/`google.protobuf` import. Audit the optional runtime/tool lockfiles.
+- Optional gRPC test matrix 20/20 PASS, separately from the unchanged mandatory base matrix.
+- At least one real independently implemented KServe-compatible gRPC server smoke for discovery plus one golden inference case; record server version, immutable image digest, protocol limitations and exact output. A local fake service does not satisfy this gate.
+
+**Independent-server evidence (2027-01-01):** OpenVINO Model Server `2026.5.1.e44fe29f8`, image `openvino/model_server:latest`, resolved image digest `sha256:aff9d040e3e5157a514763661cb03824a07f77e04b097720bb16391b696dd0a3`. A 135-byte ONNX Identity model with FP32 input `x[2]` and output `y[2]` loaded as model `add`, version `1`. InferSeal completed all five discovery checks (`server.live`, `server.ready`, `server.metadata`, `model.ready`, `model.metadata`) with PASS and then ran `run_golden_suite` with one case expecting output `y = [1.25, 2.5]`; the result was PASS (one passed case, zero mismatches). The temporary Docker image/container and model were local-only; no vendor model or artifact is committed. A localhost TCP relay was used solely because the nested build sandbox could not reach the Docker-published loopback port directly; the upstream gRPC server was the actual remote peer.
 
 ## Phase 14 — Detached Signatures for Evidence (1.4.0 checkpoint)
 

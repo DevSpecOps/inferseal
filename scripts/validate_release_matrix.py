@@ -19,6 +19,15 @@ EXPECTED_MATRIX_PLATFORMS = (
 EXPECTED_MATRIX_JOB_COUNT = len(EXPECTED_PYTHON_VERSIONS) * len(
     EXPECTED_MATRIX_PLATFORMS
 )
+EXPECTED_GRPC_MATRIX_PLATFORMS = (
+    ("Linux x86_64", "ubuntu-24.04"),
+    ("Linux ARM64", "ubuntu-24.04-arm"),
+    ("Windows x86_64", "windows-2025"),
+    ("macOS Intel x86_64", "macos-26-intel"),
+)
+EXPECTED_GRPC_MATRIX_JOB_COUNT = len(EXPECTED_PYTHON_VERSIONS) * len(
+    EXPECTED_GRPC_MATRIX_PLATFORMS
+)
 EXPECTED_APPLE_SILICON_RUN_COUNT = len(EXPECTED_PYTHON_VERSIONS)
 # Total potential coverage includes the optional lane, but only the 25 matrix
 # configurations are release-blocking until Apple Silicon infrastructure recovers.
@@ -273,6 +282,92 @@ def validate_workflow_text(source: str, workflow_name: str) -> list[str]:
     return errors
 
 
+def validate_optional_grpc_matrix(source: str, workflow_name: str) -> list[str]:
+    """Validate the separate 20-cell opt-in gRPC dependency support matrix."""
+    errors: list[str] = []
+    job_lines = _job_lines(source, "grpc_matrix")
+    if job_lines is None:
+        return [f"{workflow_name}: missing separate grpc_matrix job"]
+    job_text = "\n".join(job_lines)
+    platform_values = tuple(
+        re.findall(
+            r"^[ \t]*- name:[ \t]*(.+?)[ \t]*\r?\n^[ \t]+runner:[ \t]*(\S+)[ \t]*$",
+            job_text,
+            re.M,
+        )
+    )
+    if platform_values != EXPECTED_GRPC_MATRIX_PLATFORMS:
+        errors.append(
+            f"{workflow_name}: optional gRPC platform axis must equal "
+            f"{EXPECTED_GRPC_MATRIX_PLATFORMS}; got {platform_values}"
+        )
+    version_match = re.search(r"python-version:[ \t]*\[([^]]+)\]", job_text)
+    versions = (
+        ()
+        if version_match is None
+        else tuple(re.findall(r"[\"]([0-9]+\.[0-9]+)[\"]", version_match.group(1)))
+    )
+    if versions != EXPECTED_PYTHON_VERSIONS:
+        errors.append(
+            f"{workflow_name}: optional gRPC matrix must cover Python "
+            f"{EXPECTED_PYTHON_VERSIONS}; got {versions}"
+        )
+    if "${{ matrix.platform.runner }}" not in job_text:
+        errors.append(
+            f"{workflow_name}: gRPC matrix runs-on must use matrix.platform.runner"
+        )
+    if "${{ matrix.platform.name }}" not in job_text:
+        errors.append(
+            f"{workflow_name}: gRPC matrix job name must display the platform"
+        )
+    if "windows-11-arm" in job_text or "Windows ARM64" in job_text:
+        errors.append(
+            f"{workflow_name}: Windows ARM64 is not in the optional gRPC support contract"
+        )
+    for command in (
+        "pip-audit --requirement requirements-grpc.lock --require-hashes",
+        "python -m pytest -q",
+    ):
+        if command not in job_text:
+            errors.append(
+                f"{workflow_name}: optional gRPC matrix is missing {command!r}"
+            )
+    if (
+        not errors
+        and len(platform_values) * len(versions) != EXPECTED_GRPC_MATRIX_JOB_COUNT
+    ):
+        errors.append(
+            f"{workflow_name}: expected {EXPECTED_GRPC_MATRIX_JOB_COUNT} optional gRPC jobs"
+        )
+
+    if workflow_name == "ci.yml":
+        condition = next(
+            (line.strip() for line in job_lines if line.strip().startswith("if:")), ""
+        )
+        if (
+            "grpc-support-release" not in condition
+            or "inputs.run_grpc_matrix" not in condition
+        ):
+            errors.append(
+                "ci.yml: grpc_matrix must require the grpc-support-release PR label "
+                "or manual run_grpc_matrix input"
+            )
+        grpc_tests = _job_lines(source, "grpc_tests")
+        if grpc_tests is None or "requirements-grpc.lock" not in "\n".join(grpc_tests):
+            errors.append(
+                "ci.yml: baseline PR validation must run tests with the gRPC extra"
+            )
+    elif workflow_name == "publish.yml":
+        condition = next(
+            (line.strip() for line in job_lines if line.strip().startswith("if:")), ""
+        )
+        if "needs.build.outputs.release_channel != 'patch-milestone'" not in condition:
+            errors.append(
+                "publish.yml: optional gRPC matrix must gate every non-patch release"
+            )
+    return errors
+
+
 def validate_pull_request_trigger(source: str) -> list[str]:
     """Ensure adding the major-release label triggers the required 25-job matrix."""
     errors: list[str] = []
@@ -322,9 +417,9 @@ def validate_major_publish_gate(source: str) -> list[str]:
         len(lines),
     )
     publish_text = "\n".join(lines[publish_index:end])
-    if "needs: [build, major_matrix]" not in publish_text:
+    if "needs: [build, major_matrix, grpc_matrix]" not in publish_text:
         errors.append(
-            "publish.yml: publish job must depend on build and major_matrix only"
+            "publish.yml: publish job must depend on build, major_matrix and grpc_matrix"
         )
     if "needs.build.result == 'success'" not in publish_text:
         errors.append("publish.yml: publish job must require successful build result")
@@ -332,9 +427,21 @@ def validate_major_publish_gate(source: str) -> list[str]:
         errors.append(
             "publish.yml: major channel must require major_matrix.result == success"
         )
-    if "needs.build.outputs.release_channel == 'major'" not in publish_text:
+    if (
+        "needs.build.outputs.release_channel == 'major'" not in publish_text
+        or "needs.build.outputs.release_channel == 'cumulative-feature'"
+        not in publish_text
+    ):
         errors.append(
-            "publish.yml: major channel must be explicitly classified before matrix-gated publish"
+            "publish.yml: major and cumulative-feature channels must be classified before matrix-gated publish"
+        )
+    if "needs.grpc_matrix.result == 'success'" not in publish_text:
+        errors.append(
+            "publish.yml: gRPC-enabled release channels must require grpc_matrix success"
+        )
+    if "needs.grpc_matrix.result == 'skipped'" not in publish_text:
+        errors.append(
+            "publish.yml: patch milestones must skip the optional gRPC matrix"
         )
     if "needs.major_matrix.result == 'skipped'" not in publish_text:
         errors.append("publish.yml: non-major channels must skip the major matrix")
@@ -349,7 +456,9 @@ def validate_workflow(path: Path) -> list[str]:
         source = path.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as exc:
         return [f"{path}: could not read workflow: {exc}"]
-    return validate_workflow_text(source, path.name)
+    errors = validate_workflow_text(source, path.name)
+    errors.extend(validate_optional_grpc_matrix(source, path.name))
+    return errors
 
 
 def main() -> int:
@@ -382,10 +491,11 @@ def main() -> int:
             print(f"ERROR: {error}", file=sys.stderr)
         return 1
     print(
-        "Release matrix validation PASS: five mandatory platforms × five CPython versions "
-        f"= {EXPECTED_MATRIX_JOB_COUNT} release-blocking configurations; Apple Silicon "
-        f"remains an opt-in, non-blocking lane covering {EXPECTED_APPLE_SILICON_RUN_COUNT} "
-        f"Python versions ({EXPECTED_TOTAL_CONFIGURATIONS} configurations if optional lane runs)"
+        "Release matrix validation PASS: base matrix covers "
+        f"{EXPECTED_MATRIX_JOB_COUNT} mandatory configurations; Apple Silicon remains an "
+        f"opt-in, non-blocking lane covering {EXPECTED_APPLE_SILICON_RUN_COUNT} Python "
+        f"versions ({EXPECTED_TOTAL_CONFIGURATIONS} base configurations if it runs); "
+        f"separate optional gRPC matrix covers {EXPECTED_GRPC_MATRIX_JOB_COUNT} configurations"
     )
     return 0
 

@@ -103,7 +103,7 @@ class ServerMetadata:
     name: str
     version: str
     extensions: tuple[str, ...]
-    status_code: int
+    status_code: int | None
     elapsed_seconds: float
 
     def to_dict(self) -> dict[str, object]:
@@ -120,7 +120,7 @@ class ModelMetadata:
 
     signature: ModelSignature
     versions: tuple[str, ...] | None
-    status_code: int
+    status_code: int | None
     elapsed_seconds: float
 
 
@@ -129,7 +129,7 @@ class HealthProbe:
     """Health state derived from the HTTP status and an optional JSON body."""
 
     state: CheckState
-    status_code: int
+    status_code: int | None
     elapsed_seconds: float
     source: str
 
@@ -142,7 +142,7 @@ class InferenceResponse:
     model_version: str | None
     request_id: str | None
     outputs: tuple[TensorPayload, ...]
-    status_code: int
+    status_code: int | None
     elapsed_seconds: float
 
 
@@ -264,6 +264,10 @@ def _parse_binary_response(
         datatype = _required_string(
             raw_output.get("datatype"), "datatype", "binary inference output"
         )
+        if datatype == "BF16":
+            raise ProtocolError(
+                "KServe V2 REST binary transport does not support BF16; use the gRPC raw-content transport"
+            )
         raw_shape = raw_output.get("shape")
         if not isinstance(raw_shape, list) or any(
             type(dimension) is not int or dimension < 0 for dimension in raw_shape
@@ -464,6 +468,10 @@ class KServeV2RestClient:
             segments: list[bytes] = []
             remaining = self._target.max_request_bytes
             for tensor in inputs:
+                if tensor.datatype == "BF16":
+                    raise ValidationError(
+                        "KServe V2 REST binary transport does not support BF16; use the gRPC raw-content transport"
+                    )
                 segment = encode_binary_tensor(tensor, max_bytes=remaining)
                 remaining -= len(segment)
                 if remaining < 0:

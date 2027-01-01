@@ -11,7 +11,7 @@
 
 ## 1. Product statement
 
-InferSeal is an independent, local-first verification toolkit for deployed machine-learning inference endpoints. It checks protocol health, model metadata and tensor contracts, runs user-supplied golden inference cases, measures request latency, compares endpoints, and evaluates explicit release policies. The post-1.0.0 development line has added N-way Runtime Parity, Verification Profiles and KServe V2 REST Binary Tensor support; these merged 1.x development capabilities are not included in the immutable published PyPI 1.0.0 package. InferSeal emits machine-readable reports that show both the outcome and the exact scope of verification.
+InferSeal is an independent, local-first verification toolkit for deployed machine-learning inference endpoints. It checks protocol health, model metadata and tensor contracts, runs user-supplied golden inference cases, measures request latency, compares endpoints, and evaluates explicit release policies. The post-1.0.0 development line has added N-way Runtime Parity, Verification Profiles, KServe V2 REST Binary Tensor support and KServe V2 gRPC through an opt-in extra; these 1.x development capabilities are not included in the immutable published PyPI 1.0.0 package. InferSeal emits machine-readable reports that show both the outcome and the exact scope of verification.
 
 InferSeal is not a training framework, model registry, deployment platform, general observability stack, model explanation system, or unrestricted load-testing tool.
 
@@ -44,9 +44,9 @@ A PASS means that every required check declared by the selected policy was execu
 
 ## 5. Product principles
 
-### 5.1 Zero runtime dependencies
+### 5.1 Dependency-free base installation
 
-The installed package MUST declare an empty runtime dependency list and use only Python's standard library. Development/test tools are not runtime dependencies.
+The base package MUST declare no mandatory runtime dependencies and the base/REST-only import paths MUST use only Python's standard library. An optional protocol feature may use a narrow, explicitly selected extra only when its dependency is pinned, separately audited and not imported by the base or REST-only path. Development/test tools are not runtime dependencies.
 
 ### 5.2 Protocol-first, framework-independent
 
@@ -92,7 +92,7 @@ No automatic retries for inference POST requests; no hidden request sampling; no
 - Model training, conversion, optimization or deployment.
 - Direct model file loading or execution.
 - Kubernetes operator/controller functionality.
-- gRPC and KServe binary tensor transport.
+- gRPC and KServe binary tensor transport are excluded from the original MVP scope; later 1.x phases add them as explicit opt-in transport features without changing the base install.
 - Unrestricted or distributed load generation.
 - Continuous production monitoring or drift detection from live data streams.
 - Data quality profiling and ground-truth ML metric computation (accuracy, ROC-AUC, F1, etc.).
@@ -102,7 +102,7 @@ No automatic retries for inference POST requests; no hidden request sampling; no
 
 ## 7. MVP success criteria
 
-- A clean install from a built wheel works with no runtime dependencies.
+- A clean base install from a built wheel works without mandatory runtime dependencies; optional transports are installed only through an explicit extra.
 - A developer can inspect a compliant KServe V2 REST endpoint and generate a reviewed contract scaffold.
 - A test suite can be executed against a local test server and an actual compatible inference server.
 - Contract drift, output mismatch, timeout, malformed response and policy failure are correctly distinguished.
@@ -113,7 +113,7 @@ No automatic retries for inference POST requests; no hidden request sampling; no
 
 ## 8. Competitive positioning
 
-InferSeal does not aim to reproduce the broad metric catalogue, dashboards, training lifecycle, model registry or serving-specific performance tuning of larger platforms. Its intended position is a small, framework-independent release verification CLI/API with zero runtime dependencies, protocol contracts, portable replay fixtures, per-tensor failure diagnostics and evidence receipts. See [Differentiation and competitive scan](../competitive/DIFFERENTIATION.md).
+InferSeal does not aim to reproduce the broad metric catalogue, dashboards, training lifecycle, model registry or serving-specific performance tuning of larger platforms. Its intended position is a small, framework-independent release verification CLI/API with zero mandatory runtime dependencies in its base installation (optional transports use explicit extras), protocol contracts, portable replay fixtures, per-tensor failure diagnostics and evidence receipts. See [Differentiation and competitive scan](../competitive/DIFFERENTIATION.md).
 
 ## 9. Licensing and distribution
 

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "urn:inferseal:schema:suite:v2",
   "title": "InferSeal Golden Suite JSONL Records v2",
-  "description": "Suite v2 adds FP16 and canonical base64-encoded binary BYTES tensor values. JSONL line order and uniqueness are enforced by the loader.",
+  "description": "Suite v2 adds FP16/BF16 and canonical base64-encoded binary BYTES tensor values. JSONL line order and uniqueness are enforced by the loader.",
   "oneOf": [
     {
       "$ref": "#/$defs/header"
@@ -52,6 +52,7 @@
             "FP32",
             "FP64",
             "FP16",
+            "BF16",
             "BYTES"
           ]
         },

@@ -182,6 +182,26 @@ class DifferentialAtlasTests(unittest.TestCase):
         self.assertEqual(failed.classification, DifferenceClass.NUMERIC_DIVERGENCE)
         self.assertEqual(failed.mismatch_count, 1)
 
+    def test_bf16_outputs_use_numeric_tolerance(self) -> None:
+        baseline = BinaryTensorPayload("bfloat", "BF16", (2,), [1.0, 2.0])
+        within = BinaryTensorPayload("bfloat", "BF16", (2,), [1.00390625, 2.0])
+        divergent = BinaryTensorPayload("bfloat", "BF16", (2,), [1.25, 2.0])
+
+        tolerated = _tensor_difference(baseline, within, atol=0.005, rtol=0.0)
+        failed = _tensor_difference(baseline, divergent, atol=0.005, rtol=0.0)
+
+        self.assertIsNotNone(tolerated)
+        assert tolerated is not None
+        self.assertEqual(
+            tolerated.classification, DifferenceClass.WITHIN_TOLERANCE_CHANGE
+        )
+        self.assertEqual(tolerated.changed_count, 1)
+        self.assertEqual(tolerated.mismatch_count, 0)
+        self.assertIsNotNone(failed)
+        assert failed is not None
+        self.assertEqual(failed.classification, DifferenceClass.NUMERIC_DIVERGENCE)
+        self.assertEqual(failed.mismatch_count, 1)
+
     def test_bytes_output_differences_remain_exact_and_unclassified(self) -> None:
         baseline = BinaryTensorPayload("text", "BYTES", (1,), [b"alpha"])
         identical = BinaryTensorPayload("text", "BYTES", (1,), [b"alpha"])

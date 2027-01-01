@@ -80,7 +80,7 @@ The parser verifies model name, requested model version when configured, request
 
 ## Replay capsule v2
 
-A suite containing FP16 or raw BYTES values uses suite-v2 serialization and an explicit capsule-v2 manifest. A suite containing only v1-compatible JSON tensor values continues to produce a v1 capsule using the legacy serialization path. Capsule-v2 loading preserves the SHA-256 digest of the original archive; it does not report the digest of a temporary compatibility representation. Existing v1 capsules remain readable and retain their original manifest/schema contract.
+A suite containing FP16, BF16 or raw BYTES values uses suite-v2 serialization and an explicit capsule-v2 manifest. BF16 is a suite-v2 value available to the Phase 13 gRPC raw-content transport only; the REST binary adapter rejects BF16 inputs and outputs even though the shared low-level raw codec can encode its bytes for gRPC. A suite containing only v1-compatible JSON tensor values continues to produce a v1 capsule using the legacy serialization path. Capsule-v2 loading preserves the SHA-256 digest of the original archive; it does not report the digest of a temporary compatibility representation. Existing v1 capsules remain readable and retain their original manifest/schema contract.
 
 The capsule content hash covers the canonical suite JSONL representation (including canonical base64 values), contract lock, policy and the rest of the existing manifest-bound archive contents. Binary mode does not weaken capsule integrity checks. The manifest's new schema is `inferseal.capsule.v2`; this is a format version, not a claim of cryptographic authenticity or signature verification.
 

@@ -6,23 +6,27 @@ import json
 import os
 import time
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from inferseal import __version__
 from inferseal.configuration.target import TargetConfig
 from inferseal.domain.checks import CheckResult, calculate_coverage
-from inferseal.domain.errors import ConfigurationError, InferSealError, InternalError
+from inferseal.domain.errors import (
+    ConfigurationError,
+    InferSealError,
+    InternalError,
+    ValidationError,
+)
 from inferseal.domain.model_signature import ModelSignature
 from inferseal.domain.outcomes import CheckState, GateCoverage, GateOutcome
 from inferseal.evidence.canonical_json import CANONICALIZATION_ID, canonical_sha256
+from inferseal.protocols.client import create_inference_client
 from inferseal.protocols.kserve_v2_rest import (
     HealthProbe,
-    KServeV2RestClient,
     ModelMetadata,
     ServerMetadata,
 )
-from inferseal.transport.http_client import HttpTransport
 
 _REQUIRED_DISCOVERY_CHECKS = (
     "server.live",
@@ -61,6 +65,50 @@ class DiscoveryCheck:
         return value
 
 
+_GRPC_STATUS_NAMES = frozenset(
+    {
+        "CANCELLED",
+        "UNKNOWN",
+        "INVALID_ARGUMENT",
+        "DEADLINE_EXCEEDED",
+        "NOT_FOUND",
+        "ALREADY_EXISTS",
+        "PERMISSION_DENIED",
+        "RESOURCE_EXHAUSTED",
+        "FAILED_PRECONDITION",
+        "ABORTED",
+        "OUT_OF_RANGE",
+        "UNIMPLEMENTED",
+        "INTERNAL",
+        "UNAVAILABLE",
+        "DATA_LOSS",
+        "UNAUTHENTICATED",
+    }
+)
+
+
+@dataclass(frozen=True, slots=True)
+class GrpcDiscoveryCheck(DiscoveryCheck):
+    """A discovery check that carries an official gRPC status without HTTP aliases."""
+
+    grpc_status: str = field(kw_only=True)
+
+    def __post_init__(self) -> None:
+        if self.grpc_status not in _GRPC_STATUS_NAMES:
+            raise ValidationError(
+                "GrpcDiscoveryCheck requires a known gRPC status name"
+            )
+        if self.http_status_code is not None:
+            raise ValidationError("GrpcDiscoveryCheck cannot carry an HTTP status code")
+        if self.source != "grpc":
+            raise ValidationError("GrpcDiscoveryCheck evidence source must be 'grpc'")
+
+    def to_dict(self) -> dict[str, object]:
+        value = DiscoveryCheck.to_dict(self)
+        value["grpc_status"] = self.grpc_status
+        return value
+
+
 @dataclass(frozen=True, slots=True)
 class DiscoveryReport:
     """Read-only discovery results; no live input or output tensor values."""
@@ -85,7 +133,11 @@ class DiscoveryReport:
     def to_dict(self) -> dict[str, object]:
         coverage = self.coverage
         value: dict[str, object] = {
-            "schema_version": "inferseal.discovery.v1",
+            "schema_version": (
+                "inferseal.discovery.v2"
+                if self.target.protocol == "kserve-v2-grpc"
+                else "inferseal.discovery.v1"
+            ),
             "outcome": self.outcome.value,
             "target": {
                 "protocol": self.target.protocol,
@@ -118,25 +170,39 @@ def _failure_check(
 ) -> DiscoveryCheck:
     raw_status_code = getattr(error, "status_code", None)
     status_code = raw_status_code if isinstance(raw_status_code, int) else None
+    raw_grpc_status = getattr(error, "grpc_status", None)
+    grpc_status = raw_grpc_status if isinstance(raw_grpc_status, str) else None
+    raw_check_state = getattr(error, "check_state", None)
     state = (
-        CheckState.FAIL
+        CheckState(raw_check_state)
+        if raw_check_state in {"FAIL", "ERROR"}
+        else CheckState.FAIL
         if status_code is not None and 400 <= status_code < 500
         else CheckState.ERROR
     )
-    summary = (
-        f"{category.capitalize()} endpoint returned HTTP {status_code}"
-        if status_code is not None
-        else f"{category.capitalize()} check failed ({error.diagnostic_code})"
+    if grpc_status is not None:
+        summary = f"{category.capitalize()} endpoint returned gRPC status {grpc_status}"
+    elif status_code is not None:
+        summary = f"{category.capitalize()} endpoint returned HTTP {status_code}"
+    else:
+        summary = f"{category.capitalize()} check failed ({error.diagnostic_code})"
+    result = CheckResult(
+        check_id=check_id,
+        category=category,
+        state=state,
+        required=True,
+        summary=summary,
+        diagnostic_code=error.diagnostic_code,
     )
+    if grpc_status is not None:
+        return GrpcDiscoveryCheck(
+            result=result,
+            elapsed_seconds=None,
+            source="grpc",
+            grpc_status=grpc_status,
+        )
     return DiscoveryCheck(
-        result=CheckResult(
-            check_id=check_id,
-            category=category,
-            state=state,
-            required=True,
-            summary=summary,
-            diagnostic_code=error.diagnostic_code,
-        ),
+        result=result,
         http_status_code=status_code,
     )
 
@@ -172,13 +238,46 @@ def discover_target(
     *,
     environ: Mapping[str, str] | None = None,
 ) -> DiscoveryReport:
-    """Discover server/model metadata and readiness using GET-only requests."""
+    """Discover server/model metadata and readiness using read-only calls."""
     started = time.monotonic()
-    transport = HttpTransport(target, environ=environ)
-    client = KServeV2RestClient(target, transport)
     checks: list[DiscoveryCheck] = []
     server_metadata: ServerMetadata | None = None
     model_signature: ModelSignature | None = None
+    try:
+        client = create_inference_client(target, environ=environ)
+    except InferSealError as exc:
+        for check_id, category in (
+            ("server.live", "health"),
+            ("server.ready", "health"),
+            ("server.metadata", "metadata"),
+            ("model.ready", "health"),
+            ("model.metadata", "metadata"),
+        ):
+            checks.append(_failure_check(check_id, category, exc))
+        return DiscoveryReport(
+            target=target,
+            checks=tuple(checks),
+            server_metadata=None,
+            model_signature=None,
+            elapsed_seconds=time.monotonic() - started,
+        )
+    except Exception:
+        unexpected = InternalError("Inference transport initialization failed")
+        for check_id, category in (
+            ("server.live", "health"),
+            ("server.ready", "health"),
+            ("server.metadata", "metadata"),
+            ("model.ready", "health"),
+            ("model.metadata", "metadata"),
+        ):
+            checks.append(_failure_check(check_id, category, unexpected))
+        return DiscoveryReport(
+            target=target,
+            checks=tuple(checks),
+            server_metadata=None,
+            model_signature=None,
+            elapsed_seconds=time.monotonic() - started,
+        )
 
     operations = (
         ("server.live", "health", client.server_live),
@@ -202,6 +301,8 @@ def discover_target(
                     summary = f"{check_id.replace('.', ' ').capitalize()} probe passed"
                 elif outcome.source == "http_status":
                     summary = f"{check_id.replace('.', ' ').capitalize()} probe returned HTTP {outcome.status_code}"
+                elif outcome.source == "grpc":
+                    summary = f"{check_id.replace('.', ' ').capitalize()} probe returned false readiness"
                 else:
                     summary = f"{check_id.replace('.', ' ').capitalize()} probe returned false readiness"
                 checks.append(
@@ -211,7 +312,7 @@ def discover_target(
                         summary,
                         status_code=outcome.status_code,
                         elapsed_seconds=outcome.elapsed_seconds,
-                        source=outcome.source,
+                        source=("grpc" if outcome.source == "grpc" else outcome.source),
                         state=state,
                         diagnostic_code=(
                             "HTTP_SERVER_ERROR" if state is CheckState.ERROR else None
@@ -227,7 +328,11 @@ def discover_target(
                         "Server metadata validated",
                         status_code=outcome.status_code,
                         elapsed_seconds=outcome.elapsed_seconds,
-                        source="json_body",
+                        source=(
+                            "grpc"
+                            if target.protocol == "kserve-v2-grpc"
+                            else "json_body"
+                        ),
                     )
                 )
             elif isinstance(outcome, ModelMetadata):
@@ -239,7 +344,11 @@ def discover_target(
                         "Model metadata and tensor signature validated",
                         status_code=outcome.status_code,
                         elapsed_seconds=outcome.elapsed_seconds,
-                        source="json_body",
+                        source=(
+                            "grpc"
+                            if target.protocol == "kserve-v2-grpc"
+                            else "json_body"
+                        ),
                     )
                 )
 

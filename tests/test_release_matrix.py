@@ -10,6 +10,7 @@ from scripts.validate_release_matrix import (
     EXPECTED_MATRIX_JOB_COUNT,
     EXPECTED_TOTAL_CONFIGURATIONS,
     validate_major_publish_gate,
+    validate_optional_grpc_matrix,
     validate_pull_request_trigger,
     validate_workflow_text,
 )
@@ -124,20 +125,20 @@ class ReleaseMatrixTests(unittest.TestCase):
         errors = validate_pull_request_trigger(source)
         self.assertTrue(any("include 'labeled'" in item for item in errors))
 
-    def test_major_publish_job_requires_build_and_25_matrix_only(self) -> None:
+    def test_major_publish_job_requires_base_and_grpc_matrices(self) -> None:
         self.assertEqual(
             validate_major_publish_gate(_workflow_source("publish.yml")), []
         )
 
     def test_validator_rejects_publish_that_depends_on_apple_silicon(self) -> None:
         source = _workflow_source("publish.yml").replace(
-            "needs: [build, major_matrix]",
-            "needs: [build, major_matrix, apple_silicon]",
+            "needs: [build, major_matrix, grpc_matrix]",
+            "needs: [build, major_matrix, grpc_matrix, apple_silicon]",
             1,
         )
         errors = validate_major_publish_gate(source)
         self.assertTrue(
-            any("depend on build and major_matrix only" in x for x in errors)
+            any("depend on build, major_matrix and grpc_matrix" in x for x in errors)
         )
 
     def test_validator_rejects_publish_gate_that_requires_apple_silicon_success(
@@ -151,10 +152,46 @@ class ReleaseMatrixTests(unittest.TestCase):
         errors = validate_major_publish_gate(source)
         self.assertTrue(any("no Apple Silicon result may gate" in x for x in errors))
 
+    def test_validator_rejects_publish_missing_grpc_matrix_dependency(self) -> None:
+        source = _workflow_source("publish.yml").replace(
+            "needs: [build, major_matrix, grpc_matrix]",
+            "needs: [build, major_matrix]",
+            1,
+        )
+        errors = validate_major_publish_gate(source)
+        self.assertTrue(
+            any("depend on build, major_matrix and grpc_matrix" in x for x in errors)
+        )
+
+    def test_optional_grpc_matrices_are_exactly_20_cells(self) -> None:
+        self.assertEqual(
+            validate_optional_grpc_matrix(_workflow_source("ci.yml"), "ci.yml"), []
+        )
+        self.assertEqual(
+            validate_optional_grpc_matrix(
+                _workflow_source("publish.yml"), "publish.yml"
+            ),
+            [],
+        )
+
+    def test_optional_grpc_matrix_rejects_windows_arm64(self) -> None:
+        source = (
+            _workflow_source("ci.yml")
+            .replace("Windows x86_64", "Windows ARM64", 1)
+            .replace("runner: windows-2025", "runner: windows-11-arm", 1)
+        )
+        errors = validate_optional_grpc_matrix(source, "ci.yml")
+        self.assertTrue(any("Windows ARM64" in item for item in errors))
+
     def test_validator_rejects_single_axis_include_overwrite_pattern(self) -> None:
-        source = _workflow_source("ci.yml").replace(
+        source = _workflow_source("ci.yml")
+        marker = "  major_matrix:\n"
+        start = source.index(marker)
+        head, base_matrix = source[:start], source[start:]
+        base_matrix = base_matrix.replace(
             "        platform:\n", "        include:\n", 1
         )
+        source = head + base_matrix
         errors = validate_workflow_text(source, "ci.yml")
         self.assertTrue(
             any("missing explicit platform matrix axis" in x for x in errors)

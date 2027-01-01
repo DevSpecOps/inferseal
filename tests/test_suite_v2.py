@@ -1,4 +1,4 @@
-"""Versioned suite v2 parsing for FP16 and arbitrary binary BYTES tensors."""
+"""Versioned suite v2 parsing for FP16/BF16 and arbitrary binary BYTES tensors."""
 
 from __future__ import annotations
 
@@ -59,6 +59,19 @@ class BinarySuiteV2Tests(unittest.TestCase):
             suite = load_test_suite(path)
             self.assertEqual(suite[0].inputs[0].datatype, "FP16")
             self.assertEqual(suite[0].inputs[0].data, (1.5, -2.0))
+            self._write(
+                path,
+                "inferseal.suite.v2",
+                {
+                    "name": "bfloat",
+                    "datatype": "BF16",
+                    "shape": [2],
+                    "data": [1.0, -2.0],
+                },
+            )
+            suite = load_test_suite(path)
+            self.assertEqual(suite[0].inputs[0].datatype, "BF16")
+            self.assertEqual(suite[0].inputs[0].data, (1.0, -2.0))
 
     def test_v1_keeps_original_schema_and_rejects_fp16_and_raw_bytes(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -103,9 +116,9 @@ class BinarySuiteV2Tests(unittest.TestCase):
             schema["$defs"]["header"]["properties"]["schema_version"]["const"],
             "inferseal.suite.v2",
         )
-        self.assertIn(
-            "FP16", schema["$defs"]["tensor"]["properties"]["datatype"]["enum"]
-        )
+        datatype_enum = schema["$defs"]["tensor"]["properties"]["datatype"]["enum"]
+        self.assertIn("FP16", datatype_enum)
+        self.assertIn("BF16", datatype_enum)
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
 |---|---|---|
 | [0001](ADR-0001-python-floor.md) | CPython 3.11 floor; 3.11–3.15 candidate matrix | Accepted |
 | [0002](ADR-0002-kserve-v2-rest.md) | KServe V2 HTTP/REST first | Accepted |
-| [0003](ADR-0003-zero-runtime-dependencies.md) | Zero runtime dependencies | Accepted |
+| [0003](ADR-0003-zero-runtime-dependencies.md) | Dependency-free base runtime; optional extras remain isolated | Accepted |
 | [0004](ADR-0004-json-and-jsonl.md) | JSON config/policy and JSONL suites | Accepted |
 | [0005](ADR-0005-three-state-gate.md) | PASS / FAIL / ERROR, fail closed | Accepted |
 | [0006](ADR-0006-sequential-mvp.md) | Sequential MVP execution | Accepted |
@@ -29,5 +29,6 @@
 | [0024](ADR-0024-kserve-v2-rest-binary-tensor-data.md) | Explicit KServe V2 REST Binary Tensor Data | Accepted; implementation merged in PR #20; independent-server integration in Phase 15 |
 | [0025](ADR-0025-roadmap-to-2.0.0.md) | Cumulative engineering roadmap to 2.0.0 with mandatory self-test | Accepted for execution planning; 2027-01-01 |
 | [0026](ADR-0026-product-roadmap-governance.md) | Product vision, multi-horizon roadmap and requirements governance | Accepted for product planning; 2027-01-01 |
+| [0027](ADR-0027-kserve-v2-grpc.md) | KServe V2 gRPC transport and optional dependency boundary | Accepted for Phase 13 implementation; 2027-01-01 |
 
 ADR-0020's temporary exception remains active until GitHub explicitly confirms hosted macOS ARM64 capacity/scheduling normalization, the full five-version native ARM64 lane passes, and a separate owner-approved policy PR changes the required matrix. Accepted in principle means the product direction is approved; the exact public schema/command contract remains subject to specification review and implementation tests. ADR-0010, ADR-0011 and ADR-0016 are fully accepted with Phase 3; ADR-0012 and ADR-0017 are fully accepted with Phase 4; ADR-0013 is accepted with Phase 5.

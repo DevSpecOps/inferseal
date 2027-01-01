@@ -1,0 +1,11 @@
+{
+  "schema_version": "inferseal.target.v3",
+  "protocol": "kserve-v2-grpc",
+  "base_url": "https://inference.example.internal:9001",
+  "model_name": "credit-scoring",
+  "model_version": "7",
+  "connect_timeout_seconds": 5.0,
+  "read_timeout_seconds": 30.0,
+  "max_request_bytes": 1048576,
+  "max_response_bytes": 8388608
+}

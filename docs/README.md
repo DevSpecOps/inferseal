@@ -1,6 +1,6 @@
 # InferSeal Documentation Index
 
-InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deployed ML inference endpoints and producing auditable release-gate evidence.
+InferSeal is a Python-only, dependency-free-by-default toolkit for verifying deployed ML inference endpoints and producing auditable release-gate evidence. Its base and REST-only paths have no mandatory third-party runtime dependencies; optional transports use explicit extras.
 
 ## Release and repository policies
 
@@ -79,6 +79,8 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 - [Cumulative roadmap to 1.5.0](specifications/ROADMAP_TO_1.5.0.md)
 - [Cumulative roadmap to 2.0.0](specifications/ROADMAP_TO_2.0.0.md)
 - [Phase 12 binary REST specification](specifications/BINARY_TENSOR_REST.md)
+- [Phase 13 KServe V2 gRPC specification](specifications/KServe_V2_GRPC.md)
+- [Phase 13 KServe V2 gRPC ADR](adr/ADR-0027-kserve-v2-grpc.md)
 - [Verification Profiles (Phase 11)](specifications/VERIFICATION_PROFILES.md)
 - [Architecture Decision Records](adr/README.md)
 - [Differentiation and competitive scan](competitive/DIFFERENTIATION.md)

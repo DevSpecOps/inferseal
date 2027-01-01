@@ -1,4 +1,4 @@
-"""Strict little-endian tensor codec for the KServe V2 binary data extension."""
+"""Strict little-endian raw tensor codec shared by KServe V2 transports."""
 
 from __future__ import annotations
 
@@ -13,8 +13,9 @@ from inferseal.domain.tensors import (
     TensorScalar,
 )
 
-# KServe Binary Tensor Data uses native-width little-endian values, without
-# padding, strides or per-element JSON wrappers. BOOL is represented by 0/1.
+# Fixed-width KServe V2 raw tensor segments use contiguous little-endian
+# values without padding or strides. BYTES use uint32 little-endian lengths.
+# BF16 is supported only by the gRPC raw-content adapter, not REST binary v2.
 _STRUCT_FORMATS: dict[str, str] = {
     "BOOL": "B",
     "UINT8": "B",
@@ -31,6 +32,26 @@ _STRUCT_FORMATS: dict[str, str] = {
 }
 _BYTES_LENGTH_FORMAT = "<I"
 _BYTES_LENGTH_SIZE = struct.calcsize(_BYTES_LENGTH_FORMAT)
+
+
+def _encode_bfloat16(value: float) -> bytes:
+    """Encode a finite Python float as IEEE bfloat16, round-to-nearest-even."""
+    try:
+        (bits,) = struct.unpack("<I", struct.pack("<f", value))
+    except (OverflowError, struct.error) as exc:
+        raise ValidationError("Tensor value cannot be encoded as BF16") from exc
+    rounded = (bits + 0x7FFF + ((bits >> 16) & 1)) >> 16
+    if rounded & 0x7F80 == 0x7F80:
+        raise ValidationError("Tensor value cannot be encoded as finite BF16")
+    return struct.pack("<H", rounded)
+
+
+def _decode_bfloat16(segment: bytes, offset: int) -> float:
+    (bits,) = struct.unpack_from("<H", segment, offset)
+    if bits & 0x7F80 == 0x7F80:
+        raise ProtocolError("BF16 binary tensor contains a non-finite value")
+    decoded = struct.unpack("<f", struct.pack("<I", bits << 16))[0]
+    return float(decoded)
 
 
 def _scalars(value: TensorData) -> Iterator[TensorScalar]:
@@ -84,6 +105,16 @@ def encode_binary_tensor(
                 raise ValidationError("Binary tensor segment exceeds its byte limit")
             output.extend(struct.pack(_BYTES_LENGTH_FORMAT, len(raw)))
             output.extend(raw)
+        return bytes(output)
+
+    if tensor.datatype == "BF16":
+        if expected_count * 2 > max_bytes:
+            raise ValidationError("Binary tensor segment exceeds its byte limit")
+        output = bytearray()
+        for value in values:
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValidationError("BF16 tensor values must be numeric")
+            output.extend(_encode_bfloat16(float(value)))
         return bytes(output)
 
     format_code = _STRUCT_FORMATS.get(tensor.datatype)
@@ -160,6 +191,15 @@ def decode_binary_tensor(
             raise ProtocolError(
                 "BYTES tensor segment contains unclaimed trailing bytes"
             )
+    elif datatype == "BF16":
+        expected_size = element_count * 2
+        if len(segment) != expected_size:
+            raise ProtocolError(
+                f"Binary BF16 tensor segment has {len(segment)} bytes; expected {expected_size}"
+            )
+        values.extend(
+            _decode_bfloat16(segment, offset) for offset in range(0, expected_size, 2)
+        )
     else:
         format_code = _STRUCT_FORMATS.get(datatype)
         if format_code is None:

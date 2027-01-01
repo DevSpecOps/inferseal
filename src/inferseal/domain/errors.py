@@ -64,3 +64,35 @@ class UnsupportedCapabilityError(InferSealError):
     """A valid protocol feature is outside the explicitly supported profile."""
 
     diagnostic_code = "CAPABILITY_UNSUPPORTED"
+
+
+class GrpcStatusError(TransportError):
+    """A gRPC RPC failure with a safe protocol status and verification class."""
+
+    diagnostic_code = "GRPC_RPC_FAILED"
+
+    def __init__(self, grpc_status: str, check_state: str) -> None:
+        if grpc_status not in {
+            "CANCELLED",
+            "UNKNOWN",
+            "INVALID_ARGUMENT",
+            "DEADLINE_EXCEEDED",
+            "NOT_FOUND",
+            "ALREADY_EXISTS",
+            "PERMISSION_DENIED",
+            "RESOURCE_EXHAUSTED",
+            "FAILED_PRECONDITION",
+            "ABORTED",
+            "OUT_OF_RANGE",
+            "UNIMPLEMENTED",
+            "INTERNAL",
+            "UNAVAILABLE",
+            "DATA_LOSS",
+            "UNAUTHENTICATED",
+        }:
+            grpc_status = "UNKNOWN"
+        if check_state not in {"FAIL", "ERROR"}:
+            check_state = "ERROR"
+        self.grpc_status = grpc_status
+        self.check_state = check_state
+        super().__init__(f"gRPC server returned status {grpc_status}")

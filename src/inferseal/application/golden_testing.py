@@ -24,8 +24,8 @@ from inferseal.domain.tensors import (
     TensorScalar,
 )
 from inferseal.domain.test_cases import TestCase
-from inferseal.protocols.kserve_v2_rest import InferenceResponse, KServeV2RestClient
-from inferseal.transport.http_client import HttpTransport
+from inferseal.protocols.client import create_inference_client
+from inferseal.protocols.kserve_v2_rest import InferenceResponse
 
 
 @dataclass(frozen=True, slots=True)
@@ -85,7 +85,11 @@ class GoldenSuiteReport:
 
     def to_dict(self) -> dict[str, object]:
         return {
-            "schema_version": "inferseal.golden-test-report.v1",
+            "schema_version": (
+                "inferseal.golden-test-report.v2"
+                if self.target.protocol == "kserve-v2-grpc"
+                else "inferseal.golden-test-report.v1"
+            ),
             "outcome": self.outcome.value,
             "target": {
                 "protocol": self.target.protocol,
@@ -187,7 +191,7 @@ def _compare_outputs(
         for expected_value, actual_value in zip(
             reference_values, observed_values, strict=True
         ):
-            if reference.datatype in {"FP16", "FP32", "FP64"}:
+            if reference.datatype in {"FP16", "BF16", "FP32", "FP64"}:
                 # Datatype validation guarantees finite numeric values and excludes bool.
                 difference = abs(float(actual_value) - float(expected_value))
                 limit = atol + rtol * abs(float(expected_value))
@@ -237,8 +241,7 @@ def _run_golden_suite_with_deadline(
     if not suite:
         raise ValidationError("Golden suite must contain at least one test case")
     started = time.monotonic()
-    transport = HttpTransport(target, environ=environ)
-    client = KServeV2RestClient(target, transport)
+    client = create_inference_client(target, environ=environ)
     metadata = client.model_metadata()
     signature = metadata.signature
     if expected_signature is not None and contract_fingerprint(
@@ -342,11 +345,21 @@ def _run_golden_suite_with_deadline(
                     )
                 )
         except InferSealError as exc:
+            grpc_status = getattr(exc, "grpc_status", None)
+            case_state = (
+                CheckState.FAIL
+                if getattr(exc, "check_state", None) == "FAIL"
+                else CheckState.ERROR
+            )
             results.append(
                 GoldenCaseResult(
                     case_id=case.case_id,
-                    state=CheckState.ERROR,
-                    summary=f"Test case could not be verified: {exc}",
+                    state=case_state,
+                    summary=(
+                        f"gRPC server rejected the inference request ({grpc_status})"
+                        if grpc_status is not None
+                        else f"Test case could not be verified: {exc}"
+                    ),
                     diagnostic_code=exc.diagnostic_code,
                     elapsed_seconds=time.monotonic() - case_started,
                     comparison_performed=False,

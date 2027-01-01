@@ -53,7 +53,7 @@ def validate(
     *,
     require_publishable_release: bool = False,
 ) -> list[str]:
-    """Check project name/version/Python support range and zero-dependency invariants."""
+    """Check project name/version/Python support range and dependency-free base/optional-extra invariants."""
     errors: list[str] = []
     if not project_file.is_file():
         return [f"Project metadata file not found: {project_file}"]
@@ -142,6 +142,18 @@ def validate(
             "[project].dependencies must be an empty array to preserve zero runtime dependencies"
         )
 
+    optional_dependencies = project.get("optional-dependencies", {})
+    expected_grpc_extra = [
+        "grpcio==1.86.1",
+        "protobuf==7.37.1",
+        "typing-extensions==4.16.0",
+    ]
+    if optional_dependencies != {"grpc": expected_grpc_extra}:
+        errors.append(
+            "[project.optional-dependencies] must declare only the exact, opt-in grpc extra "
+            "(grpcio==1.86.1, protobuf==7.37.1, typing-extensions==4.16.0)"
+        )
+
     package_init = Path("src/inferseal/__init__.py")
     if not package_init.is_file():
         errors.append(f"Expected import package file is missing: {package_init}")
@@ -209,7 +221,8 @@ def main() -> int:
     print(
         f"Release metadata PASS: distribution={EXPECTED_NAME}, "
         f"version={args.release_tag.removeprefix('v')}, "
-        f"requires-python={EXPECTED_REQUIRES_PYTHON}, runtime-dependencies=0, "
+        f"requires-python={EXPECTED_REQUIRES_PYTHON}, mandatory-runtime-dependencies=0, "
+        "optional-extras=grpc, "
         f"release-channel={channel or 'development'}"
     )
     return 0

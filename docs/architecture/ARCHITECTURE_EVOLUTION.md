@@ -6,7 +6,7 @@
 
 ## 1. Baseline: 1.x
 
-The 1.x implementation is a local CLI/library with explicit target configuration, KServe V2 REST operations, contracts, golden suites, comparison, parity, policy gates, reports/receipts and replay capsules. Phase 12 adds REST binary support through versioned target/suite/capsule formats. Phase 13–15 complete gRPC, detached signatures and 1.5.0 integration. Existing public Python exports/signatures, CLI semantics and `*.v1` schemas are frozen for 1.x.
+The 1.x implementation is a local CLI/library with explicit target configuration, KServe V2 REST operations, contracts, golden suites, comparison, parity, policy gates, reports/receipts and replay capsules. Phase 12 adds REST binary support through versioned target/suite/capsule formats. Phase 13 adds the optional KServe V2 gRPC transport; Phase 14 adds detached signatures and Phase 15 completes 1.5.0 integration. Existing public Python exports/signatures, CLI semantics and `*.v1` schemas are frozen for 1.x.
 
 ## 2. 2.0 transition
 

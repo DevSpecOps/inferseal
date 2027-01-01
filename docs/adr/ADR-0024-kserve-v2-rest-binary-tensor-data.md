@@ -11,7 +11,7 @@ The shipped InferSeal 1.0.0 path uses KServe V2 REST JSON tensors and a dependen
 
 1. Keep target v1 strictly JSON-only. Introduce target v2 with required `tensor_data_format="binary"`; no implicit negotiation or auto-fallback.
 2. Keep the existing `TensorPayload` JSON datatype restrictions. Introduce `BinaryTensorPayload` as a subtype to allow FP16 and raw BYTES values without widening the legacy payload validator.
-3. Keep suite v1 parsing and serialization unchanged. Introduce suite v2 with canonical base64 wrappers for arbitrary BYTES octets and explicit FP16 scalars.
+3. Keep suite v1 parsing and serialization unchanged. Introduce suite v2 with canonical base64 wrappers for arbitrary BYTES octets and explicit FP16/BF16 scalars; BF16 is reserved for the separate gRPC raw-content profile and does not widen the REST datatype allowlist.
 4. Emit capsule v2 only for suites that require suite v2. Preserve the v1 capsule path for JSON-compatible suites and retain v1 load support. Capsule-v2 evidence hashes the actual source archive bytes.
 5. Implement the standard KServe framing on the existing stdlib HTTP transport: one strict JSON header, exact `Inference-Header-Content-Length`, contiguous little-endian tensor segments in metadata order, no hidden retries or POST redirects.
 6. Support numeric BOOL/INT/UINT/FP16/FP32/FP64 and BYTES encodings. BYTES uses a 4-byte unsigned little-endian length prefix per element. No padding or strides. Validate exact tensor sizes, shapes, bounds and trailing bytes. BF16 is not claimed for REST: the current REST type table omits it, whereas the gRPC proto explicitly assigns BF16 to raw contents; Phase 13 handles that transport-specific behavior.

@@ -24,26 +24,35 @@ The owner-approved 1.x compatibility policy is:
 
 | Resource file | `$id` / `schema_version` | Role | 0.5.0 public wheel |
 |---|---|---|---|
-| `target.v1.schema.json` | `inferseal.target.v1` | User-supplied endpoint and transport configuration | Yes |
+| `target.v1.schema.json` | `inferseal.target.v1` | User-supplied REST JSON endpoint configuration | Yes |
+| `target.v2.schema.json` | `inferseal.target.v2` | Explicit KServe REST binary target | No — Phase 12 |
+| `target.v3.schema.json` | `inferseal.target.v3` | Explicit KServe V2 gRPC target | No — Phase 13 |
 | `policy.v1.schema.json` | `inferseal.policy.v1` | User-supplied gate policy | Yes |
 | `suite.v1.schema.json` | `inferseal.suite.v1` | Header and per-case JSONL records | Yes |
 | `contract-draft.v1.schema.json` | `inferseal.contract-draft.v1` | Candidate contract draft emitted by discovery | Yes |
 | `contract-lock.v1.schema.json` | `inferseal.contract-lock.v1` | Approved, fingerprinted model input/output contract | Yes |
 | `contract-diff.v1.schema.json` | `inferseal.contract-diff.v1` | Contract drift comparison result | Phase 9 |
 | `contract-freeze-result.v1.schema.json` | `inferseal.contract-freeze-result.v1` | `contract freeze` CLI result | Phase 9 |
-| `discovery.v1.schema.json` | `inferseal.discovery.v1` | Read-only endpoint discovery report | Yes |
-| `golden-test-report.v1.schema.json` | `inferseal.golden-test-report.v1` | Sequential golden-suite report | Phase 9 |
-| `benchmark-report.v1.schema.json` | `inferseal.benchmark-report.v1` | Sequential latency benchmark report | Yes |
-| `comparison-report.v1.schema.json` | `inferseal.comparison-report.v1` | Baseline/candidate differential report | Yes |
+| `discovery.v1.schema.json` | `inferseal.discovery.v1` | Read-only REST JSON discovery report | Yes |
+| `discovery.v2.schema.json` | `inferseal.discovery.v2` | gRPC-native discovery report with gRPC status evidence | No — Phase 13 |
+| `golden-test-report.v1.schema.json` | `inferseal.golden-test-report.v1` | Sequential REST JSON golden-suite report | Phase 9 |
+| `golden-test-report.v2.schema.json` | `inferseal.golden-test-report.v2` | gRPC golden-suite report | No — Phase 13 |
+| `benchmark-report.v1.schema.json` | `inferseal.benchmark-report.v1` | Sequential REST JSON latency benchmark report | Yes |
+| `benchmark-report.v2.schema.json` | `inferseal.benchmark-report.v2` | gRPC latency benchmark report | No — Phase 13 |
+| `comparison-report.v1.schema.json` | `inferseal.comparison-report.v1` | REST JSON baseline/candidate differential report | Yes |
+| `comparison-report.v2.schema.json` | `inferseal.comparison-report.v2` | Mixed REST/gRPC transport-aware differential report | No — Phase 13 |
 | `gate-command-result.v1.schema.json` | `inferseal.gate-command-result.v1` | Compact CLI result referencing a persisted receipt | Phase 9 |
 | `gate-receipt.v1.schema.json` | `inferseal.gate-receipt.v1` | Proof-carrying execution and required-check coverage record | Yes |
+| `gate-receipt.v2.schema.json` | `inferseal.gate-receipt.v2` | Transport-aware receipt for target fingerprints v1/v2/v3 | No — Phase 13 |
 | `receipt-verification.v1.schema.json` | `inferseal.receipt-verification.v1` | Offline receipt verification result | Phase 9 |
 | `capsule-manifest.v1.schema.json` | `inferseal.capsule.v1` | Embedded replay-capsule archive manifest | Yes |
 | `capsule-export-result.v1.schema.json` | `inferseal.capsule-export-result.v1` | Capsule export command result | Phase 9 |
 | `capsule-verification.v1.schema.json` | `inferseal.capsule-verification.v1` | Offline capsule verification result | Yes |
-| `capsule-replay-report.v1.schema.json` | `inferseal.capsule-replay-report.v1` | Explicit-target replay report | Yes |
+| `capsule-replay-report.v1.schema.json` | `inferseal.capsule-replay-report.v1` | REST JSON capsule replay report | Yes |
+| `capsule-replay-report.v2.schema.json` | `inferseal.capsule-replay-report.v2` | REST-binary/gRPC target-aware capsule replay report | No — Phase 13 |
 | `cli-error.v1.schema.json` | `inferseal.cli-error.v1` | Machine-readable CLI error on stderr | Yes |
-| `parity-matrix-report.v1.schema.json` | `inferseal.parity-matrix-report.v1` | N-way runtime parity matrix report | No — Phase 10 main development only |
+| `parity-matrix-report.v1.schema.json` | `inferseal.parity-matrix-report.v1` | REST JSON N-way runtime parity matrix report | No — Phase 10 main development only |
+| `parity-matrix-report.v2.schema.json` | `inferseal.parity-matrix-report.v2` | Mixed REST/gRPC N-way parity matrix report | No — Phase 13 |
 
 The six Phase 9 additions document outputs whose `schema_version` values already existed in `0.5.0` source code. Their addition to the `1.0.0` package made those formats externally discoverable and machine-validatable; it did not change their version identifiers or reinterpret their meaning. The Phase 10 main branch adds a twentieth, new `inferseal.parity-matrix-report.v1` resource. This resource is additive development scope and is **not** contained in the published PyPI 1.0.0 wheel; it is intended for a future eligible 1.x release. The original 19 resources remain unchanged.
 
@@ -99,9 +108,24 @@ The 19 schema IDs and field definitions shipped in the published 1.0.0 wheel are
 
 ## Phase 11 development-only schemas
 
-The published PyPI 1.0.0 artifact remains frozen with its original 19 schema resources. The Phase 10 main development line adds `inferseal.parity-matrix-report.v1` (20 resources). Phase 11 adds two more resources without modifying any earlier schema: `inferseal.verification-profile.v1` is a new input document, and `inferseal.profiled-execution-report.v1` is a new outer result envelope that embeds the original legacy report unchanged. The current development inventory therefore contains 22 resources. These new documents are not present in the immutable 1.0.0 wheel and do not imply an in-place migration of suite, policy, target, capsule or existing report formats.
+The published PyPI 1.0.0 artifact remains frozen with its original 19 schema resources. The Phase 10 main development line adds `inferseal.parity-matrix-report.v1` (20 resources). Phase 11 adds two more resources without modifying any earlier schema: `inferseal.verification-profile.v1` is a new input document, and `inferseal.profiled-execution-report.v1` is a new outer result envelope that embeds the original legacy report unchanged (22 resources). Phase 12 adds three resources (25 total); Phase 13 adds target-v3 and gate-receipt-v2 (27 total), plus six transport-aware output schema v2 resources (33 total). These new documents are not present in the immutable 1.0.0 wheel and do not imply an in-place migration of suite, policy, target, capsule or existing report formats.
 
 
 ## Phase 12 development-only schemas
 
-The immutable 1.0.0 wheel retains its original 19 schema resources. The current development line contains 25 additive resources after Phases 10–12. Phase 12 adds `inferseal.target.v2`, `inferseal.suite.v2` and `inferseal.capsule.v2`; no v1 schema is modified. `target.v2` is required for binary wire transport, `suite.v2` stores FP16 and canonical base64 BYTES values, and `capsule.v2` binds binary-capable suite content. JSON-compatible cases continue to use target/suite/capsule v1. These additions are not backported into the published 1.0.0 artefact.
+The immutable 1.0.0 wheel retains its original 19 schema resources. Phase 12 adds three resources (`inferseal.target.v2`, `inferseal.suite.v2` and `inferseal.capsule.v2`, bringing development inventory to 25). Phase 13 adds eight resources (`inferseal.target.v3`, `inferseal.gate-receipt.v2`, and six transport-aware output report v2 schemas), bringing the inventory to 33. No v1 schema is modified; the frozen gate-receipt.v1 and existing REST report v1 contracts remain unchanged. `target.v2` opts into REST binary tensor transport; `target.v3` opts into gRPC; `suite.v2` stores FP16/BF16 and canonical base64 BYTES values; `capsule.v2` binds binary-capable suite content. These additions are not backported into the published 1.0.0 artefact.
+
+
+## Phase 13 development-only target schema
+
+The gRPC transport uses `target.v3` (`inferseal.target.v3`) with `protocol="kserve-v2-grpc"`. Target-v1 and target-v2 are unchanged and remain REST-only. The target-v3 example is `docs/examples/target-grpc.json`. The v3 configuration records a CA bundle and optional mTLS certificate/key file paths by configuration reference; credential material is not embedded in reports or fingerprints. The v3 schema is additive and is not included in the immutable 1.0.0 wheel.
+
+
+## Gate receipt versioning
+
+`gate-receipt.v1` remains immutable and accepts only `target-fingerprint.v1` for the published REST JSON contract. Development targets using REST binary (`target-fingerprint.v2`) or gRPC (`target-fingerprint.v3`) produce `gate-receipt.v2`, whose target union explicitly validates all three target fingerprint versions. The offline verifier accepts both receipt versions, recomputes the target fingerprint from the supplied transport-aware target document, and never contacts the endpoint. Unknown receipt majors remain fail-closed.
+
+
+### Phase 13 output report versioning
+
+The original REST JSON report schemas remain unchanged. gRPC discovery and golden execution emit `discovery.v2` and `golden-test-report.v2`; gRPC benchmarks emit `benchmark-report.v2`; comparisons and N-way parity that include any gRPC target emit their transport-aware v2 envelopes and permit mixed REST-v1/gRPC-v2 discovery subreports. Capsule replay emits `capsule-replay-report.v2` for binary REST or gRPC targets and validates the appropriate target fingerprint version. These are additive resources; no frozen v1 schema is widened.

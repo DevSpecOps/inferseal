@@ -8,6 +8,12 @@ from importlib.metadata import PackageNotFoundError, distribution
 from importlib.resources import files
 from pathlib import Path
 
+EXPECTED_OPTIONAL_REQUIREMENTS = {
+    'grpcio==1.86.1; extra == "grpc"',
+    'protobuf==7.37.1; extra == "grpc"',
+    'typing-extensions==4.16.0; extra == "grpc"',
+}
+
 
 def expected_schema_names(schema_dir: Path) -> set[str]:
     if not schema_dir.is_dir():
@@ -37,11 +43,12 @@ def validate_installed_package(*, schema_dir: Path, expected_version: str) -> li
         errors.append(
             f"Installed version must be {expected_version!r}, got {installed.version!r}"
         )
-    requirements = installed.requires or []
-    if requirements:
+    requirements = set(installed.requires or [])
+    if requirements != EXPECTED_OPTIONAL_REQUIREMENTS:
         errors.append(
-            "Installed distribution must have zero runtime dependencies; found: "
-            + ", ".join(requirements)
+            "Installed distribution Requires-Dist must contain only the explicit grpc extra "
+            f"(missing={sorted(EXPECTED_OPTIONAL_REQUIREMENTS - requirements)}, "
+            f"unexpected={sorted(requirements - EXPECTED_OPTIONAL_REQUIREMENTS)})"
         )
 
     try:
@@ -90,7 +97,8 @@ def main() -> int:
     count = len(expected_schema_names(args.schema_dir))
     print(
         f"Installed package validation PASS: inferseal {args.expected_version}; "
-        f"{count} schema resources; PEP 561 marker present; zero runtime dependencies"
+        f"{count} schema resources; PEP 561 marker present; no mandatory runtime dependencies; "
+        "three grpc dependencies are marked optional"
     )
     return 0
 

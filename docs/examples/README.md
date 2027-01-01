@@ -5,3 +5,8 @@
 - [`golden.jsonl`](golden.jsonl) — a versioned JSONL header plus one synthetic tensor test case. The expected output is an example, not a prediction InferSeal generates.
 
 All example values are synthetic. Replace endpoint, model and test-vector values with reviewed values from the system under test. Never place credential values in these files.
+
+
+## Optional KServe V2 gRPC target (Phase 13 development line)
+
+- [`target-grpc.json`](target-grpc.json) — explicit `inferseal.target.v3` target for the opt-in `inferseal[grpc]` extra. It uses HTTPS, an explicit port and no embedded credentials. See [the gRPC transport specification](../specifications/KServe_V2_GRPC.md) before configuring CA or mTLS paths.

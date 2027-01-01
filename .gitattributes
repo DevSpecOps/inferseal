@@ -1,2 +1,3 @@
-*.json text eol=lf
-*.jsonl text eol=lf
+# Preserve upstream/protoc whitespace verbatim in pinned generated OIP sources.
+src/inferseal/protocols/_generated/open_inference_grpc.proto whitespace=-trailing-space
+src/inferseal/protocols/_generated/open_inference_grpc_pb2_grpc.py whitespace=-trailing-space

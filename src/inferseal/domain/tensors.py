@@ -31,7 +31,7 @@ SUPPORTED_JSON_DATATYPES = frozenset(
         "BYTES",
     }
 )
-SUPPORTED_BINARY_DATATYPES = SUPPORTED_JSON_DATATYPES | {"FP16"}
+SUPPORTED_RAW_DATATYPES = SUPPORTED_JSON_DATATYPES | {"FP16", "BF16"}
 _INTEGER_RANGES = {
     "UINT8": (0, 2**8 - 1),
     "UINT16": (0, 2**16 - 1),
@@ -80,11 +80,11 @@ def _iter_scalars(value: TensorData) -> Iterator[TensorScalar]:
 
 
 def _validate_datatype_data(
-    datatype: str, data: TensorData, *, allow_binary: bool = False
+    datatype: str, data: TensorData, *, allow_raw: bool = False
 ) -> None:
-    supported = SUPPORTED_BINARY_DATATYPES if allow_binary else SUPPORTED_JSON_DATATYPES
+    supported = SUPPORTED_RAW_DATATYPES if allow_raw else SUPPORTED_JSON_DATATYPES
     if datatype not in supported:
-        profile = "binary" if allow_binary else "JSON"
+        profile = "raw tensor" if allow_raw else "JSON"
         raise UnsupportedCapabilityError(
             f"{profile} tensor datatype {datatype!r} is not supported by this InferSeal profile"
         )
@@ -93,7 +93,7 @@ def _validate_datatype_data(
             valid = type(value) is bool
         elif datatype == "BYTES":
             if type(value) is bytes:
-                valid = allow_binary
+                valid = allow_raw
             elif type(value) is str:
                 try:
                     value.encode("utf-8", errors="strict")
@@ -107,7 +107,7 @@ def _validate_datatype_data(
         elif datatype in _INTEGER_RANGES:
             lower, upper = _INTEGER_RANGES[datatype]
             valid = type(value) is int and lower <= value <= upper
-        elif datatype in {"FP16", "FP32", "FP64"}:
+        elif datatype in {"FP16", "BF16", "FP32", "FP64"}:
             valid = type(value) in (int, float)
             if valid:
                 try:
@@ -115,9 +115,13 @@ def _validate_datatype_data(
                 except OverflowError:
                     valid = False
                 else:
+                    maximum = {
+                        "FP16": 65504.0,
+                        "BF16": 3.3895313892515355e38,
+                        "FP32": _MAX_FP32,
+                    }.get(datatype)
                     valid = math.isfinite(number) and (
-                        datatype not in {"FP16", "FP32"}
-                        or abs(number) <= (65504.0 if datatype == "FP16" else _MAX_FP32)
+                        maximum is None or abs(number) <= maximum
                     )
         else:  # Defensive: the allowlist above is the only supported source.
             valid = False
@@ -241,11 +245,11 @@ def _normalize_binary_bytes(value: TensorData) -> TensorData:
 
 @dataclass(frozen=True, slots=True)
 class BinaryTensorPayload(TensorPayload):
-    """Tensor payload that additionally permits FP16 and arbitrary BYTES data.
+    """Tensor payload for explicit raw-content transports.
 
-    This is used only with suite-v2/capsule-v2 and an explicitly configured
-    binary KServe transport. The original ``TensorPayload`` remains restricted
-    to the JSON datatype profile for backwards compatibility.
+    This is used with suite-v2/capsule-v2 and transport adapters that explicitly
+    support each datatype (REST binary excludes BF16; gRPC raw content supports it).
+    The original ``TensorPayload`` remains restricted to the JSON datatype profile.
     """
 
     def __post_init__(self) -> None:
@@ -255,7 +259,7 @@ class BinaryTensorPayload(TensorPayload):
         frozen_data = _freeze_tensor_data(self.data)
         if self.datatype == "BYTES":
             frozen_data = _normalize_binary_bytes(frozen_data)
-        _validate_datatype_data(self.datatype, frozen_data, allow_binary=True)
+        _validate_datatype_data(self.datatype, frozen_data, allow_raw=True)
         expected_count = _shape_element_count(normalized_shape)
         actual_count = _element_count(frozen_data)
         actual_shape = _nested_shape(frozen_data)

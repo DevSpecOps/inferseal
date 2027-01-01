@@ -1,0 +1,5 @@
+# Pinned compiler/tooling for regenerating the checked-in official OIP stubs.
+grpcio-tools==1.86.1
+grpcio==1.86.1
+protobuf==7.37.1
+typing-extensions==4.16.0
