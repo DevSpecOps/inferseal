@@ -154,3 +154,11 @@ The existing target-v1 JSON configuration remains the default. The profile-aware
 ## Phase 13 transport target loading (additive)
 
 CLI commands that accept a target path use the transport-aware loader: existing `target.v1` REST JSON and `target.v2` REST binary remain unchanged, while `target.v3` explicitly selects the KServe V2 gRPC adapter. The command surface and exit-code contract do not change. The gRPC optional extra must be installed before a gRPC target is executed; an absent extra produces a safe capability diagnostic rather than a fallback to REST.
+
+
+## Phase 14 detached signature commands (additive)
+
+- `inferseal sign --artifact PATH --artifact-kind gate-receipt|capsule --private-key PEM [--private-key PEM ...] --out SIDECAR.dsse.json [--password-env ENV]` creates a detached DSSE/in-toto envelope. Existing sidecars are never overwritten.
+- `inferseal verify-signature --artifact PATH --artifact-kind gate-receipt|capsule --signature SIDECAR.dsse.json --trust-policy TRUST.json` verifies exact artifact bytes and an explicit offline threshold policy without contacting any external service.
+- `--password-env` names the environment variable holding a PEM passphrase; literal passphrases are not accepted as CLI arguments.
+- Both commands support `--format human|json`; secret values, private key bytes and artifact payload data are never emitted. A missing optional extra produces an install-extra diagnostic. Existing `verify`, gate and capsule command behavior remains unchanged.

@@ -27,6 +27,10 @@ The owner-approved 1.x compatibility policy is:
 | `target.v1.schema.json` | `inferseal.target.v1` | User-supplied REST JSON endpoint configuration | Yes |
 | `target.v2.schema.json` | `inferseal.target.v2` | Explicit KServe REST binary target | No — Phase 12 |
 | `target.v3.schema.json` | `inferseal.target.v3` | Explicit KServe V2 gRPC target | No — Phase 13 |
+| `signature-trust.v1.schema.json` | `inferseal.signature-trust.v1` | Offline Ed25519 trust policy with unique keys, artifact scope and threshold | No — Phase 14 |
+| `dsse-envelope.v1.schema.json` | `inferseal.dsse-envelope.v1` | Strict detached DSSE envelope v1 | No — Phase 14 |
+| `in-toto-statement.v1.schema.json` | `inferseal.in-toto-statement.v1` | in-toto Statement v1 with InferSeal evidence predicate | No — Phase 14 |
+| `signature-operation-report.v1.schema.json` | `inferseal.signature-operation-report.v1` | Safe sign/verify operation metadata | No — Phase 14 |
 | `policy.v1.schema.json` | `inferseal.policy.v1` | User-supplied gate policy | Yes |
 | `suite.v1.schema.json` | `inferseal.suite.v1` | Header and per-case JSONL records | Yes |
 | `contract-draft.v1.schema.json` | `inferseal.contract-draft.v1` | Candidate contract draft emitted by discovery | Yes |
@@ -113,7 +117,7 @@ The published PyPI 1.0.0 artifact remains frozen with its original 19 schema res
 
 ## Phase 12 development-only schemas
 
-The immutable 1.0.0 wheel retains its original 19 schema resources. Phase 12 adds three resources (`inferseal.target.v2`, `inferseal.suite.v2` and `inferseal.capsule.v2`, bringing development inventory to 25). Phase 13 adds eight resources (`inferseal.target.v3`, `inferseal.gate-receipt.v2`, and six transport-aware output report v2 schemas), bringing the inventory to 33. No v1 schema is modified; the frozen gate-receipt.v1 and existing REST report v1 contracts remain unchanged. `target.v2` opts into REST binary tensor transport; `target.v3` opts into gRPC; `suite.v2` stores FP16/BF16 and canonical base64 BYTES values; `capsule.v2` binds binary-capable suite content. These additions are not backported into the published 1.0.0 artefact.
+The immutable 1.0.0 wheel retains its original 19 schema resources. Phase 12 adds three resources (`inferseal.target.v2`, `inferseal.suite.v2` and `inferseal.capsule.v2`, bringing development inventory to 25). Phase 13 adds eight resources (33 total). Phase 14 adds four signing resources (`signature-trust.v1`, `dsse-envelope.v1`, `in-toto-statement.v1`, `signature-operation-report.v1`), bringing development inventory to 37. No v1 schema is modified; the frozen gate-receipt.v1 and existing REST report v1 contracts remain unchanged. `target.v2` opts into REST binary tensor transport; `target.v3` opts into gRPC; `suite.v2` stores FP16/BF16 and canonical base64 BYTES values; `capsule.v2` binds binary-capable suite content. These additions are not backported into the published 1.0.0 artefact.
 
 
 ## Phase 13 development-only target schema
@@ -129,3 +133,8 @@ The gRPC transport uses `target.v3` (`inferseal.target.v3`) with `protocol="kser
 ### Phase 13 output report versioning
 
 The original REST JSON report schemas remain unchanged. gRPC discovery and golden execution emit `discovery.v2` and `golden-test-report.v2`; gRPC benchmarks emit `benchmark-report.v2`; comparisons and N-way parity that include any gRPC target emit their transport-aware v2 envelopes and permit mixed REST-v1/gRPC-v2 discovery subreports. Capsule replay emits `capsule-replay-report.v2` for binary REST or gRPC targets and validates the appropriate target fingerprint version. These are additive resources; no frozen v1 schema is widened.
+
+
+### Phase 14 signing schemas
+
+The optional signing feature adds strict `signature-trust.v1`, DSSE envelope v1, in-toto Statement v1 (with the InferSeal evidence predicate) and a safe signature operation report v1. These schemas describe only public keys/trust policy, signed statements and verification metadata; private key material and passphrases are never represented. They are additive and absent from the immutable 1.0.0 artifact.

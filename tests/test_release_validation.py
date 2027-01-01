@@ -36,6 +36,7 @@ classifiers = [
 
 [project.optional-dependencies]
 grpc = ["grpcio==1.86.1", "protobuf==7.37.1", "typing-extensions==4.16.0"]
+signing = ["cryptography==51.0.1"]
 """
 
 
@@ -60,6 +61,7 @@ def wheel_metadata(*, requires_dist: str | None = None) -> str:
             'Requires-Dist: grpcio==1.86.1; extra == "grpc"',
             'Requires-Dist: protobuf==7.37.1; extra == "grpc"',
             'Requires-Dist: typing-extensions==4.16.0; extra == "grpc"',
+            'Requires-Dist: cryptography==51.0.1; extra == "signing"',
         ]
     )
     if requires_dist:
@@ -291,8 +293,15 @@ class ReleaseMetadataTests(unittest.TestCase):
         Path("pyproject.toml").write_text(project, encoding="utf-8")
         errors = validate_release_metadata.validate(Path("pyproject.toml"), "v1.2.3")
         self.assertTrue(
-            any("exact, opt-in grpc extra" in error for error in errors), errors
+            any("reviewed opt-in grpc and signing extras" in error for error in errors),
+            errors,
         )
+
+    def test_rejects_invalid_optional_signing_dependency_pin(self) -> None:
+        project = VALID_PROJECT.replace("cryptography==51.0.1", "cryptography>=50")
+        Path("pyproject.toml").write_text(project, encoding="utf-8")
+        errors = validate_release_metadata.validate(Path("pyproject.toml"), "v1.2.3")
+        self.assertTrue(any("reviewed opt-in" in error for error in errors), errors)
 
     def test_rejects_runtime_dependencies(self) -> None:
         Path("pyproject.toml").write_text(
@@ -403,7 +412,8 @@ class DistributionMetadataTests(unittest.TestCase):
         )
         self.assertTrue(
             any(
-                "Requires-Dist must contain only the exact opt-in grpc extra" in error
+                "Requires-Dist must contain only the exact approved optional extras"
+                in error
                 for error in errors
             )
         )
@@ -418,7 +428,8 @@ class DistributionMetadataTests(unittest.TestCase):
         )
         self.assertTrue(
             any(
-                "Requires-Dist must contain only the exact opt-in grpc extra" in error
+                "Requires-Dist must contain only the exact approved optional extras"
+                in error
                 for error in errors
             )
         )

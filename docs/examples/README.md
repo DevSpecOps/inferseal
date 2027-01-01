@@ -10,3 +10,8 @@ All example values are synthetic. Replace endpoint, model and test-vector values
 ## Optional KServe V2 gRPC target (Phase 13 development line)
 
 - [`target-grpc.json`](target-grpc.json) — explicit `inferseal.target.v3` target for the opt-in `inferseal[grpc]` extra. It uses HTTPS, an explicit port and no embedded credentials. See [the gRPC transport specification](../specifications/KServe_V2_GRPC.md) before configuring CA or mTLS paths.
+
+
+## Offline signing trust policy (Phase 14 development line)
+
+- [`signature-trust.json`](signature-trust.json) — synthetic public-only Ed25519 trust policy for DSSE/in-toto signatures. Its valid public key has no corresponding private key in the repository; replace it with public keys distributed through an independently trusted channel. No private key or passphrase belongs in this file.

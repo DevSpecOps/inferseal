@@ -11,6 +11,7 @@ from scripts.validate_release_matrix import (
     EXPECTED_TOTAL_CONFIGURATIONS,
     validate_major_publish_gate,
     validate_optional_grpc_matrix,
+    validate_optional_signing_matrix,
     validate_pull_request_trigger,
     validate_workflow_text,
 )
@@ -35,12 +36,15 @@ class ReleaseMatrixTests(unittest.TestCase):
 
     def test_validator_rejects_dropped_mandatory_platform(self) -> None:
         source = _workflow_source("ci.yml")
-        mutated = source.replace(
+        marker = "  major_matrix:\n"
+        start = source.index(marker)
+        head, base_matrix = source[:start], source[start:]
+        base_matrix = base_matrix.replace(
             "          - name: Windows ARM64\n            runner: windows-11-arm\n",
             "",
             1,
         )
-        errors = validate_workflow_text(mutated, "ci.yml")
+        errors = validate_workflow_text(head + base_matrix, "ci.yml")
         self.assertTrue(
             any("five non-Apple-Silicon name/runner pairs" in x for x in errors)
         )
@@ -69,11 +73,16 @@ class ReleaseMatrixTests(unittest.TestCase):
         )
 
     def test_validator_rejects_masking_optional_apple_silicon_failures(self) -> None:
-        source = _workflow_source("ci.yml").replace(
+        source = _workflow_source("ci.yml")
+        marker = "  apple_silicon_optional:\n"
+        start = source.index(marker)
+        head, apple_section = source[:start], source[start:]
+        apple_section = apple_section.replace(
             "    runs-on: macos-26\n",
             "    runs-on: macos-26\n    continue-on-error: true\n",
             1,
         )
+        source = head + apple_section
         errors = validate_workflow_text(source, "ci.yml")
         self.assertTrue(any("must expose genuine failures" in x for x in errors))
 
@@ -132,13 +141,16 @@ class ReleaseMatrixTests(unittest.TestCase):
 
     def test_validator_rejects_publish_that_depends_on_apple_silicon(self) -> None:
         source = _workflow_source("publish.yml").replace(
-            "needs: [build, major_matrix, grpc_matrix]",
-            "needs: [build, major_matrix, grpc_matrix, apple_silicon]",
+            "needs: [build, major_matrix, grpc_matrix, signing_matrix]",
+            "needs: [build, major_matrix, grpc_matrix, signing_matrix, apple_silicon]",
             1,
         )
         errors = validate_major_publish_gate(source)
         self.assertTrue(
-            any("depend on build, major_matrix and grpc_matrix" in x for x in errors)
+            any(
+                "depend on build and all three release support matrices" in x
+                for x in errors
+            )
         )
 
     def test_validator_rejects_publish_gate_that_requires_apple_silicon_success(
@@ -154,14 +166,37 @@ class ReleaseMatrixTests(unittest.TestCase):
 
     def test_validator_rejects_publish_missing_grpc_matrix_dependency(self) -> None:
         source = _workflow_source("publish.yml").replace(
+            "needs: [build, major_matrix, grpc_matrix, signing_matrix]",
             "needs: [build, major_matrix, grpc_matrix]",
-            "needs: [build, major_matrix]",
             1,
         )
         errors = validate_major_publish_gate(source)
         self.assertTrue(
-            any("depend on build, major_matrix and grpc_matrix" in x for x in errors)
+            any(
+                "depend on build and all three release support matrices" in x
+                for x in errors
+            )
         )
+
+    def test_optional_signing_matrices_are_exactly_20_cells(self) -> None:
+        self.assertEqual(
+            validate_optional_signing_matrix(_workflow_source("ci.yml"), "ci.yml"), []
+        )
+        self.assertEqual(
+            validate_optional_signing_matrix(
+                _workflow_source("publish.yml"), "publish.yml"
+            ),
+            [],
+        )
+
+    def test_optional_signing_matrix_rejects_missing_windows_arm64(self) -> None:
+        source = _workflow_source("ci.yml").replace(
+            "          - name: Windows ARM64\n            runner: windows-11-arm\n",
+            "",
+            1,
+        )
+        errors = validate_optional_signing_matrix(source, "ci.yml")
+        self.assertTrue(any("signing platform axis" in item for item in errors))
 
     def test_optional_grpc_matrices_are_exactly_20_cells(self) -> None:
         self.assertEqual(

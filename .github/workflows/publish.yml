@@ -64,6 +64,7 @@ jobs:
           pip-audit --requirement requirements-test.lock --require-hashes --progress-spinner off
           pip-audit --requirement requirements-grpc.lock --require-hashes --progress-spinner off
           pip-audit --requirement requirements-grpc-tools.lock --require-hashes --progress-spinner off
+          pip-audit --requirement requirements-signing.lock --require-hashes --progress-spinner off
 
       - name: Compile Python sources
         run: python -m compileall -q src scripts tests
@@ -105,6 +106,14 @@ jobs:
           "${RUNNER_TEMP}/inferseal-grpc-venv/bin/python" -m pip install --no-deps dist/*.whl
           "${RUNNER_TEMP}/inferseal-grpc-venv/bin/python" -m pip check
           "${RUNNER_TEMP}/inferseal-grpc-venv/bin/python" -c "import grpc, google.protobuf; import inferseal.protocols.kserve_v2_grpc; print('optional gRPC clean install PASS')"
+
+      - name: Install and verify the explicit signing extra in a separate clean environment
+        run: |
+          python -m venv "${RUNNER_TEMP}/inferseal-signing-venv"
+          "${RUNNER_TEMP}/inferseal-signing-venv/bin/python" -m pip install --require-hashes -r requirements-signing.lock
+          "${RUNNER_TEMP}/inferseal-signing-venv/bin/python" -m pip install --no-deps dist/*.whl
+          "${RUNNER_TEMP}/inferseal-signing-venv/bin/python" -m pip check
+          "${RUNNER_TEMP}/inferseal-signing-venv/bin/python" -c "import cryptography; import inferseal.evidence.signatures; print('optional signing clean install PASS', cryptography.__version__)"
 
       - name: Upload verified distributions
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -194,14 +203,54 @@ jobs:
       - name: Run complete suite with gRPC extra installed
         run: python -m pytest -q
 
+  signing_matrix:
+    name: Optional signing extra support matrix (${{ matrix.platform.name }}, Python ${{ matrix.python-version }})
+    needs: build
+    if: ${{ needs.build.outputs.release_channel != 'patch-milestone' }}
+    runs-on: ${{ matrix.platform.runner }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        platform:
+          - name: Linux x86_64
+            runner: ubuntu-24.04
+          - name: Linux ARM64
+            runner: ubuntu-24.04-arm
+          - name: Windows x86_64
+            runner: windows-2025
+          - name: Windows ARM64
+            runner: windows-11-arm
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install test/development tools and signing runtime
+        run: python -m pip install --require-hashes -r requirements-dev.lock -r requirements-signing.lock
+
+      - name: Audit selected signing/test dependencies
+        run: |
+          pip-audit --requirement requirements-signing.lock --require-hashes --progress-spinner off
+          pip-audit --requirement requirements-test.lock --require-hashes --progress-spinner off
+
+      - name: Run complete suite with signing extra installed
+        run: python -m pytest -q
+
   publish:
     name: Publish verified artifacts to PyPI
-    needs: [build, major_matrix, grpc_matrix]
+    needs: [build, major_matrix, grpc_matrix, signing_matrix]
     if: >-
       ${{ always() && needs.build.result == 'success' &&
-          ((needs.build.outputs.release_channel == 'patch-milestone' && needs.major_matrix.result == 'skipped' && needs.grpc_matrix.result == 'skipped') ||
-           (needs.build.outputs.release_channel == 'first-public' && needs.major_matrix.result == 'skipped' && needs.grpc_matrix.result == 'success') ||
-           ((needs.build.outputs.release_channel == 'major' || needs.build.outputs.release_channel == 'cumulative-feature') && needs.major_matrix.result == 'success' && needs.grpc_matrix.result == 'success')) }}
+          ((needs.build.outputs.release_channel == 'patch-milestone' && needs.major_matrix.result == 'skipped' && needs.grpc_matrix.result == 'skipped' && needs.signing_matrix.result == 'skipped') ||
+           (needs.build.outputs.release_channel == 'first-public' && needs.major_matrix.result == 'skipped' && needs.grpc_matrix.result == 'success' && needs.signing_matrix.result == 'success') ||
+           ((needs.build.outputs.release_channel == 'major' || needs.build.outputs.release_channel == 'cumulative-feature') && needs.major_matrix.result == 'success' && needs.grpc_matrix.result == 'success' && needs.signing_matrix.result == 'success')) }}
     runs-on: ubuntu-24.04
     environment:
       name: pypi

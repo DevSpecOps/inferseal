@@ -143,15 +143,19 @@ def validate(
         )
 
     optional_dependencies = project.get("optional-dependencies", {})
-    expected_grpc_extra = [
-        "grpcio==1.86.1",
-        "protobuf==7.37.1",
-        "typing-extensions==4.16.0",
-    ]
-    if optional_dependencies != {"grpc": expected_grpc_extra}:
+    expected_optional_dependencies = {
+        "grpc": [
+            "grpcio==1.86.1",
+            "protobuf==7.37.1",
+            "typing-extensions==4.16.0",
+        ],
+        "signing": ["cryptography==51.0.1"],
+    }
+    if optional_dependencies != expected_optional_dependencies:
         errors.append(
-            "[project.optional-dependencies] must declare only the exact, opt-in grpc extra "
-            "(grpcio==1.86.1, protobuf==7.37.1, typing-extensions==4.16.0)"
+            "[project.optional-dependencies] must declare exactly the reviewed opt-in "
+            "grpc and signing extras (grpcio/protobuf/typing-extensions pinned, "
+            "cryptography==51.0.1)"
         )
 
     package_init = Path("src/inferseal/__init__.py")
@@ -222,7 +226,7 @@ def main() -> int:
         f"Release metadata PASS: distribution={EXPECTED_NAME}, "
         f"version={args.release_tag.removeprefix('v')}, "
         f"requires-python={EXPECTED_REQUIRES_PYTHON}, mandatory-runtime-dependencies=0, "
-        "optional-extras=grpc, "
+        "optional-extras=grpc,signing, "
         f"release-channel={channel or 'development'}"
     )
     return 0

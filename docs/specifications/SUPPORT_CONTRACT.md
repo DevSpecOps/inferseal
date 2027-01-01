@@ -66,3 +66,8 @@ Before a major release, reconfirm:
 5. Any infrastructure failure in a mandatory configuration is distinguished from a code/test failure and blocks publication. Apple Silicon remains optional until GitHub explicitly confirms that hosted macOS ARM64 runner capacity/scheduling has normalized and the full five-version native ARM64 manual lane passes, as specified by ADR-0020.
 
 This document describes tested intent and release policy. It is not a vendor SLA for GitHub-hosted runner availability.
+
+
+## Optional detached-signature support (Phase 14)
+
+The optional `inferseal[signing]` extra pins `cryptography==51.0.1`. Its supported hosted matrix is Linux x86_64/ARM64 and Windows x86_64/ARM64 for CPython 3.11–3.15 (20 configurations). macOS ARM64 is checked separately through the manually dispatched five-version lane. macOS Intel x86_64 is excluded from this extra while the pinned cryptography release has no compatible published wheel; this does not remove macOS Intel from the base InferSeal or gRPC support contracts. The signing lock is separate from the base, gRPC and gRPC-tool locks and is audited independently. Local signing implementation, security-focused tests, schema validation and clean-install checks pass; hosted baseline and matrix results remain pending until the Phase 14 PR CI completes.

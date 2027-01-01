@@ -16,6 +16,7 @@ EXPECTED_OPTIONAL_REQUIREMENTS = {
     'grpcio==1.86.1; extra == "grpc"',
     'protobuf==7.37.1; extra == "grpc"',
     'typing-extensions==4.16.0; extra == "grpc"',
+    'cryptography==51.0.1; extra == "signing"',
 }
 EXPECTED_PYTHON_CLASSIFIERS = {
     "Programming Language :: Python :: 3",
@@ -77,7 +78,7 @@ def parse_metadata(raw: str, artifact: Path, expected_version: str) -> list[str]
     requirements = set(message.get_all("Requires-Dist", []))
     if requirements != EXPECTED_OPTIONAL_REQUIREMENTS:
         errors.append(
-            f"{artifact.name}: Requires-Dist must contain only the exact opt-in grpc extra "
+            f"{artifact.name}: Requires-Dist must contain only the exact approved optional extras "
             f"(missing={sorted(EXPECTED_OPTIONAL_REQUIREMENTS - requirements)}, "
             f"unexpected={sorted(requirements - EXPECTED_OPTIONAL_REQUIREMENTS)})"
         )
@@ -153,7 +154,7 @@ def main() -> int:
 
     print(
         f"Distribution validation PASS: {wheels[0].name}, {sdists[0].name}; "
-        "name/version match; only explicitly marked optional grpc dependencies are present"
+        "name/version match; only explicitly marked optional grpc and signing dependencies are present"
     )
     return 0
 

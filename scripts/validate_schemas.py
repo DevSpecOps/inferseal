@@ -92,6 +92,7 @@ def validate_schemas(
         ("target.json", "target.v1.schema.json"),
         ("target-grpc.json", "target.v3.schema.json"),
         ("policy.json", "policy.v1.schema.json"),
+        ("signature-trust.json", "signature-trust.v1.schema.json"),
     ):
         example_path = example_dir / filename
         if not example_path.is_file():
@@ -167,7 +168,7 @@ def main() -> int:
     fixture_count = len(tuple(args.fixture_dir.glob("*.json")))
     print(
         f"JSON Schema validation PASS: {schema_count} Draft 2020-12 schemas; "
-        f"{fixture_count} output fixtures and 4 input examples validated"
+        f"{fixture_count} output fixtures and 5 input examples validated"
     )
     return 0
 

@@ -26,7 +26,7 @@ This root namespace is intentionally smaller than the full application API.
 
 ### 2.2 `inferseal.public_api`
 
-The published `1.0.0` wheel contains 53 aggregate public names. Phase 10 added five backward-compatible exports (58 total): `compare_capsule_matrix` and four parity report dataclasses. Phase 11 added eleven more (69 total): six profile functions and five profile dataclasses. Phase 12 added four transport/tensor exports (`BinaryTargetConfig`, `load_transport_target_config`, `transport_target_config_from_mapping` and `BinaryTensorPayload`), bringing the main development surface to 73. Phase 13 adds `GrpcTargetConfig` and `GrpcDiscoveryCheck` (75 aggregate names). The frozen 1.0.0 root namespace and its 53 aggregate exports remain unchanged. The published `0.5.0` package remains the historical pre-1.0 API baseline.
+The published `1.0.0` wheel contains 53 aggregate public names. Phase 10 added five backward-compatible exports (58 total): `compare_capsule_matrix` and four parity report dataclasses. Phase 11 added eleven more (69 total): six profile functions and five profile dataclasses. Phase 12 added four transport/tensor exports (`BinaryTargetConfig`, `load_transport_target_config`, `transport_target_config_from_mapping` and `BinaryTensorPayload`), bringing the main development surface to 73. Phase 13 adds `GrpcTargetConfig` and `GrpcDiscoveryCheck` (75 aggregate names); Phase 14 adds `SignatureOperationReport`, `sign_evidence_artifact` and `verify_evidence_signature` (78 total). The frozen 1.0.0 root namespace and its 53 aggregate exports remain unchanged. The published `0.5.0` package remains the historical pre-1.0 API baseline.
 
 **Discovery**
 
@@ -83,12 +83,18 @@ The published `1.0.0` wheel contains 53 aggregate public names. Phase 10 added f
 - The adapter is imported only when a `GrpcTargetConfig` is selected; install `inferseal[grpc]` to use this transport. The base install and REST-only import path do not import `grpc` or `google.protobuf`.
 - `GrpcTargetConfig` has fields `base_url`, `model_name`, optional `model_version`, `auth_env`, `ca_bundle`, `connect_timeout_seconds`, `read_timeout_seconds`, `max_request_bytes`, `max_response_bytes`, `protocol`, `client_certificate`, and `client_key`. The client certificate and key must be supplied together. The auth environment variable holds the complete ASCII Authorization metadata value (for example `Bearer [token]`); credential values and key contents are never put into reports.
 
+**Detached evidence signatures — Phase 14**
+
+- Functions: `sign_evidence_artifact`, `verify_evidence_signature`.
+- Type: `SignatureOperationReport`.
+- Requires `inferseal[signing]`; Ed25519 only. Signatures use DSSE v1/in-toto Statement v1, are detached from immutable receipt/capsule bytes, and must be verified against an explicit offline trust policy. The frozen root API and earlier receipt/capsule v1 payload formats remain unchanged.
+
 **Configuration loaders and errors**
 
 - Functions: `load_policy`, `load_target_config`, `load_test_suite`.
 - Exceptions: `InferSealError`, `HttpStatusError`, `UnsupportedCapabilityError`.
 
-The published 1.0.0 export list remains the stable 53-name baseline. Phase 10 raises the main source tree to 58 names after five additive parity exports; Phase 11 raises it to 69 after eleven profile exports; Phase 12 adds four REST-binary transport/tensor exports (73); Phase 13 adds `GrpcTargetConfig` and `GrpcDiscoveryCheck` (75 aggregate names). Private implementation modules and symbols not included in the applicable `__all__` are not documented as public API.
+The published 1.0.0 export list remains the stable 53-name baseline. Phase 10 raises the main source tree to 58 names after five additive parity exports; Phase 11 raises it to 69 after eleven profile exports; Phase 12 adds four REST-binary transport/tensor exports (73); Phase 13 adds `GrpcTargetConfig` and `GrpcDiscoveryCheck` (75 aggregate names); Phase 14 adds `SignatureOperationReport`, `sign_evidence_artifact` and `verify_evidence_signature` (78 total). Private implementation modules and symbols not included in the applicable `__all__` are not documented as public API.
 
 ## 3. Current application function signatures
 
@@ -152,7 +158,7 @@ The current exported report/value dataclasses are declared frozen. The published
 
 ## 5. CLI boundary
 
-The CLI entry point is `inferseal` / `python -m inferseal`. It is specified separately in [CLI_SPECIFICATION.md](CLI_SPECIFICATION.md). The published 1.0.0 command tree is `discover` (`inspect` alias), `contract freeze`, `contract diff`, `test`, `benchmark`, `compare`, `gate`, `verify`, `capsule export`, `capsule verify` and `replay`. Phase 10 adds `parity` and Phase 11 adds optional `--profile` selection to `test`, `compare`, `parity` and `gate` on the development branch (not in the 1.0.0 wheel). Profile commands retain the previous behavior when `--profile` is omitted. Every leaf command supports `--format human|json`. Stable exit-code values and the `inferseal.cli-error.v1` envelope are part of the frozen 1.x public contract.
+The CLI entry point is `inferseal` / `python -m inferseal`. It is specified separately in [CLI_SPECIFICATION.md](CLI_SPECIFICATION.md). The published 1.0.0 command tree is `discover` (`inspect` alias), `contract freeze`, `contract diff`, `test`, `benchmark`, `compare`, `gate`, `verify`, `capsule export`, `capsule verify` and `replay`. Phase 14 adds `sign` and `verify-signature` on the development branch. Phase 10 adds `parity` and Phase 11 adds optional `--profile` selection to `test`, `compare`, `parity` and `gate` on the development branch (not in the 1.0.0 wheel). Profile commands retain the previous behavior when `--profile` is omitted. Every leaf command supports `--format human|json`. Stable exit-code values and the `inferseal.cli-error.v1` envelope are part of the frozen 1.x public contract.
 
 Python library functions do not call `sys.exit`; exit-code mapping belongs to the CLI adapter.
 
@@ -214,3 +220,8 @@ REST JSON `target-fingerprint.v1` runs continue to emit the frozen `inferseal.ga
 ## Phase 13 transport-aware output reports
 
 The frozen v1 output schemas remain REST-JSON contracts. When a gRPC target is selected, discovery and golden execution emit `discovery.v2` and `golden-test-report.v2`; benchmark emits `benchmark-report.v2`; comparison and parity emit v2 envelopes whenever any endpoint uses gRPC. The mixed-transport comparison/parity v2 contracts accept nested discovery v1 (REST JSON) and v2 (gRPC) independently. Capsule replay emits `capsule-replay-report.v2` for binary REST or gRPC targets and explicitly accepts the nested discovery/golden versions corresponding to that transport. These are additive schema resources; no frozen v1 report schema is widened. See [SCHEMA_COMPATIBILITY.md](SCHEMA_COMPATIBILITY.md) for the exact resource inventory and selection rules.
+
+
+## Phase 14 detached evidence-signing API (additive)
+
+The aggregate `inferseal.public_api` namespace adds typed DSSE/in-toto signing and verification entry points and safe report dataclasses. The root `inferseal` 1.0.0 exports remain unchanged. The feature imports `cryptography` lazily and requires `inferseal[signing]`; it never becomes a base or REST/gRPC mandatory dependency. Signing takes explicit artifact kind/path, one or more Ed25519 private-key paths and a detached sidecar output path. Verification takes explicit artifact kind/path, a detached DSSE envelope path and an offline trust-policy path. It returns only verification metadata (subject digest/size, artifact kind/schema, accepted unique key IDs and threshold), never the artifact payload or private key material. The aggregate API now has 78 names (75 after Phase 13 plus the three Phase 14 additions); the frozen root namespace remains unchanged. See [DETACHED_SIGNATURES.md](DETACHED_SIGNATURES.md).

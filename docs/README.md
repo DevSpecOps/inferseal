@@ -80,6 +80,8 @@ InferSeal is a Python-only, dependency-free-by-default toolkit for verifying dep
 - [Cumulative roadmap to 2.0.0](specifications/ROADMAP_TO_2.0.0.md)
 - [Phase 12 binary REST specification](specifications/BINARY_TENSOR_REST.md)
 - [Phase 13 KServe V2 gRPC specification](specifications/KServe_V2_GRPC.md)
+- [Phase 14 detached evidence signatures](specifications/DETACHED_SIGNATURES.md)
+- [Phase 14 signing ADR](adr/ADR-0028-detached-evidence-signatures.md)
 - [Phase 13 KServe V2 gRPC ADR](adr/ADR-0027-kserve-v2-grpc.md)
 - [Verification Profiles (Phase 11)](specifications/VERIFICATION_PROFILES.md)
 - [Architecture Decision Records](adr/README.md)

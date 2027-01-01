@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inferseal:schema:dsse-envelope:v1",
+  "title": "DSSE JSON Envelope v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "payloadType",
+    "payload",
+    "signatures"
+  ],
+  "properties": {
+    "payloadType": {
+      "const": "application/vnd.in-toto+json"
+    },
+    "payload": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 174764,
+      "contentEncoding": "base64",
+      "pattern": "^[A-Za-z0-9+/=_-]+$"
+    },
+    "signatures": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "keyid",
+          "sig"
+        ],
+        "properties": {
+          "keyid": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "sig": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "contentEncoding": "base64",
+            "pattern": "^[A-Za-z0-9+/=_-]+$"
+          }
+        }
+      }
+    }
+  }
+}

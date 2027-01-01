@@ -554,19 +554,10 @@ class CapsuleVerification:
         }
 
 
-def load_capsule(path: Path) -> ReplayCapsule:
-    """Load and validate a capsule without extracting any archive member path."""
-    if path.suffix != CAPSULE_EXTENSION:
-        raise ConfigurationError(f"Capsule input path must use {CAPSULE_EXTENSION}")
-    try:
-        size = path.stat().st_size
-        if size > MAX_CAPSULE_ARCHIVE_BYTES:
-            _fail(f"Capsule archive exceeds {MAX_CAPSULE_ARCHIVE_BYTES} bytes")
-        raw = path.read_bytes()
-    except IntegrityError:
-        raise
-    except OSError as exc:
-        raise IntegrityError("Could not read capsule archive") from exc
+def load_capsule_bytes(raw: bytes) -> ReplayCapsule:
+    """Load/validate a capsule from one immutable byte buffer without reopening it."""
+    if not isinstance(raw, bytes):
+        raise IntegrityError("Capsule bytes must be an immutable byte string")
     if len(raw) > MAX_CAPSULE_ARCHIVE_BYTES:
         _fail(f"Capsule archive exceeds {MAX_CAPSULE_ARCHIVE_BYTES} bytes")
     members = _read_archive_members(raw)
@@ -638,9 +629,25 @@ def load_capsule(path: Path) -> ReplayCapsule:
     )
 
 
-def verify_capsule(path: Path) -> CapsuleVerification:
-    """Verify archive profile, member integrity and all embedded schema documents offline."""
-    capsule = load_capsule(path)
+def load_capsule(path: Path) -> ReplayCapsule:
+    """Load and validate a capsule without extracting any archive member path."""
+    if path.suffix != CAPSULE_EXTENSION:
+        raise ConfigurationError(f"Capsule input path must use {CAPSULE_EXTENSION}")
+    try:
+        size = path.stat().st_size
+        if size > MAX_CAPSULE_ARCHIVE_BYTES:
+            _fail(f"Capsule archive exceeds {MAX_CAPSULE_ARCHIVE_BYTES} bytes")
+        raw = path.read_bytes()
+    except IntegrityError:
+        raise
+    except OSError as exc:
+        raise IntegrityError("Could not read capsule archive") from exc
+    return load_capsule_bytes(raw)
+
+
+def verify_capsule_bytes(raw: bytes) -> CapsuleVerification:
+    """Verify a capsule from the exact in-memory bytes supplied by the caller."""
+    capsule = load_capsule_bytes(raw)
     return CapsuleVerification(
         capsule_sha256=capsule.capsule_sha256,
         archive_bytes=capsule.archive_bytes,
@@ -649,3 +656,19 @@ def verify_capsule(path: Path) -> CapsuleVerification:
         contract_fingerprint=capsule.contract_lock.fingerprint,
         member_count=MAX_CAPSULE_MEMBERS,
     )
+
+
+def verify_capsule(path: Path) -> CapsuleVerification:
+    """Verify archive profile, member integrity and all embedded schema documents offline."""
+    if path.suffix != CAPSULE_EXTENSION:
+        raise ConfigurationError(f"Capsule input path must use {CAPSULE_EXTENSION}")
+    try:
+        size = path.stat().st_size
+        if size > MAX_CAPSULE_ARCHIVE_BYTES:
+            _fail(f"Capsule archive exceeds {MAX_CAPSULE_ARCHIVE_BYTES} bytes")
+        raw = path.read_bytes()
+    except IntegrityError:
+        raise
+    except OSError as exc:
+        raise IntegrityError("Could not read capsule archive") from exc
+    return verify_capsule_bytes(raw)

@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:inferseal:schema:in-toto-statement:v1",
+  "title": "in-toto Statement v1 with InferSeal Evidence Predicate",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "_type",
+    "subject",
+    "predicateType",
+    "predicate"
+  ],
+  "properties": {
+    "_type": {
+      "const": "https://in-toto.io/Statement/v1"
+    },
+    "subject": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "digest"
+        ],
+        "properties": {
+          "name": {
+            "enum": [
+              "inferseal/gate-receipt",
+              "inferseal/capsule"
+            ]
+          },
+          "digest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "sha256"
+            ],
+            "properties": {
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "predicateType": {
+      "const": "https://github.com/DevSpecOps/inferseal/attestation/evidence/v1"
+    },
+    "predicate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifactKind",
+        "artifactSizeBytes",
+        "artifactSchemaVersion",
+        "claimScope",
+        "modelCorrectnessClaimed",
+        "accuracyClaimed",
+        "trustedTimeClaimed"
+      ],
+      "properties": {
+        "artifactKind": {
+          "enum": [
+            "gate-receipt",
+            "capsule"
+          ]
+        },
+        "artifactSizeBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 33554432
+        },
+        "artifactSchemaVersion": {
+          "enum": [
+            "inferseal.gate-receipt.v1",
+            "inferseal.gate-receipt.v2",
+            "inferseal.capsule.v1",
+            "inferseal.capsule.v2"
+          ]
+        },
+        "claimScope": {
+          "const": "artifact-integrity-and-signer-authenticity-only"
+        },
+        "modelCorrectnessClaimed": {
+          "const": false
+        },
+        "accuracyClaimed": {
+          "const": false
+        },
+        "trustedTimeClaimed": {
+          "const": false
+        }
+      }
+    }
+  }
+}

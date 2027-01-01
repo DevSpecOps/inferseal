@@ -117,6 +117,9 @@ EXPECTED_PUBLIC_API_EXPORTS = (
     "load_verification_profile",
     "verify_capsule",
     "verify_gate_receipt",
+    "SignatureOperationReport",
+    "sign_evidence_artifact",
+    "verify_evidence_signature",
     "write_contract_lock",
     "load_policy",
     "load_target_config",
@@ -270,6 +273,20 @@ EXPECTED_FUNCTION_PARAMETERS = {
         ("benchmark_max_duration_seconds", "KEYWORD_ONLY", "300.0"),
         ("environ", "KEYWORD_ONLY", "None"),
     ),
+    "sign_evidence_artifact": (
+        ("artifact_path", "POSITIONAL_OR_KEYWORD", _REQUIRED),
+        ("artifact_kind", "KEYWORD_ONLY", _REQUIRED),
+        ("private_key_paths", "KEYWORD_ONLY", _REQUIRED),
+        ("output_path", "KEYWORD_ONLY", _REQUIRED),
+        ("password_env", "KEYWORD_ONLY", "None"),
+        ("environ", "KEYWORD_ONLY", "None"),
+    ),
+    "verify_evidence_signature": (
+        ("artifact_path", "POSITIONAL_OR_KEYWORD", _REQUIRED),
+        ("artifact_kind", "KEYWORD_ONLY", _REQUIRED),
+        ("signature_path", "KEYWORD_ONLY", _REQUIRED),
+        ("trust_policy_path", "KEYWORD_ONLY", _REQUIRED),
+    ),
 }
 
 EXPECTED_FUNCTION_SIGNATURES = {
@@ -304,6 +321,8 @@ EXPECTED_FUNCTION_SIGNATURES = {
     "compare_profiled_suite": "(baseline_target: 'TargetConfig', candidate_target: 'TargetConfig', suite: 'tuple[TestCase, ...]', profile: 'VerificationProfile', *, atol: 'float' = 0.0, rtol: 'float' = 0.0, environ: 'Mapping[str, str] | None' = None) -> 'ProfiledExecutionReport'",
     "compare_profiled_capsule_matrix": "(capsule_path: 'Path', targets: 'Mapping[str, TargetConfig]', profile: 'VerificationProfile', *, environ: 'Mapping[str, str] | None' = None) -> 'ProfiledExecutionReport'",
     "run_profiled_gate": "(target: 'TargetConfig', policy: 'Policy', suite: 'tuple[TestCase, ...]', profile: 'VerificationProfile', *, contract_lock_path: 'Path | None' = None, baseline_target: 'TargetConfig | None' = None, skip_checks: 'tuple[str, ...]' = (), benchmark_requests: 'int' = 100, benchmark_warmups: 'int' = 10, benchmark_max_duration_seconds: 'float' = 300.0, environ: 'Mapping[str, str] | None' = None) -> 'ProfiledExecutionReport'",
+    "sign_evidence_artifact": "(artifact_path: 'Path', *, artifact_kind: 'str', private_key_paths: 'Sequence[Path]', output_path: 'Path', password_env: 'str | None' = None, environ: 'Mapping[str, str] | None' = None) -> 'SignatureOperationReport'",
+    "verify_evidence_signature": "(artifact_path: 'Path', *, artifact_kind: 'str', signature_path: 'Path', trust_policy_path: 'Path') -> 'SignatureOperationReport'",
 }
 
 EXPECTED_FUNCTION_RETURN_ANNOTATIONS = {
@@ -338,6 +357,8 @@ EXPECTED_FUNCTION_RETURN_ANNOTATIONS = {
     "compare_profiled_suite": "ProfiledExecutionReport",
     "compare_profiled_capsule_matrix": "ProfiledExecutionReport",
     "run_profiled_gate": "ProfiledExecutionReport",
+    "sign_evidence_artifact": "SignatureOperationReport",
+    "verify_evidence_signature": "SignatureOperationReport",
 }
 
 EXPECTED_DATACLASS_FIELDS = {
@@ -495,6 +516,19 @@ EXPECTED_DATACLASS_FIELDS = {
         "minimum_coverage",
         "minimum_gate_coverage",
     ),
+    "SignatureOperationReport": (
+        "operation",
+        "artifact_kind",
+        "artifact_schema_version",
+        "artifact_sha256",
+        "artifact_size_bytes",
+        "signature_count",
+        "signature_key_ids",
+        "verified_key_ids",
+        "threshold",
+        "distinct_trusted_key_count",
+        "sidecar_written",
+    ),
     "CaseComparison": (
         "case_id",
         "state",
@@ -639,6 +673,7 @@ EXPECTED_DATACLASS_CONSTRUCTORS = {
     "ProfileOperationProgress": "(operation: 'str', started_case_ids: 'tuple[str, ...]', not_run_case_ids: 'tuple[str, ...]', inference_requests_attempted: 'int') -> None",
     "ProfiledExecutionReport": "(operation: 'str', selection: 'ProfileCaseSelection', execution_report: 'Mapping[str, object]', progress: 'tuple[ProfileOperationProgress, ...]', elapsed_seconds: 'float', duration_budget_exceeded: 'bool', input_artifact_sha256: 'str | None' = None) -> None",
     "VerificationProfile": "(profile_id: 'str', include_labels: 'tuple[str, ...]' = (), include_case_ids: 'tuple[str, ...]' = (), exclude_labels: 'tuple[str, ...]' = (), exclude_case_ids: 'tuple[str, ...]' = (), max_cases: 'int | None' = None, max_requests: 'int | None' = None, max_duration_seconds: 'float | None' = None, minimum_coverage: 'float' = 0.0, minimum_gate_coverage: 'float | None' = None) -> None",
+    "SignatureOperationReport": "(operation: 'str', artifact_kind: 'str', artifact_schema_version: 'str', artifact_sha256: 'str', artifact_size_bytes: 'int', signature_count: 'int', signature_key_ids: 'tuple[str, ...]' = (), verified_key_ids: 'tuple[str, ...]' = (), threshold: 'int | None' = None, distinct_trusted_key_count: 'int | None' = None, sidecar_written: 'bool | None' = None) -> None",
     "CaseComparison": "(case_id: 'str', state: 'CheckState', classification: 'DifferenceClass', summary: 'str', baseline_status_code: 'int | None', candidate_status_code: 'int | None', baseline_diagnostic_code: 'str | None', candidate_diagnostic_code: 'str | None', differences: 'tuple[TensorDifference, ...]', baseline_model_name: 'str | None' = None, candidate_model_name: 'str | None' = None, baseline_model_version: 'str | None' = None, candidate_model_version: 'str | None' = None) -> None",
     "ComparisonReport": "(baseline_discovery: 'DiscoveryReport', candidate_discovery: 'DiscoveryReport', contract_diff: 'ContractDiff | None', cases: 'tuple[CaseComparison, ...]', elapsed_seconds: 'float', atol: 'float', rtol: 'float', diagnostic_code: 'str | None' = None, error_summary: 'str | None' = None) -> None",
     "TensorDifference": "(tensor_name: 'str', classification: 'DifferenceClass', summary: 'str', mismatch_count: 'int' = 0, changed_count: 'int' = 0, baseline_datatype: 'str | None' = None, candidate_datatype: 'str | None' = None, baseline_shape: 'tuple[int, ...] | None' = None, candidate_shape: 'tuple[int, ...] | None' = None, atol: 'float' = 0.0, rtol: 'float' = 0.0, max_absolute_difference: 'int | float | None' = None, max_relative_difference: 'float | None' = None, max_absolute_index: 'str | None' = None) -> None",
@@ -689,6 +724,8 @@ EXPECTED_COMMAND_PATHS = {
     "capsule export",
     "capsule verify",
     "replay",
+    "sign",
+    "verify-signature",
 }
 
 EXPECTED_OPTIONS = {
@@ -751,6 +788,21 @@ EXPECTED_OPTIONS = {
     },
     "capsule verify": {"capsule", "--format"},
     "replay": {"--capsule", "--target", "--report", "--format"},
+    "sign": {
+        "--artifact",
+        "--artifact-kind",
+        "--private-key",
+        "--out",
+        "--password-env",
+        "--format",
+    },
+    "verify-signature": {
+        "--artifact",
+        "--artifact-kind",
+        "--signature",
+        "--trust-policy",
+        "--format",
+    },
 }
 
 
@@ -927,6 +979,19 @@ EXPECTED_DATACLASS_FIELD_TYPES = {
         "float | None",
         "float",
         "float | None",
+    ),
+    "SignatureOperationReport": (
+        "str",
+        "str",
+        "str",
+        "str",
+        "int",
+        "int",
+        "tuple[str, ...]",
+        "tuple[str, ...]",
+        "int | None",
+        "int | None",
+        "bool | None",
     ),
     "CaseComparison": (
         "str",
@@ -1226,6 +1291,17 @@ class PythonApiCompatibilityTests(unittest.TestCase):
                 "test", ("case-1",), (), 1
             ),
             "VerificationProfile": public_api.VerificationProfile("snapshot"),
+            "SignatureOperationReport": public_api.SignatureOperationReport(
+                "verify",
+                "gate-receipt",
+                "inferseal.gate-receipt.v1",
+                "a" * 64,
+                1024,
+                1,
+                verified_key_ids=("sha256:" + "b" * 64,),
+                threshold=1,
+                distinct_trusted_key_count=1,
+            ),
             "ContractLock": public_api.build_contract_lock(signature),
             "GoldenCaseResult": golden_case,
             "GoldenSuiteReport": public_api.GoldenSuiteReport(

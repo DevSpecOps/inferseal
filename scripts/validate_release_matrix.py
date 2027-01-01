@@ -28,6 +28,15 @@ EXPECTED_GRPC_MATRIX_PLATFORMS = (
 EXPECTED_GRPC_MATRIX_JOB_COUNT = len(EXPECTED_PYTHON_VERSIONS) * len(
     EXPECTED_GRPC_MATRIX_PLATFORMS
 )
+EXPECTED_SIGNING_MATRIX_PLATFORMS = (
+    ("Linux x86_64", "ubuntu-24.04"),
+    ("Linux ARM64", "ubuntu-24.04-arm"),
+    ("Windows x86_64", "windows-2025"),
+    ("Windows ARM64", "windows-11-arm"),
+)
+EXPECTED_SIGNING_MATRIX_JOB_COUNT = len(EXPECTED_PYTHON_VERSIONS) * len(
+    EXPECTED_SIGNING_MATRIX_PLATFORMS
+)
 EXPECTED_APPLE_SILICON_RUN_COUNT = len(EXPECTED_PYTHON_VERSIONS)
 # Total potential coverage includes the optional lane, but only the 25 matrix
 # configurations are release-blocking until Apple Silicon infrastructure recovers.
@@ -368,6 +377,125 @@ def validate_optional_grpc_matrix(source: str, workflow_name: str) -> list[str]:
     return errors
 
 
+def validate_optional_signing_matrix(source: str, workflow_name: str) -> list[str]:
+    """Validate the separate 20-cell Ed25519 signing support matrix and manual Mac lane."""
+    errors: list[str] = []
+    job_lines = _job_lines(source, "signing_matrix")
+    if job_lines is None:
+        return [f"{workflow_name}: missing separate signing_matrix job"]
+    job_text = "\n".join(job_lines)
+    platform_values = tuple(
+        re.findall(
+            r"^[ \t]*- name:[ \t]*(.+?)[ \t]*\r?\n^[ \t]+runner:[ \t]*(\S+)[ \t]*$",
+            job_text,
+            re.M,
+        )
+    )
+    if platform_values != EXPECTED_SIGNING_MATRIX_PLATFORMS:
+        errors.append(
+            f"{workflow_name}: signing platform axis must equal "
+            f"{EXPECTED_SIGNING_MATRIX_PLATFORMS}; got {platform_values}"
+        )
+    version_match = re.search(r"python-version:[ \t]*\[([^]]+)\]", job_text)
+    versions = (
+        ()
+        if version_match is None
+        else tuple(re.findall(r"[\"]([0-9]+\.[0-9]+)[\"]", version_match.group(1)))
+    )
+    if versions != EXPECTED_PYTHON_VERSIONS:
+        errors.append(
+            f"{workflow_name}: signing matrix must cover Python "
+            f"{EXPECTED_PYTHON_VERSIONS}; got {versions}"
+        )
+    if "${{ matrix.platform.runner }}" not in job_text:
+        errors.append(
+            f"{workflow_name}: signing matrix runs-on must use matrix.platform.runner"
+        )
+    if "${{ matrix.platform.name }}" not in job_text:
+        errors.append(
+            f"{workflow_name}: signing matrix job name must display the platform"
+        )
+    for command in (
+        "pip-audit --requirement requirements-signing.lock --require-hashes",
+        "python -m pytest -q",
+    ):
+        if command not in job_text:
+            errors.append(f"{workflow_name}: signing matrix is missing {command!r}")
+    if (
+        not errors
+        and len(platform_values) * len(versions) != EXPECTED_SIGNING_MATRIX_JOB_COUNT
+    ):
+        errors.append(
+            f"{workflow_name}: expected {EXPECTED_SIGNING_MATRIX_JOB_COUNT} signing configurations"
+        )
+
+    if workflow_name == "ci.yml":
+        condition = next(
+            (line.strip() for line in job_lines if line.strip().startswith("if:")), ""
+        )
+        if (
+            "signing-support-release" not in condition
+            or "inputs.run_signing_matrix" not in condition
+        ):
+            errors.append(
+                "ci.yml: signing_matrix must require signing-support-release PR label "
+                "or manual run_signing_matrix input"
+            )
+        baseline = _job_lines(source, "signing_tests")
+        if baseline is None or "requirements-signing.lock" not in "\n".join(baseline):
+            errors.append(
+                "ci.yml: every PR must run baseline tests with the signing extra"
+            )
+        apple = _job_lines(source, "signing_apple_silicon_optional")
+        if apple is None:
+            errors.append("ci.yml: missing manual Apple Silicon signing lane")
+        else:
+            apple_text = "\n".join(apple)
+            if (
+                "runs-on: macos-26" not in apple_text
+                or "inputs.run_signing_apple_silicon_optional" not in apple_text
+            ):
+                errors.append(
+                    "ci.yml: Apple Silicon signing lane must be manual on macos-26"
+                )
+            if (
+                "platform.machine()" not in apple_text
+                or "requirements-signing.lock" not in apple_text
+            ):
+                errors.append(
+                    "ci.yml: Apple Silicon signing lane must assert native ARM64 and install the signing lock"
+                )
+            apple_versions = re.search(r"python-version:[ \t]*\[([^]]+)\]", apple_text)
+            if (
+                apple_versions is None
+                or tuple(
+                    re.findall(r"[\"]([0-9]+\.[0-9]+)[\"]", apple_versions.group(1))
+                )
+                != EXPECTED_PYTHON_VERSIONS
+            ):
+                errors.append(
+                    "ci.yml: Apple Silicon signing lane must cover all five CPython versions"
+                )
+    elif workflow_name == "publish.yml":
+        condition = next(
+            (line.strip() for line in job_lines if line.strip().startswith("if:")), ""
+        )
+        if "needs.build.outputs.release_channel != 'patch-milestone'" not in condition:
+            errors.append(
+                "publish.yml: signing matrix must gate every non-patch release"
+            )
+        build = _job_lines(source, "build") or []
+        build_text = "\n".join(build)
+        if (
+            "requirements-signing.lock" not in build_text
+            or "inferseal-signing-venv" not in build_text
+        ):
+            errors.append(
+                "publish.yml: build job must audit and clean-install the signing extra"
+            )
+    return errors
+
+
 def validate_pull_request_trigger(source: str) -> list[str]:
     """Ensure adding the major-release label triggers the required 25-job matrix."""
     errors: list[str] = []
@@ -417,9 +545,9 @@ def validate_major_publish_gate(source: str) -> list[str]:
         len(lines),
     )
     publish_text = "\n".join(lines[publish_index:end])
-    if "needs: [build, major_matrix, grpc_matrix]" not in publish_text:
+    if "needs: [build, major_matrix, grpc_matrix, signing_matrix]" not in publish_text:
         errors.append(
-            "publish.yml: publish job must depend on build, major_matrix and grpc_matrix"
+            "publish.yml: publish job must depend on build and all three release support matrices"
         )
     if "needs.build.result == 'success'" not in publish_text:
         errors.append("publish.yml: publish job must require successful build result")
@@ -443,6 +571,12 @@ def validate_major_publish_gate(source: str) -> list[str]:
         errors.append(
             "publish.yml: patch milestones must skip the optional gRPC matrix"
         )
+    if "needs.signing_matrix.result == 'success'" not in publish_text:
+        errors.append(
+            "publish.yml: signing-enabled releases must require signing_matrix success"
+        )
+    if "needs.signing_matrix.result == 'skipped'" not in publish_text:
+        errors.append("publish.yml: patch milestones must skip the signing matrix")
     if "needs.major_matrix.result == 'skipped'" not in publish_text:
         errors.append("publish.yml: non-major channels must skip the major matrix")
     if "apple_silicon" in publish_text:
@@ -458,6 +592,7 @@ def validate_workflow(path: Path) -> list[str]:
         return [f"{path}: could not read workflow: {exc}"]
     errors = validate_workflow_text(source, path.name)
     errors.extend(validate_optional_grpc_matrix(source, path.name))
+    errors.extend(validate_optional_signing_matrix(source, path.name))
     return errors
 
 
@@ -495,7 +630,9 @@ def main() -> int:
         f"{EXPECTED_MATRIX_JOB_COUNT} mandatory configurations; Apple Silicon remains an "
         f"opt-in, non-blocking lane covering {EXPECTED_APPLE_SILICON_RUN_COUNT} Python "
         f"versions ({EXPECTED_TOTAL_CONFIGURATIONS} base configurations if it runs); "
-        f"separate optional gRPC matrix covers {EXPECTED_GRPC_MATRIX_JOB_COUNT} configurations"
+        f"separate optional gRPC matrix covers {EXPECTED_GRPC_MATRIX_JOB_COUNT} configurations; "
+        f"separate optional signing matrix covers {EXPECTED_SIGNING_MATRIX_JOB_COUNT} configurations; "
+        "signing Apple Silicon lane is a separate manual five-version check"
     )
     return 0
 
