@@ -2,29 +2,32 @@
 
 All notable user-facing changes to InferSeal are recorded here.
 
-## 1.0.0 — Major release candidate (2026-12-31)
+## 1.0.0 — Stable major release (2027-01-01)
 
-Source candidate prepared on `feature/phase-9-stabilization-1.0.0`. **Not yet published.** Owner has accepted the documented Phase 9 residual risks. Release requires the 25-configuration mandatory OS/architecture × CPython 3.11–3.15 matrix, final PR review and the exact-tag release workflow. Apple Silicon ARM64 is temporarily optional/non-blocking pending normalization of test-machine infrastructure.
+InferSeal 1.0.0 establishes the stable public contract for the 1.x series. The implementation and owner-ratified contract are merged to `main`; the final Pre-RC compatibility and security-advisory review is recorded in `docs/specifications/PHASE9_FORWARD_COMPATIBILITY_REVIEW.md`. The documented Threat Model residual risks were explicitly accepted by the owner for the 1.0.0 scope; the register remains published and those risks are not represented as eliminated or externally audited.
 
 ### Compatibility contract
 
-- Freeze the documented Python exports and function/dataclass signatures for the 1.x line.
-- Define the CLI command/options/exit-code and JSON error-envelope compatibility rules.
-- Package 19 JSON Schema Draft 2020-12 resources; preserve the original 13 schemas from 0.5.0 byte-for-byte, verified by release-wheel SHA-256 baselines.
-- Unknown schema major versions and unknown properties in closed v1 formats fail closed.
-- `Requires-Python >=3.11,<3.16`, CPython-only; the support range must match every tested matrix leg.
+- Freeze the documented Python exports, application-function signatures, dataclass behavior and exception surface for the 1.x line.
+- Freeze CLI command paths, aliases, option/default semantics, exit codes and the JSON error envelope; byte-identical argparse help layout is not promised.
+- Package 19 JSON Schema Draft 2020-12 resources; preserve the original 13 schemas from 0.5.0 byte-for-byte, verified by release-wheel SHA-256 baselines. Unsupported schema majors and undeclared fields in closed v1 formats fail closed; no automatic migration framework is promised.
+- `Requires-Python >=3.11,<3.16`, CPython-only, covering CPython 3.11–3.15.
 - Runtime remains Python Standard Library only (`dependencies = []`).
+- Supported serving profile is KServe / Open Inference Protocol V2 JSON over HTTP/REST. Discovery is GET-only; explicit inference POSTs are sequential and are never retried automatically. InferSeal does not load or execute model artifacts.
 
 ### Supply-chain and security
 
 - Hash-locked development and test toolchains; `pip-audit` checks both full dependency graphs and each mandatory platform/interpreter environment.
 - Pinned setuptools 84.2.1 build backend; wheel/sdist are built with `--no-isolation` from the verified lock.
-- CI actions pinned to immutable commit SHAs and Node 24 runtime.
-- Threat model includes tested controls and explicit residual-risk register; owner accepted the documented residual risks for the 1.0.0 release on 2027-01-01.
+- CI actions are pinned to immutable commit SHAs; the four JavaScript actions use Node 24.
+- PyPI distribution uses GitHub OIDC Trusted Publishing and PEP 740 attestations; no long-lived PyPI API token is required.
+- Threat model controls and explicit residual risks are documented. Owner acceptance on 2027-01-01 is scoped to the current release and does not replace independent security auditing.
 
-### Release boundary
+### Major-release verification
 
-No `v1.0.0` tag, GitHub Release or PyPI upload has been created. The final forward-compatibility/advisory review must be repeated immediately before RC freeze.
+- The exact `v1.0.0` tag is the input to `.github/workflows/publish.yml`. Before the OIDC publish job can run, the workflow must pass metadata validation, hash-locked development/test dependency audits, static quality/security checks, schema validation, wheel/sdist and clean-install validation, plus all 25 mandatory OS/architecture × CPython 3.11–3.15 configurations.
+- Mandatory platforms are Linux x86_64/ARM64, Windows x86_64/ARM64 and macOS Intel x86_64. Apple Silicon ARM64 remains a manually dispatched, non-blocking lane under ADR-0020 until explicit GitHub capacity/scheduling normalization confirmation, complete native CPython 3.11–3.15 validation and a separate reviewed owner-approved policy change.
+- The final Pre-RC review is complete as of 2027-01-01. Recheck advisories and upstream standards immediately before any future tag/publication because their status can change.
 
 ## 0.5.0 — First public release
 

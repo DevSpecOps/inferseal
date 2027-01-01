@@ -61,14 +61,14 @@ The mandatory runner labels are pinned to explicit OS/architecture variants rath
 
 ## Release procedure
 
-1. Complete implementation and review the release notes, public API/schema changes, upstream protocol compatibility, security findings and migration notes.
-2. For a fifth-patch milestone, confirm the patch number is a positive multiple of five. For a major release, use `X.0.0` and add the `major-release` label to its PR.
+1. Complete implementation and review the release notes, public API/schema changes, upstream protocol compatibility, security findings and migration notes. For a major release, refresh the forward-compatibility/advisory evidence immediately before tagging; preserve any accepted residual risks explicitly.
+2. For a fifth-patch milestone, confirm the patch number is a positive multiple of five. For a major release, use `X.0.0` and add the `major-release` label to its implementation PR.
 3. Ensure `[project].version` in `pyproject.toml` exactly matches the planned tag without its leading `v`.
-4. Ensure `[project].name = "inferseal"`, `dependencies = []`, and that `requires-python` exactly matches the tested release support range. For the current `1.0.0` candidate this is `>=3.11,<3.16`; recheck the supported interpreter list before RC.
+4. Ensure `[project].name = "inferseal"`, `dependencies = []`, and that `requires-python` exactly matches the tested release support range. For `1.0.0` this is `>=3.11,<3.16`; recheck the supported interpreter list before each major release.
 5. Confirm the appropriate release-channel gates have passed. Do not waive failures in required jobs. Apple Silicon is optional and non-blocking for every release channel under the temporary infrastructure exception; no publish job may depend on its result.
-6. Create and publish a non-prerelease GitHub Release with the eligible tag. The publish workflow rejects tags outside the three supported release channels.
-7. Review the `Publish to PyPI` Actions run. Its OIDC publish job starts only after the Linux build/quality/package gate and, for major releases, the 25-configuration mandatory parallel matrix has succeeded. It must not depend on Apple Silicon.
-8. Verify the uploaded files and metadata on PyPI after publication.
+6. Create and publish a non-prerelease GitHub Release with the eligible tag. The `published` event triggers `publish.yml`; the tag-scoped workflow repeats metadata, dependency, static/security and packaging checks and, for a major release, runs all 25 mandatory configurations. The OIDC publish job is gated on successful results.
+7. Review the exact-tag `Publish to PyPI` Actions run. Its OIDC publish job starts only after the Linux build/quality/package gate and, for major releases, all 25 mandatory parallel matrix jobs have succeeded. It must not depend on Apple Silicon.
+8. Verify the uploaded files, metadata and PEP 740 attestations on PyPI after publication; independently install the published version in a clean environment.
 
 Do not create a release tag merely to test Trusted Publishing. The exact `v0.5.0` first-public release is complete and immutable. No other `0.x` tag is eligible. Future major release `1.0.0` remains subject to the 25-configuration mandatory cross-platform gate; Apple Silicon is temporarily non-blocking under the owner-approved infrastructure exception.
 
@@ -90,4 +90,4 @@ PyPI's [Integrity API](https://docs.pypi.org/api/integrity/) exposes per-file pr
 
 ## GitHub Environment
 
-The GitHub Environment named exactly `pypi` is created in the repository. Its deployment branch policy is restricted to tags matching `v*`; branch deployments are not allowed. The publish workflow is also limited to published, non-prerelease GitHub Releases and to the exact first-public, fifth-patch or major tag patterns above.
+The GitHub Environment named exactly `pypi` is created in the repository. Its deployment branch policy is restricted to tags matching `v*`; branch deployments are not allowed. This was rechecked through the GitHub Environments API on 2027-01-01. The publish workflow is also limited to published, non-prerelease GitHub Releases and to the exact first-public, fifth-patch or major tag patterns above.
