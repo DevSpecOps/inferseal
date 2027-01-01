@@ -63,12 +63,14 @@ Start with [the documentation index](docs/README.md), then review:
 - [Phase 1 foundation API and input contracts](docs/specifications/FOUNDATION_API.md)
 - [KServe V2 REST implementation profile](docs/protocols/KServe-V2-REST.md)
 - [Example target, policy and JSONL suite](docs/examples/README.md)
-- [Product specification](docs/specifications/PRODUCT_SPEC.md)
+- [Product vision and charter](docs/product/PRODUCT_VISION.md) · [2.0 product charter](docs/product/PRODUCT_CHARTER.md)
+- [Master product roadmap](docs/roadmap/MASTER_PRODUCT_ROADMAP.md) · [2.x candidates](docs/roadmap/ROADMAP_2.X.md) · [3.x+ research](docs/roadmap/ROADMAP_3.X_PLUS.md)
+- [Product specification (1.x baseline)](docs/specifications/PRODUCT_SPEC.md)
 - [Functional requirements](docs/specifications/FUNCTIONAL_REQUIREMENTS.md)
 - [Non-functional requirements](docs/specifications/NON_FUNCTIONAL_REQUIREMENTS.md)
 - [Architecture](docs/architecture/ARCHITECTURE.md)
 - [Threat model](docs/security/THREAT_MODEL.md)
-- [Roadmap](docs/specifications/ROADMAP.md)
+- [Roadmap history](docs/specifications/ROADMAP.md)
 
 ## Replay capsules
 

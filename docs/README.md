@@ -33,7 +33,27 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 - [Contributing](../CONTRIBUTING.md)
 - [Security policy](../SECURITY.md)
 
-## Product and requirements
+## Product vision, requirements and roadmap governance
+
+- [Product vision](product/PRODUCT_VISION.md)
+- [Product charter and 2.0 definition of done](product/PRODUCT_CHARTER.md)
+- [Product boundaries](product/PRODUCT_BOUNDARIES.md)
+- [Product principles](product/PRODUCT_PRINCIPLES.md)
+- [Master product roadmap (2.0 / 2.x / 3.x+)](roadmap/MASTER_PRODUCT_ROADMAP.md)
+- [2.x candidate portfolio](roadmap/ROADMAP_2.X.md)
+- [3.x+ research portfolio](roadmap/ROADMAP_3.X_PLUS.md)
+- [Roadmap and requirement governance](roadmap/ROADMAP_GOVERNANCE.md)
+- [Product lifecycle release policy](roadmap/RELEASE_POLICY.md)
+- [Next-generation functional requirements](requirements/FUNCTIONAL_REQUIREMENTS.md)
+- [Next-generation non-functional requirements](requirements/NON_FUNCTIONAL_REQUIREMENTS.md)
+- [Next-generation security requirements](requirements/SECURITY_REQUIREMENTS.md)
+- [Next-generation compatibility requirements](requirements/COMPATIBILITY_REQUIREMENTS.md)
+- [Next-generation requirement traceability](requirements/REQUIREMENTS_TRACEABILITY.md)
+- [Target 2.0 architecture](architecture/TARGET_ARCHITECTURE.md)
+- [Architecture evolution](architecture/ARCHITECTURE_EVOLUTION.md)
+- [Product roadmap decision ADR-0026](adr/ADR-0026-product-roadmap-governance.md)
+
+## Existing 1.x product specifications
 
 - [Product specification](specifications/PRODUCT_SPEC.md)
 - [Functional requirements](specifications/FUNCTIONAL_REQUIREMENTS.md)
@@ -64,4 +84,4 @@ InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deploy
 - [Differentiation and competitive scan](competitive/DIFFERENTIATION.md)
 - [Competitive context matrix](competitive/COMPETITIVE_MATRIX.md)
 
-Phases 1–11 are complete, Phase 12 is in active development, and the stable `1.0.0` release is published on PyPI. Its exact-tag publisher workflow passed all 25 mandatory platform/interpreter configurations, baseline/static/security/package checks and OIDC publication. Both wheel and source distribution PEP 740 attestations are cryptographically verified against the `DevSpecOps/inferseal` repository and `publish.yml@refs/tags/v1.0.0` identity. The owner ratified the public Python API, CLI and schema compatibility contracts for 1.x on 2027-01-01; they are frozen for the 1.x line. Apple Silicon remains a manually dispatched, non-blocking five-interpreter lane until GitHub explicitly confirms hosted macOS ARM64 capacity/scheduling normalization, the complete native ARM64 lane passes and a separate owner-approved policy PR restores mandatory status, per ADR-0020.
+Phases 1–12 are complete, Phases 13–15 remain on the cumulative 1.5.0 plan, and the stable `1.0.0` release is published on PyPI. Its exact-tag publisher workflow passed all 25 mandatory platform/interpreter configurations, baseline/static/security/package checks and OIDC publication. Both wheel and source distribution PEP 740 attestations are cryptographically verified against the `DevSpecOps/inferseal` repository and `publish.yml@refs/tags/v1.0.0` identity. Phase 12 REST Binary Tensor Data merged in PR #20 (`02c2ffc`) after hosted run `53142746096` passed all three mandatory baseline checks. The owner ratified the public Python API, CLI and schema compatibility contracts for 1.x on 2027-01-01; they are frozen for the 1.x line. Apple Silicon remains a manually dispatched, non-blocking five-interpreter lane until GitHub explicitly confirms hosted macOS ARM64 capacity/scheduling normalization, the complete native ARM64 lane passes and a separate owner-approved policy PR restores mandatory status, per ADR-0020.

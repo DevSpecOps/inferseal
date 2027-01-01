@@ -1,15 +1,17 @@
 # InferSeal Product Specification
 
+> This document preserves the original product and MVP scope used to establish the 1.x line. For current product intent, 2.0 scope and longer-range horizons, use the [Product Vision](../product/PRODUCT_VISION.md), [Product Charter](../product/PRODUCT_CHARTER.md) and [Master Product Roadmap](../roadmap/MASTER_PRODUCT_ROADMAP.md).
+
 - Document ID: IG-PS-001
 - Version: 0.2.0-draft
-- Status: DRAFT — direction approved; detailed scope awaits review
+- Status: Original 1.x / MVP product baseline; long-term product direction is governed by `docs/product/` and `docs/roadmap/`
 - Product: InferSeal
 - Brand line: “Seal every inference. Trust every release.”
 - Tagline: Deploy with confidence. Verify every inference.
 
 ## 1. Product statement
 
-InferSeal is an independent, local-first verification toolkit for deployed machine-learning inference endpoints. It checks protocol health, model metadata and tensor contracts, runs user-supplied golden inference cases, measures request latency, compares endpoints, and evaluates explicit release policies. The Phase 10 development branch adds an N-way capsule-based Runtime Parity Matrix across multiple endpoints; it is not included in the published PyPI 1.0.0 package. InferSeal emits machine-readable reports that show both the outcome and the exact scope of verification.
+InferSeal is an independent, local-first verification toolkit for deployed machine-learning inference endpoints. It checks protocol health, model metadata and tensor contracts, runs user-supplied golden inference cases, measures request latency, compares endpoints, and evaluates explicit release policies. The post-1.0.0 development line has added N-way Runtime Parity, Verification Profiles and KServe V2 REST Binary Tensor support; these merged 1.x development capabilities are not included in the immutable published PyPI 1.0.0 package. InferSeal emits machine-readable reports that show both the outcome and the exact scope of verification.
 
 InferSeal is not a training framework, model registry, deployment platform, general observability stack, model explanation system, or unrestricted load-testing tool.
 

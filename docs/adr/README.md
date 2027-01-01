@@ -26,7 +26,8 @@
 | [0021](ADR-0021-runtime-parity-matrix.md) | N-way Runtime Parity Matrix from a verified replay capsule | Accepted; Phase 10 complete and PR #17 merged |
 | [0022](ADR-0022-roadmap-to-1.5.0.md) | Cumulative feature roadmap and designated 1.5.0 milestone | Accepted for execution; owner-directed 2027-01-01 |
 | [0023](ADR-0023-verification-profiles.md) | Deterministic verification profiles and honest coverage | Accepted for Phase 11 implementation; 2027-01-01 |
-| [0024](ADR-0024-kserve-v2-rest-binary-tensor-data.md) | Explicit KServe V2 REST Binary Tensor Data | Accepted for Phase 12 implementation; 2027-01-01 |
+| [0024](ADR-0024-kserve-v2-rest-binary-tensor-data.md) | Explicit KServe V2 REST Binary Tensor Data | Accepted; implementation merged in PR #20; independent-server integration in Phase 15 |
 | [0025](ADR-0025-roadmap-to-2.0.0.md) | Cumulative engineering roadmap to 2.0.0 with mandatory self-test | Accepted for execution planning; 2027-01-01 |
+| [0026](ADR-0026-product-roadmap-governance.md) | Product vision, multi-horizon roadmap and requirements governance | Accepted for product planning; 2027-01-01 |
 
 ADR-0020's temporary exception remains active until GitHub explicitly confirms hosted macOS ARM64 capacity/scheduling normalization, the full five-version native ARM64 lane passes, and a separate owner-approved policy PR changes the required matrix. Accepted in principle means the product direction is approved; the exact public schema/command contract remains subject to specification review and implementation tests. ADR-0010, ADR-0011 and ADR-0016 are fully accepted with Phase 3; ADR-0012 and ADR-0017 are fully accepted with Phase 4; ADR-0013 is accepted with Phase 5.

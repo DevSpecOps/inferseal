@@ -1,9 +1,11 @@
 # InferSeal Roadmap to 1.5.0
 
+> This is the detailed cumulative 1.x engineering plan. Product-level direction and post-2.0 horizons are governed by the [Master Product Roadmap](../roadmap/MASTER_PRODUCT_ROADMAP.md).
+
 - Document ID: IG-ROADMAP-150
 - Version: 1.0.0
 - Status: OWNER-DIRECTED EXECUTION PLAN (2027-01-01)
-- Baseline: `main` after Phase 11 merge `f853449`
+- Baseline: `main` after Phase 12 merge `02c2ffc`
 - Release target: `1.5.0`
 
 This plan turns the accepted post-MVP candidates into five ordered engineering milestones. The minor numbers below are planning checkpoints, not independent PyPI releases: do not create or publish `1.1.0`, `1.2.0`, `1.3.0` or `1.4.0`. Keep the published package at `1.0.0` until the complete `1.5.0` release candidate is ready. This preserves one cumulative, auditable feature line and avoids publishing partially integrated transports or trust features.
@@ -24,7 +26,7 @@ This plan turns the accepted post-MVP candidates into five ordered engineering m
 |---|---:|---|---|
 | 10 | 1.0.0 development line | N-way Runtime Parity Matrix | **Complete**; PR #17 merged as `c064fbb`; hosted baseline checks green. |
 | 11 | 1.1.0 | Verification Profiles with honest budgets | **Complete**; PR #19 merged to `main` as `f853449`; hosted run `53130927698` passed all three mandatory baseline checks. Full local regression passed 355 tests / 559 subtests. |
-| 12 | 1.2.0 | KServe V2 HTTP Binary Tensor Data Extension | **Local implementation and gates complete on the Phase 12 branch; PR/hosted CI still pending.** Focused and full regression suites, static/security/schema checks, wheel/sdist validation and clean installed-package checks pass. Independent-server interoperability is reserved for Phase 15. |
+| 12 | 1.2.0 | KServe V2 HTTP Binary Tensor Data Extension | **Complete; PR #20 merged to `main` as `02c2ffc`.** Hosted run `53142746096` passed all three mandatory baseline checks (Linux regression, static/security, build/metadata/clean-install). Local final regression: 387 tests / 612 subtests; independent-server interoperability remains a Phase 15 gate. |
 | 13 | 1.3.0 | KServe V2 gRPC transport | Separate transport adapter using the published proto; optional `[grpc]` extra; parity of discovery/inference semantics with REST; TLS/deadline/status/no-retry tests. |
 | 14 | 1.4.0 | Detached artifact signatures | DSSE envelopes and in-toto Statement payloads for receipts/capsules; optional `[signing]` extra; offline trust-key verification, multi-signature threshold and tamper tests. |
 | 15 | 1.5.0 | End-to-end interoperability, evidence and release hardening | All features compose without weakening invariants; full compatibility/security review; exact 1.5.0 candidate and complete 25-job release matrix. |
@@ -48,6 +50,9 @@ This plan turns the accepted post-MVP candidates into five ordered engineering m
 - Full regression, static/security, schema, package and clean-install gates; docs and examples updated.
 
 ## Phase 12 — KServe V2 REST Binary Tensor Data (1.2.0 checkpoint)
+
+**Status:** COMPLETE. PR #20 merged to `main` on 2027-01-01 as `02c2ffc82be0704d719471f1bcbb780ac047ab87`. Hosted CI run `53142746096` passed the three mandatory PR baseline jobs. Final local regression passed 387 tests / 612 subtests; focused binary suite passed 77 tests / 461 subtests. Strict static/security/schema, package/clean-install and both hash-mode dependency audits passed. The external-server interoperability test remains explicitly reserved for Phase 15; local HTTP-socket fixtures are not represented as an independent-server test.
+
 
 ### Deliverables
 
