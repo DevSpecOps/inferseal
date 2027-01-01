@@ -212,7 +212,7 @@ Sources:
 
 No new blocking Python lifecycle, JSON Schema publication-status, KServe REST, GitHub-hosted runner, action-pin or locked-dependency finding requires a code or schema change for this 1.0.0 candidate. The IETF JSON Schema draft and CPython 3.11's 2027-10 EOL are explicit watch items. The current supported Python range, v1 schema dialect, KServe HTTP/JSON scope and immutable action pins remain unchanged.
 
-This completes the fresh compatibility/advisory recheck. On 2027-01-01 the owner accepted the documented residual risks and approved the temporary policy that Apple Silicon is optional/non-blocking until test-machine infrastructure normalizes. ADR-0020 records this amendment. This does **not** provide an external audit, merge PR #12, or run the exact-tag `v1.0.0` publication workflow. The amended 25-configuration required gate must be validated on the current PR head and exact release tag.
+This paragraph records the state at the opening-review snapshot, before PR #12 merge and before the owner ratified the six public-contract decisions. The later owner confirmation, merged PR, hosted evidence and exact GitHub runner-normalization condition are recorded in section 13. This review is not an external audit and does not replace the exact-tag `v1.0.0` publication workflow.
 
 
 ## 12. Owner policy amendment — 2027-01-01
@@ -220,5 +220,18 @@ This completes the fresh compatibility/advisory recheck. On 2027-01-01 the owner
 - The owner accepted the residual risks in `docs/security/THREAT_MODEL.md` as justified for the current 1.0.0 scope and operating constraints. The register remains published; acceptance is not risk elimination or an external audit.
 - Apple Silicon ARM64 must not be a mandatory merge or release gate while test-machine infrastructure remains unstable. The major-release blocking matrix is five platform/architecture pairs × five CPython versions = 25 required configurations.
 - The optional Apple Silicon lane remains available via manual `workflow_dispatch`, runs CPython 3.11–3.15 sequentially with hash-locked dependency audit and full pytest, and reports genuine PASS/FAIL outcomes without suppressing errors. It is not run automatically on PRs and is not included in the publish workflow's dependencies.
-- Review the temporary exception when test-machine infrastructure normalizes. Reinstatement as mandatory requires a deliberate ADR/workflow/validator/test/support-contract change and fresh hosted evidence.
+- Keep the temporary exception until GitHub explicitly confirms hosted macOS ARM64 capacity/scheduling normalization and the full five-version native ARM64 manual lane passes. A deliberate reviewed ADR/workflow/validator/test/support-contract PR and fresh hosted evidence are required before reinstatement as mandatory.
 - The workflow implementation and validator changes are part of PR #12 after commit `9d40ec8`; fresh hosted validation on the amended policy is still required.
+
+
+## 13. Owner-ratified contract and GitHub runner re-entry policy — 2027-01-01
+
+- PR #12 was merged to `main` at `0eef4818ddf2b3bb25dc6adb26983f74221a2a9`. The tested PR head tree matches the merged main tree. Hosted run `53063261846` passed all 25 required platform/interpreter configurations and all three baseline jobs; the optional Apple Silicon lane was skipped by policy.
+- The owner explicitly ratified the six public-contract decisions in `V1_COMPATIBILITY_AND_FREEZE_PLAN.md` on 2027-01-01. API, CLI and schema specifications now state `FROZEN FOR 1.x`; their published guarantee takes effect with the first published `1.0.x` release.
+- The owner separately accepted the documented Threat Model residual risks. This is not an independent security audit or a claim that the risks were eliminated.
+- Apple Silicon ARM64 remains a manually dispatched, non-blocking lane. Its exception does not expire by date, runner-label availability or an isolated successful job.
+- Re-entry condition: require an explicit GitHub Status incident/update resolving the relevant Actions hosted macOS/ARM64 machine capacity/scheduling issue, or a written GitHub Support response explicitly confirming resolution. A generic docs page or macOS runner GA announcement is insufficient. After GitHub confirmation, run CPython 3.11–3.15 sequentially on native `macos-26`, with each version passing the locked dependency audit and full pytest suite; record run URLs, queue/start times, actual runner/architecture and per-version outcomes. Only then propose restoring Apple Silicon as required through a separate reviewed owner-approved policy PR. No automatic reactivation.
+- GitHub documents `macos-26` as the standard native ARM64 label and announced general availability on 2026-02-26, while also noting that high demand can delay macOS job startup. This establishes runner/image availability, not normalization of the scheduling/capacity condition experienced by InferSeal.
+  - https://blog.github.com/changelog/2026-02-26-macos-26-is-now-generally-available-for-github-hosted-runners/
+  - https://docs.github.com/en/actions/reference/runners/github-hosted-runners
+- No `v1.0.0` tag, GitHub Release or PyPI publication has been created. The final pre-RC compatibility/advisory review and exact-tag release gate remain mandatory.

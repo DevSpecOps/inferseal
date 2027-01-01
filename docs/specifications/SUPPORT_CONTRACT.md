@@ -28,7 +28,7 @@ The **mandatory major-release matrix** declares five combinations:
 | macOS 26 | Intel x86_64 | `macos-26-intel` | 3.11–3.15 | Required |
 | macOS 26 | Apple Silicon ARM64 | `macos-26` | 3.11–3.15 | Optional / non-blocking |
 
-The release-blocking gate is 25 OS/architecture/interpreter configurations (five required platforms × five CPython minors). Apple Silicon remains an explicit compatibility target, but under the temporary owner-approved infrastructure exception dated 2027-01-01 it is exercised only through a manually dispatched, non-blocking lane. That lane sequentially installs, audits and tests CPython 3.11–3.15 on one native runner. Its absence, queue delay or failure does not block merge or release and must not be represented as a PASS. Reconsider this exception when dedicated/reliable test-machine availability normalizes.
+The release-blocking gate is 25 OS/architecture/interpreter configurations (five required platforms × five CPython minors). Apple Silicon remains an explicit compatibility target, but under the temporary owner-approved infrastructure exception dated 2027-01-01 it is exercised only through a manually dispatched, non-blocking lane. That lane sequentially installs, audits and tests CPython 3.11–3.15 on one native runner. Its absence, queue delay or failure does not block merge or release and must not be represented as a PASS. Keep this exception until GitHub explicitly confirms that hosted macOS ARM64 runner capacity/scheduling has normalized and the full five-version native ARM64 manual lane passes; see ADR-0020 for accepted confirmation sources and evidence requirements.
 
 GitHub-hosted runner label availability is checked against official runner documentation before a major release. Public runner inventory and hardware are service-managed and can change. Failures or unavailable runners in the five required configurations block the release; optional Apple Silicon infrastructure failures do not.
 
@@ -63,6 +63,6 @@ Before a major release, reconfirm:
 2. All five mandatory runner labels and their availability.
 3. All 25 mandatory major matrix configurations completed successfully on the exact candidate/tag.
 4. No unsupported interpreter/platform is implied by package metadata or docs.
-5. Any infrastructure failure in a mandatory configuration is distinguished from a code/test failure and blocks publication. Apple Silicon remains optional until test-machine infrastructure normalizes.
+5. Any infrastructure failure in a mandatory configuration is distinguished from a code/test failure and blocks publication. Apple Silicon remains optional until GitHub explicitly confirms that hosted macOS ARM64 runner capacity/scheduling has normalized and the full five-version native ARM64 manual lane passes, as specified by ADR-0020.
 
 This document describes tested intent and release policy. It is not a vendor SLA for GitHub-hosted runner availability.

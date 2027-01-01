@@ -4,7 +4,7 @@
 
 InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deployed ML inference endpoints. It is designed to inspect serving health and model metadata, lock input/output contracts, run golden inference cases, compare baseline and candidate endpoints, measure sequential latency, and produce auditable release-gate evidence.
 
-> **Project status (2027-01-01):** Phases 1–8 are merged (through PR #11). `inferseal==0.5.0` is the latest public PyPI release; its wheel and sdist publisher attestations were verified. Phase 9 has prepared the `1.0.0` Production/Stable candidate in the `feature/phase-9-stabilization-1.0.0` branch. It is not published: the major-release PR must pass all 25 mandatory OS/architecture × CPython configurations, plus the exact-tag release gate, before a `v1.0.0` tag can be created. Apple Silicon is temporarily optional/non-blocking until test-machine infrastructure normalizes.
+> **Project status (2027-01-01):** `inferseal==0.5.0` remains the latest public PyPI release. The `1.0.0` Production/Stable candidate and its 25-configuration major-release gate are merged to `main` (PR #12, commit `0eef481`). All 25 mandatory configurations and three baseline jobs passed hosted CI. The owner ratified the public Python API, CLI and schema compatibility contracts for 1.x on 2027-01-01. No `v1.0.0` tag or publication exists yet: final pre-RC review and exact-tag release checks remain. Apple Silicon is temporarily optional/non-blocking until GitHub explicitly confirms hosted macOS ARM64 capacity/scheduling normalization and our full five-version native ARM64 manual lane passes, as specified in ADR-0020.
 
 ## Unified project identity
 

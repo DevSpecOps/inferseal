@@ -3,20 +3,20 @@
 - Document ID: IG-API-001
 - Published implementation baseline: `0.5.0`
 - Current source candidate: `1.0.0` (not published)
-- Review date: 2026-12-31
-- Status: IMPLEMENTATION INVENTORY — PRE-1.0; candidate compatibility surface under Phase 9 review
+- Review / owner-ratification date: 2027-01-01
+- Status: FROZEN FOR 1.x — OWNER RATIFIED 2027-01-01; 1.0.0 NOT YET RELEASED
 
 ## 1. Scope and compatibility status
 
 This document starts from the published `0.5.0` API baseline and documents the current `1.0.0` candidate contract. It replaces the earlier illustrative facade proposal. **There is no `InferSeal` class, `InferSeal.from_config`, or `client.inspect()/client.run()` facade in `0.5.0`.** The supported programmatic interface is currently expressed through exported domain types and explicit application functions.
 
-The published `0.5.0` Python API was pre-1.0 and could change incompatibly. The current `1.0.0` source candidate is the intended stable contract, but the freeze is not effective until owner review and all release gates pass. The exact public surface to be guaranteed in `1.0.0` is being reviewed in [the V1 compatibility and freeze plan](V1_COMPATIBILITY_AND_FREEZE_PLAN.md). This document is an inventory, not yet the final 1.0 compatibility promise.
+The published `0.5.0` Python API was pre-1.0 and may differ incompatibly. The owner ratified the exact `1.0.0` candidate import surface, exception policy, 22 application-function signatures and 23 dataclass contracts on 2027-01-01 as the stable Python API for the `1.x` line. The contract becomes publicly effective with the first published `1.0.x` release; until then the package remains an unreleased candidate. The owner-approved freeze decisions and evidence are recorded in [the V1 compatibility and freeze plan](V1_COMPATIBILITY_AND_FREEZE_PLAN.md).
 
 ## 2. Import namespaces
 
 ### 2.1 `inferseal`
 
-The package root defines `__all__` and currently exports:
+The package root defines `__all__` and currently exports 16 public names:
 
 - Domain/value types: `CheckResult`, `CheckState`, `ExitCode`, `GateCoverage`, `GateOutcome`, `ModelSignature`, `Policy`, `TargetConfig`, `TensorMetadata`, `TensorPayload`, `TestCase`.
 - Exceptions: `InferSealError`, `HttpStatusError`, `UnsupportedCapabilityError`.
@@ -26,7 +26,7 @@ This root namespace is intentionally smaller than the full application API.
 
 ### 2.2 `inferseal.public_api`
 
-The module defines an explicit `__all__` and is the current aggregate application interface. The 0.5.0 exports are grouped below.
+The module defines an explicit `__all__` containing 53 public names and is the current aggregate application interface. The current 1.0.0 candidate exports are grouped below. The published 0.5.0 package remains the historical pre-1.0 API baseline.
 
 **Discovery**
 
