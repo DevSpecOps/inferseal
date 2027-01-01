@@ -48,7 +48,7 @@ jobs:
         run: ruff format --check scripts src tests
 
       - name: Strict type checking
-        run: mypy --strict src/inferseal scripts/validate_release_metadata.py scripts/validate_distributions.py scripts/validate_schemas.py scripts/validate_release_matrix.py
+        run: mypy --strict src/inferseal scripts/validate_release_metadata.py scripts/validate_distributions.py scripts/validate_installed_package.py scripts/validate_schemas.py scripts/validate_release_matrix.py
 
       - name: Bandit
         run: bandit -q -r scripts src
@@ -84,10 +84,11 @@ jobs:
 
       - name: Install wheel in a clean virtual environment
         run: |
+          VERSION="$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
           python -m venv "${RUNNER_TEMP}/inferseal-clean-venv"
           "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -m pip install --no-deps dist/*.whl
           "${RUNNER_TEMP}/inferseal-clean-venv/bin/inferseal" --version
-          "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -c 'from importlib.resources import files; package = files("inferseal"); assert package.joinpath("py.typed").is_file(); assert {item.name for item in package.joinpath("schemas").iterdir()} == {"target.v1.schema.json", "policy.v1.schema.json", "suite.v1.schema.json", "contract-draft.v1.schema.json", "contract-lock.v1.schema.json", "discovery.v1.schema.json", "benchmark-report.v1.schema.json", "comparison-report.v1.schema.json", "gate-receipt.v1.schema.json", "capsule-manifest.v1.schema.json", "capsule-verification.v1.schema.json", "capsule-replay-report.v1.schema.json", "cli-error.v1.schema.json", "contract-diff.v1.schema.json", "golden-test-report.v1.schema.json", "contract-freeze-result.v1.schema.json", "gate-command-result.v1.schema.json", "receipt-verification.v1.schema.json", "capsule-export-result.v1.schema.json"}; assert len(list(package.joinpath("schemas").iterdir())) == 19; print("PEP 561 and 19 schema resources: PASS")'
+          "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" scripts/validate_installed_package.py --schema-dir src/inferseal/schemas --expected-version "${VERSION}"
           "${RUNNER_TEMP}/inferseal-clean-venv/bin/python" -m pip check
 
       - name: Upload verified distributions
