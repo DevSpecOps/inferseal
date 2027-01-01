@@ -141,7 +141,7 @@ Priority labels: `MUST` = required for MVP acceptance; `SHOULD` = implement if i
 | ID | Priority | Requirement | Status / target |
 |---|---|---|---|
 | FR-067 | MUST (Phase 11) | The application shall support built-in `smoke`, `standard` and `deep` verification profiles over existing suite-v1 labels, with deterministic case selection and explicit coverage evidence. | Implemented and merged in PR #19; not included in the published 1.0.0 artifact. |
-| FR-068 | MUST (Phase 13) | Optional KServe V2 gRPC adapter using the six official Open Inference Protocol unary RPC methods and the pinned upstream `.proto`. | Implemented on the Phase 13 branch; independent OpenVINO Model Server 2026.5.1 discovery + FP32 golden inference smoke PASS; optional 20-cell hosted matrix pending. |
+| FR-068 | MUST (Phase 13) | Optional KServe V2 gRPC adapter using the six official Open Inference Protocol unary RPC methods and the pinned upstream `.proto`. | Implemented and merged in PR #22 (`66875cf`); independent OpenVINO Model Server 2026.5.1 discovery + FP32 golden inference smoke PASS; hosted optional gRPC matrix 20/20 PASS in run `53181027096`. |
 | FR-069 | MUST (Phase 12) | KServe V2 REST binary tensor transport. | Implemented and merged in PR #20; independent-server interoperability remains in Phase 15 |
 | FR-070 | MAY | Detached signature for evidence receipts/capsules using standard external signing workflows. | Phase 14 — planned, not implemented |
 

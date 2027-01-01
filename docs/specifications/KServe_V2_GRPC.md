@@ -1,7 +1,7 @@
 # KServe V2 gRPC transport
 
 - Document ID: IG-PROTOCOL-GRPC-001
-- Status: Phase 13 implementation candidate; independent-server verification recorded below
+- Status: Phase 13 complete; merged in PR #22 (`66875cf`); hosted support matrix 20/20 PASS
 - Protocol source: Open Inference Protocol `d49cc23f89d709d87b210ef9449e273ae243984e`
 - Proto SHA-256: `0f715460d60b014a23e06ac8e768cfa3d8336221cdb66bd7aeeab6dc27620b0f`
 - Optional runtime: `grpcio==1.86.1`, `protobuf==7.37.1`, `typing-extensions==4.16.0`
@@ -41,7 +41,7 @@ The base InferSeal install remains mandatory-dependency-free. The gRPC extra has
 - `tests/test_runtime_dependency_boundary.py`: static import boundaries and subprocess proof that base/REST paths do not import grpc/protobuf.
 - `tests/test_kserve_v2_binary.py`: FP16/BF16 endian/rounding and invalid raw values.
 - Clean base and gRPC-extra wheel installations plus both optional-lock audits are required.
-- Independent OpenVINO Model Server smoke: locally passed on image digest `sha256:aff9d040e3e5157a514763661cb03824a07f77e04b097720bb16391b696dd0a3` (OpenVINO Model Server 2026.5.1.e44fe29f8). Five discovery checks passed; the application-level golden suite returned PASS for FP32 `x=[1.25,2.5]` -> `y=[1.25,2.5]`, with one case, zero mismatches. Hosted 20-cell optional matrix and hosted PR checks remain pending.
+- Independent OpenVINO Model Server smoke: locally passed on image digest `sha256:aff9d040e3e5157a514763661cb03824a07f77e04b097720bb16391b696dd0a3` (OpenVINO Model Server 2026.5.1.e44fe29f8). Five discovery checks passed; the application-level golden suite returned PASS for FP32 `x=[1.25,2.5]` -> `y=[1.25,2.5]`, with one case, zero mismatches. Hosted verification: PR #22 run `53181027096` passed all 20 gRPC platform/interpreter cells and all four baseline/transport jobs, with zero failures.
 
 ## Non-goals
 
