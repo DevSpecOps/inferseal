@@ -4,7 +4,7 @@
 
 InferSeal is a Python-only, zero-runtime-dependency toolkit for verifying deployed ML inference endpoints. It is designed to inspect serving health and model metadata, lock input/output contracts, run golden inference cases, compare baseline and candidate endpoints, measure sequential latency, and produce auditable release-gate evidence.
 
-> **Project status (2027-01-01):** `inferseal==0.5.0` remains the latest public PyPI release. The `1.0.0` Production/Stable candidate and its 25-configuration major-release gate are merged to `main` (PR #12, commit `0eef481`). All 25 mandatory configurations and three baseline jobs passed hosted CI. The owner ratified the public Python API, CLI and schema compatibility contracts for 1.x on 2027-01-01. No `v1.0.0` tag or publication exists yet: final pre-RC review and exact-tag release checks remain. Apple Silicon is temporarily optional/non-blocking until GitHub explicitly confirms hosted macOS ARM64 capacity/scheduling normalization and our full five-version native ARM64 manual lane passes, as specified in ADR-0020.
+> **Project status (2027-01-01):** `inferseal==1.0.0` is the latest public PyPI release. The stable 1.x API/CLI/schema contract is owner-ratified and frozen. The exact `v1.0.0` publisher run `53068863454` passed all 27 jobs, including the 25 mandatory platform/interpreter configurations and OIDC publication. PyPI wheel/sdist hashes and both PEP 740 attestations were independently verified. Apple Silicon remains temporarily optional/non-blocking until GitHub explicitly confirms hosted macOS ARM64 capacity/scheduling normalization, our full five-version native ARM64 manual lane passes, and a separate reviewed policy PR restores it as mandatory under ADR-0020.
 
 ## Unified project identity
 
@@ -19,16 +19,16 @@ The public GitHub repository is [DevSpecOps/inferseal](https://github.com/DevSpe
 
 ## Publication status
 
-Published release: [`inferseal 0.5.0`](https://pypi.org/project/inferseal/0.5.0/) · [GitHub Release](https://github.com/DevSpecOps/inferseal/releases/tag/v0.5.0). Install it with:
+Published release: [`inferseal 1.0.0`](https://pypi.org/project/inferseal/1.0.0/) · [GitHub Release](https://github.com/DevSpecOps/inferseal/releases/tag/v1.0.0). Install it with:
 
 ```console
-python -m pip install inferseal==0.5.0
+python -m pip install inferseal==1.0.0
 inferseal --version
 ```
 
-The wheel and source distribution were uploaded using GitHub OIDC Trusted Publishing. PyPI PEP 740 attestations for both files were verified against `DevSpecOps/inferseal`; the package declares no runtime dependencies. The exact `v0.5.0` tag is the only publishable `0.x` version. Fifth-patch milestones begin from `1.x`; major releases require the full supported OS/CPU/Python matrix.
+The 1.0.0 wheel and source distribution were published through the exact-tag GitHub OIDC Trusted Publishing workflow. All 25 mandatory platform/interpreter configurations and the baseline/security/package gates passed. PyPI PEP 740 attestations for both files were cryptographically verified against `DevSpecOps/inferseal` and the exact `publish.yml@refs/tags/v1.0.0` workflow identity. The package declares no runtime dependencies. The previous [`0.5.0` release](https://pypi.org/project/inferseal/0.5.0/) remains the first public pre-1.0 baseline; its schemas are preserved in 1.0.0 by digest.
 
-The source candidate targets `1.0.0` with `Requires-Python >=3.11,<3.16`, CPython-only classifiers and no runtime dependencies. The latest published version remains `0.5.0` until the major-release gates pass.
+The published stable support contract is CPython 3.11–3.15 (`Requires-Python >=3.11,<3.16`), CPython-only, with zero runtime dependencies. Fifth-patch milestones begin from `1.x`; future major releases require the full supported OS/CPU/Python matrix.
 
 ## Why InferSeal?
 
@@ -36,7 +36,7 @@ A successful deployment does not by itself prove that the serving endpoint expos
 
 ## Design principles
 
-- CPython `>=3.11,<3.16` for the current 1.0.0 candidate support matrix.
+- CPython `>=3.11,<3.16` for the published 1.0.0 support matrix.
 - Zero runtime dependencies; Python Standard Library only.
 - KServe / Open Inference Protocol V2 REST as the initial serving protocol.
 - No model artifact loading, deserialization or execution.

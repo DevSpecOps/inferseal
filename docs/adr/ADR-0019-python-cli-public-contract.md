@@ -1,6 +1,6 @@
 # ADR-0019: Freeze the InferSeal Python and CLI Public Contract for 1.x
 
-- Status: ACCEPTED FOR THE 1.0.0 CANDIDATE — FINAL RELEASE FREEZE PENDING
+- Status: ACCEPTED; OWNER-RATIFIED CONTRACT FROZEN FOR 1.x AND EFFECTIVE IN PUBLISHED 1.0.0
 - Decision date: 2026-12-31
 - Baseline: published `inferseal==0.5.0`
 
@@ -10,7 +10,7 @@ The initial API document contained an illustrative `InferSeal` facade that is no
 
 ## Decision
 
-1. **No unimplemented facade:** the 1.0 API does not include an `InferSeal` client/facade class unless it is separately designed, implemented and reviewed before RC. The supported API starts with the existing explicit root and `inferseal.public_api` exports.
+1. **No unimplemented facade:** the published 1.0 API does not include an `InferSeal` client/facade class. The supported API starts with the explicit root and `inferseal.public_api` exports; a future facade would require separate design, implementation and review as a new compatibility commitment.
 2. **Exports:** freeze the exact allowlists currently snapshot-tested in `tests/test_public_contract.py`. Existing public symbols remain available throughout 1.x; new public exports are additive only. Internal names and modules not in `__all__` are not public compatibility commitments.
 3. **Function signatures:** preserve all current parameter names/order/kinds/defaults/meanings in 1.x. New optional parameters are keyword-only with backward-compatible defaults. No positional insertion that changes existing call sites.
 4. **Dataclass values:** preserve exported class names, field order/names and enum values. Attribute assignment remains frozen. `GateReport` mapping fields and `ReplayCapsule.manifest` are defensively copied root-level mapping proxies; nested JSON values are not guaranteed deeply immutable. Consumers must treat nested values as read-only. This is explicitly not a deep-immutability promise. Six dataclasses with mapping/open-ended JSON fields are explicitly unhashable; the other immutable value dataclasses are hashable when their field values satisfy the declared types.
@@ -26,4 +26,4 @@ The initial API document contained an illustrative `InferSeal` facade that is no
 - `API_SPECIFICATION.md` describes the implementation, not a fictional client.
 - `tests/test_public_contract.py` locks the two export lists, 22 full public function signatures, 23 dataclass constructor signatures/field names/order/types/equality/frozen/hashability status, error relationships, CLI command paths/options/defaults and schema IDs.
 - `SCHEMA_COMPATIBILITY.md` and `scripts/validate_schemas.py` define and validate the JSON contracts.
-- The 1.0 RC must pass all compatibility tests and the 25 mandatory OS/architecture × CPython configurations. Apple Silicon remains an optional manual lane under ADR-0020 until GitHub explicitly confirms hosted macOS ARM64 capacity/scheduling normalization and the full five-version native ARM64 manual lane passes, as specified in ADR-0020. This ADR does not certify the release gate or authorize publication on its own.
+- The published `v1.0.0` tag passed the exact-tag publisher gate: 25 mandatory OS/architecture × CPython configurations and all publisher baseline jobs succeeded before OIDC upload (run `53068863454`). The contract remains frozen for 1.x. Apple Silicon remains an optional manual lane under ADR-0020 until GitHub explicitly confirms hosted macOS ARM64 capacity/scheduling normalization and the full five-version native ARM64 manual lane passes; a separate reviewed owner-approved policy PR is required before restoring it as mandatory.

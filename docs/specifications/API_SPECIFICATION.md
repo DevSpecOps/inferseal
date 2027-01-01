@@ -2,15 +2,15 @@
 
 - Document ID: IG-API-001
 - Published implementation baseline: `0.5.0`
-- Current source candidate: `1.0.0` (not published)
+- Published implementation: `1.0.0` (`v1.0.0`, released 2027-01-01)
 - Review / owner-ratification date: 2027-01-01
-- Status: FROZEN FOR 1.x — OWNER RATIFIED 2027-01-01; 1.0.0 NOT YET RELEASED
+- Status: FROZEN FOR 1.x — OWNER RATIFIED AND EFFECTIVE IN PUBLISHED 1.0.0
 
 ## 1. Scope and compatibility status
 
-This document starts from the published `0.5.0` API baseline and documents the current `1.0.0` candidate contract. It replaces the earlier illustrative facade proposal. **There is no `InferSeal` class, `InferSeal.from_config`, or `client.inspect()/client.run()` facade in `0.5.0`.** The supported programmatic interface is currently expressed through exported domain types and explicit application functions.
+This document starts from the published `0.5.0` API baseline and defines the published stable `1.0.0` contract for the `1.x` line. It replaces the earlier illustrative facade proposal. **There is no `InferSeal` class, `InferSeal.from_config`, or `client.inspect()/client.run()` facade in `0.5.0`.** The supported programmatic interface is currently expressed through exported domain types and explicit application functions.
 
-The published `0.5.0` Python API was pre-1.0 and may differ incompatibly. The owner ratified the exact `1.0.0` candidate import surface, exception policy, 22 application-function signatures and 23 dataclass contracts on 2027-01-01 as the stable Python API for the `1.x` line. The contract becomes publicly effective with the first published `1.0.x` release; until then the package remains an unreleased candidate. The owner-approved freeze decisions and evidence are recorded in [the V1 compatibility and freeze plan](V1_COMPATIBILITY_AND_FREEZE_PLAN.md).
+The published `0.5.0` Python API was pre-1.0 and may differ incompatibly. The owner ratified the exact `1.0.0` import surface, exception policy, 22 application-function signatures and 23 dataclass contracts on 2027-01-01 as the stable Python API for the `1.x` line. This compatibility contract is effective from the published `1.0.0` release. The owner-approved freeze decisions and release evidence are recorded in [the V1 compatibility and freeze plan](V1_COMPATIBILITY_AND_FREEZE_PLAN.md).
 
 ## 2. Import namespaces
 
@@ -26,7 +26,7 @@ This root namespace is intentionally smaller than the full application API.
 
 ### 2.2 `inferseal.public_api`
 
-The module defines an explicit `__all__` containing 53 public names and is the current aggregate application interface. The current 1.0.0 candidate exports are grouped below. The published 0.5.0 package remains the historical pre-1.0 API baseline.
+The module defines an explicit `__all__` containing 53 public names and is the current aggregate application interface. The published 1.0.0 exports are grouped below. The published 0.5.0 package remains the historical pre-1.0 API baseline.
 
 **Discovery**
 
@@ -72,7 +72,7 @@ The explicit full name list is the union of the groups above; private implementa
 
 ## 3. Current application function signatures
 
-The following signatures are the current `1.0.0` candidate; they are snapshot-tested but are not yet an effective 1.x compatibility guarantee.
+The following signatures are the published `1.0.0` contract; their snapshots are part of the effective 1.x compatibility guarantee.
 
 ```python
 calculate_coverage(expected_required_check_ids: Sequence[str], results: Iterable[CheckResult]) -> GateCoverage
@@ -111,25 +111,25 @@ File-oriented functions currently accept `pathlib.Path`. Network-oriented applic
 
 Exported expected errors include `InferSealError` as the base, plus `HttpStatusError` and `UnsupportedCapabilityError`. Other implementation exception subtypes derive from `InferSealError`, but are not individually part of the current explicit public export list. Applications that need a stable catch-all should catch `InferSealError`.
 
-The current exported report/value dataclasses are declared frozen. The `1.0.0` candidate contract preserves frozen attribute assignment and tuple-valued collections. The root `Mapping` fields on `GateReport` and `ReplayCapsule.manifest` are defensively copied and exposed through read-only mapping proxies; nested mapping/list values are not recursively frozen and must be treated as read-only by consumers. APIs returning dictionaries (`build_contract_draft`, `export_capsule`, `verify_gate_receipt`) return detached JSON-compatible documents; caller edits do not mutate InferSeal internal state. Six dataclasses that can contain mappings or open-ended JSON values (`ContractDifference`, `ContractDiff`, `ComparisonReport`, `GateReport`, `ReplayCapsule`, `ReplayReport`) are explicitly unhashable. The remaining immutable value dataclasses are hashable when their typed fields are valid hashable values. Constructor signatures, field order/types, equality and hashability are snapshot-tested.
+The current exported report/value dataclasses are declared frozen. The published `1.0.0` contract preserves frozen attribute assignment and tuple-valued collections. The root `Mapping` fields on `GateReport` and `ReplayCapsule.manifest` are defensively copied and exposed through read-only mapping proxies; nested mapping/list values are not recursively frozen and must be treated as read-only by consumers. APIs returning dictionaries (`build_contract_draft`, `export_capsule`, `verify_gate_receipt`) return detached JSON-compatible documents; caller edits do not mutate InferSeal internal state. Six dataclasses that can contain mappings or open-ended JSON values (`ContractDifference`, `ContractDiff`, `ComparisonReport`, `GateReport`, `ReplayCapsule`, `ReplayReport`) are explicitly unhashable. The remaining immutable value dataclasses are hashable when their typed fields are valid hashable values. Constructor signatures, field order/types, equality and hashability are snapshot-tested.
 
 ## 5. CLI boundary
 
-The CLI entry point is `inferseal` / `python -m inferseal`. It is specified separately in [CLI_SPECIFICATION.md](CLI_SPECIFICATION.md). The current command tree is `discover` (`inspect` alias), `contract freeze`, `contract diff`, `test`, `benchmark`, `compare`, `gate`, `verify`, `capsule export`, `capsule verify` and `replay`. Every leaf command supports `--format human|json`. Stable exit-code values and the `inferseal.cli-error.v1` envelope are part of the candidate 1.0 surface.
+The CLI entry point is `inferseal` / `python -m inferseal`. It is specified separately in [CLI_SPECIFICATION.md](CLI_SPECIFICATION.md). The published command tree is `discover` (`inspect` alias), `contract freeze`, `contract diff`, `test`, `benchmark`, `compare`, `gate`, `verify`, `capsule export`, `capsule verify` and `replay`. Every leaf command supports `--format human|json`. Stable exit-code values and the `inferseal.cli-error.v1` envelope are part of the frozen 1.x public contract.
 
 Python library functions do not call `sys.exit`; exit-code mapping belongs to the CLI adapter.
 
 ## 6. Versioned configuration and evidence schemas
 
-The Phase 9 candidate packages **19 JSON Schema Draft 2020-12 resources** under `inferseal/schemas/`. The `0.5.0` release has 13 of these resources; the six additional result schemas listed below are Phase 9 additions and are not represented as contents of the already-published wheel.
+The published 1.0.0 package contains **19 JSON Schema Draft 2020-12 resources** under `inferseal/schemas/`. The `0.5.0` release has 13 of these resources; the six additional result schemas listed below are Phase 9 additions and are not represented as contents of the already-published wheel.
 
 The registry covers: `inferseal.target.v1`, `inferseal.policy.v1`, `inferseal.suite.v1`, `inferseal.contract-draft.v1`, `inferseal.contract-lock.v1`, `inferseal.contract-diff.v1`, `inferseal.contract-freeze-result.v1`, `inferseal.discovery.v1`, `inferseal.golden-test-report.v1`, `inferseal.benchmark-report.v1`, `inferseal.comparison-report.v1`, `inferseal.gate-command-result.v1`, `inferseal.gate-receipt.v1`, `inferseal.receipt-verification.v1`, `inferseal.capsule.v1`, `inferseal.capsule-export-result.v1`, `inferseal.capsule-verification.v1`, `inferseal.capsule-replay-report.v1` and `inferseal.cli-error.v1`.
 
 The schema inventory, format roles, source mapping and compatibility policy are documented in [SCHEMA_COMPATIBILITY.md](SCHEMA_COMPATIBILITY.md). The JSONL suite schema validates individual header/case lines; stream ordering, line/file limits, UTF-8 handling and unique case IDs are enforced by the loader. Object schemas reject undeclared properties unless they are explicitly extensible.
 
-The published `0.5.0` package contains the original 13 resources. The current `1.0.0` candidate contains all 19 resources. Six result schemas added on the Phase 9 branch close previously undocumented, versioned JSON result envelopes. The candidate's validator checks every schema against the Draft 2020-12 meta-schema and validates representative output fixtures.
+The published `0.5.0` package contains the original 13 resources. The published `1.0.0` package contains all 19 resources. Six result schemas added in Phase 9 close previously undocumented, versioned JSON result envelopes. The release validator checked every schema against the Draft 2020-12 meta-schema and validated representative output fixtures.
 
-The `v1` suffix is the data-contract version and is independent of the package version. The intended `1.x` line freezes these v1 IDs and meanings; incompatible contract changes must use a new schema ID/version rather than silently changing the meaning of an existing v1 field.
+The `v1` suffix is the data-contract version and is independent of the package version. The published `1.x` line freezes these v1 IDs and meanings; incompatible contract changes must use a new schema ID/version rather than silently changing the meaning of an existing v1 field.
 
 ## 7. Observable side effects and security boundaries
 
@@ -142,8 +142,8 @@ The `v1` suffix is the data-contract version and is independent of the package v
 - Runtime dependencies remain Python Standard Library only.
 - Hashes provide content integrity; gate receipts and replay capsules do not authenticate their creator. PyPI publish attestations authenticate the configured Trusted Publisher identity for uploaded release files, which is a separate supply-chain statement.
 
-## 8. Compatibility path to 1.0
+## 8. Compatibility maintenance for 1.x
 
-The pre-1.0 interface may evolve with release notes. Before `1.0.0`, Phase 9 must approve the exact top-level and `inferseal.public_api` export surface, function signatures, public value fields, exception guarantees, CLI commands/options/exit codes, schema-v1 contracts and Python support range. The candidate branch now carries executable snapshots for both export lists, 22 complete public function signatures (parameter and return annotations, kinds and defaults), 23 dataclass constructor signatures and field orders/types, equality/frozen/hashability semantics, enum/error contracts and CLI options/defaults. Final freeze requires review and exact-tag cross-platform execution of these tests.
+The public 1.0.0 interface is frozen for the 1.x line. Existing import/export names, 22 application-function signatures, 23 dataclass contracts, exception guarantees, CLI command/option/default/exit semantics and schema-v1 contracts are covered by `tests/test_public_contract.py` and the schema validation suite. Additive public exports/commands and compatible optional extensions may be introduced with release notes; removals or incompatible behavior changes require a new major package/API/schema version. Exact argparse help whitespace/layout is not a compatibility promise.
 
 The intended policy is that `1.x` releases remain backward compatible; breaking Python API, CLI semantics or v1 data-contract changes require a new major version or a separately versioned schema contract. See [V1_COMPATIBILITY_AND_FREEZE_PLAN.md](V1_COMPATIBILITY_AND_FREEZE_PLAN.md).

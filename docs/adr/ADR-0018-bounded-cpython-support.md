@@ -1,6 +1,6 @@
 # ADR-0018: Bound the CPython Support Range to Tested Minors
 
-- Status: ACCEPTED FOR THE 1.0.0 CANDIDATE
+- Status: ACCEPTED; APPLIED IN PUBLISHED 1.0.0
 - Decision date: 2026-12-31
 - Supersedes: the unbounded future-minor interpretation of ADR-0001 for future releases; it does not rewrite published 0.5.0 metadata.
 
@@ -10,7 +10,7 @@ The published `0.5.0` package advertises `Requires-Python >=3.11`, while the sup
 
 ## Decision
 
-For the `1.0.0` release candidate, set:
+For the published `1.0.0` release, the package metadata is:
 
 ```toml
 requires-python = ">=3.11,<3.16"
@@ -23,6 +23,6 @@ A future CPython minor may be added only after a forward-compatibility review, u
 ## Consequences
 
 - `0.5.0` remains unchanged and continues to declare `>=3.11`; this is historical published metadata.
-- The current `1.0.0` source candidate rejects CPython 3.16+ until that version is explicitly supported.
+- The published `1.0.0` distribution rejects CPython 3.16+ until that version is explicitly supported.
 - The release metadata validator enforces the exact bound and regression tests reject an unbounded `>=3.11` value.
 - All 25 mandatory platform/interpreter configurations and the exact-tag publish gate remain mandatory. Apple Silicon is temporarily optional/non-blocking; this ADR does not claim that an optional ARM run has passed.

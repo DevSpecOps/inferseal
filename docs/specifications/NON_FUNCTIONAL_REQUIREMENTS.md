@@ -2,7 +2,7 @@
 
 - Document ID: IG-NFR-001
 - Version: 0.3.0
-- Status: 0.5.0 BASELINE REVIEWED; 1.0.0 COMPATIBILITY FREEZE IN PROGRESS
+- Status: 1.0.0 PUBLISHED; 1.x COMPATIBILITY CONTRACT FROZEN
 
 ## 1. Runtime and packaging
 
@@ -10,7 +10,7 @@
 |---|---|
 | NFR-001 | Runtime implementation MUST use Python Standard Library only. |
 | NFR-002 | `[project].dependencies` MUST be an empty array in the published distribution. |
-| NFR-003 | The package MUST declare a `requires-python` range matching only tested supported interpreter minors. The 1.0.0 candidate is `>=3.11,<3.16` and CPython-only. |
+| NFR-003 | The package MUST declare a `requires-python` range matching only tested supported interpreter minors. The published 1.0.0 package is `>=3.11,<3.16` and CPython-only. |
 | NFR-004 | Build, test, typing, lint and security tools MAY be third-party development dependencies but MUST NOT be imported at runtime. |
 | NFR-005 | The package MUST use a `src/` layout and publish a console command named `inferseal`. |
 | NFR-006 | Wheels and source distributions MUST be reproducible to the extent supported by the selected build backend; release artifacts MUST be validated before publication. |

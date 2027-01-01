@@ -1,9 +1,9 @@
 # InferSeal CLI Specification
 
 - Owner ratification date: 2027-01-01
-- Release status: 1.0.0 not yet published
+- Release status: `1.0.0` published 2027-01-01
 
-Status: FROZEN FOR 1.x — OWNER RATIFIED 2027-01-01; 1.0.0 NOT YET RELEASED. The exact command paths, aliases, option names/defaults, format choices and exit-code semantics are snapshot-tested by `tests/test_public_contract.py`. The public guarantee becomes effective with the first published `1.0.x` release; argparse help whitespace/layout is not frozen.
+Status: FROZEN FOR 1.x — OWNER RATIFIED AND EFFECTIVE IN PUBLISHED 1.0.0. The exact command paths, aliases, option names/defaults, format choices and exit-code semantics are snapshot-tested by `tests/test_public_contract.py`; argparse help whitespace/layout is not frozen.
 
 ## Global commands
 
@@ -117,7 +117,7 @@ Uses only the separately supplied target. Discovery and contract lock diff occur
 | `replay` | `inferseal.capsule-replay-report.v1` |
 | Errors in JSON mode | `inferseal.cli-error.v1` on stderr |
 
-All success-result schemas are packaged Draft 2020-12 resources in the Phase 9 candidate and listed in [SCHEMA_COMPATIBILITY.md](SCHEMA_COMPATIBILITY.md). This table describes the intended 1.0 candidate; the already-published 0.5.0 wheel remains unchanged.
+All success-result schemas are packaged Draft 2020-12 resources in the published 1.0.0 package and listed in [SCHEMA_COMPATIBILITY.md](SCHEMA_COMPATIBILITY.md). This table describes the stable 1.0.0 CLI contract; the earlier 0.5.0 wheel remains unchanged.
 
 ## Output and safety guarantees
 

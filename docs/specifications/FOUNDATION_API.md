@@ -1,14 +1,14 @@
 # InferSeal Foundation API and Input Contracts
 
 - Version: 0.1.0-draft
-- Status: Phase 1 implementation contract; subject to the 1.0 public API freeze.
+- Status: Historical Phase 1 implementation contract; stable 1.x public API is frozen in `API_SPECIFICATION.md`.
 
 This document records the concrete package/domain contracts introduced in Phases 1–6. Implemented commands include `discover`, contract lock operations, golden testing, benchmarking, differential comparison, policy gate/receipt verification and replay capsule export/verification/replay.
 
 ## Runtime and package
 
 - Distribution and import namespace: `inferseal`.
-- Runtime floor: CPython 3.11+. The current 1.0.0 candidate support range is CPython 3.11–3.15 (`>=3.11,<3.16`); the published 0.5.0 metadata remains `>=3.11`.
+- Runtime floor: CPython 3.11+. The published 1.0.0 support range is CPython 3.11–3.15 (`>=3.11,<3.16`); the earlier 0.5.0 metadata remains historically `>=3.11`.
 - Runtime dependencies: none; Standard Library only.
 - Source layout: `src/inferseal/`.
 - Entry point: `inferseal = inferseal.cli:main`.
@@ -17,7 +17,7 @@ This document records the concrete package/domain contracts introduced in Phases
 - Programmatic interface: `inferseal.public_api.discover_target`, `DiscoveryReport`, `build_contract_draft` and `write_contract_draft`.
 - Discovery performs KServe V2 GET calls only; no inference POST or retry. It emits JSON with PASS/FAIL/ERROR and five required health/metadata checks.
 - Typed-package marker: PEP 561 `py.typed` is included in the wheel.
-- Release-candidate package version: `0.5.0`; publication is permitted only through the dedicated first-public release channel after all gates pass.
+- Historical first-public package version: `0.5.0`; the current stable package is `1.0.0`, released only after the dedicated exact-tag major-release gate passed.
 
 ## Target configuration (`inferseal.target.v1`)
 

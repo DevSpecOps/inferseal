@@ -70,7 +70,7 @@ The mandatory runner labels are pinned to explicit OS/architecture variants rath
 7. Review the exact-tag `Publish to PyPI` Actions run. Its OIDC publish job starts only after the Linux build/quality/package gate and, for major releases, all 25 mandatory parallel matrix jobs have succeeded. It must not depend on Apple Silicon.
 8. Verify the uploaded files, metadata and PEP 740 attestations on PyPI after publication; independently install the published version in a clean environment.
 
-Do not create a release tag merely to test Trusted Publishing. The exact `v0.5.0` first-public release is complete and immutable. No other `0.x` tag is eligible. Future major release `1.0.0` remains subject to the 25-configuration mandatory cross-platform gate; Apple Silicon is temporarily non-blocking under the owner-approved infrastructure exception.
+Do not create a release tag merely to test Trusted Publishing. The exact `v0.5.0` first-public release is complete and immutable; no other `0.x` tag is eligible. The `v1.0.0` major release was published on 2027-01-01 after the full exact-tag gate and OIDC publisher workflow passed. Future major releases remain subject to the 25-configuration mandatory cross-platform gate; Apple Silicon is temporarily non-blocking under the owner-approved infrastructure exception.
 
 ## First public release record — 2026-12-31
 
@@ -87,6 +87,23 @@ The first public release completed successfully through the exact `v0.5.0` tag a
 - A fresh virtual environment installed `inferseal==0.5.0` from PyPI; CLI version, 13 packaged schemas, zero runtime dependencies and `pip check` were verified.
 
 PyPI's [Integrity API](https://docs.pypi.org/api/integrity/) exposes per-file provenance. See also the official [attestation consumption guide](https://docs.pypi.org/attestations/consuming-attestations/).
+
+## Major release record — 2027-01-01 (`v1.0.0`)
+
+The stable 1.0.0 major release completed successfully through the exact annotated tag and non-prerelease GitHub Release. The tag and package are immutable release inputs; do not move or recreate the tag.
+
+- GitHub Release: https://github.com/DevSpecOps/inferseal/releases/tag/v1.0.0
+- Tag commit: `a22b15ddc9f68e959acd3220cf26f2d2d884bbc6`; annotated tag object: `951ee8933cbd3bd0a85f70d3f1a3d53a43a671fa`.
+- Pre-publication exact-tag full CI gate: https://github.com/DevSpecOps/inferseal/actions/runs/53068056626 — 25/25 mandatory platform/interpreter configurations passed, all three baseline jobs passed; 28 SUCCESS / 1 optional Apple Silicon SKIPPED / 0 failures.
+- Exact-tag PyPI publisher workflow: https://github.com/DevSpecOps/inferseal/actions/runs/53068863454 — 27/27 jobs SUCCESS, including build, metadata, hash-locked dev/test dependency audits, static/security checks, schema validation, wheel/sdist/Twine/clean install, all 25 mandatory configurations and the OIDC publish job.
+- PyPI package: https://pypi.org/project/inferseal/1.0.0/; `Requires-Python >=3.11,<3.16`; no `Requires-Dist` entries.
+- Wheel: `inferseal-1.0.0-py3-none-any.whl`, 104282 bytes, SHA-256 `567f6f93934ed5149f3730a03b50cfe2c8fe25494c936f39f3cd774a20542d4e` (uploaded `2027-01-01T01:31:39.680322Z`).
+- Source distribution: `inferseal-1.0.0.tar.gz`, 128856 bytes, SHA-256 `28fe703746dfdcb62126094d1cd44a1df867a3db92113a2c02b20b2e528cc12e` (uploaded `2027-01-01T01:31:40.772547Z`).
+- Both files were downloaded from PyPI and their SHA-256 values matched the PyPI JSON/Simple API. PEP 740 attestations were independently verified with `pypi-attestations==0.0.32`: `pypi-attestations verify pypi --repository https://github.com/DevSpecOps/inferseal pypi:inferseal-1.0.0-py3-none-any.whl` and the corresponding `.tar.gz` both returned `OK`.
+- The verified attestation certificate URI identity identifies `https://github.com/DevSpecOps/inferseal/.github/workflows/publish.yml@refs/tags/v1.0.0`; each in-toto subject digest equals the corresponding published file hash.
+- A clean virtual environment installed `inferseal==1.0.0` from the official `https://pypi.org/simple` index. CLI reported `inferseal 1.0.0`; `pip check` was clean; runtime dependency metadata was empty; PEP 561 marker and all 19 schema resources were present.
+
+The Apple Silicon ARM64 lane was not run and is not included in the 27 publisher jobs. Its non-blocking exception remains in force under ADR-0020 until explicit GitHub capacity/scheduling normalization confirmation, complete native CPython 3.11–3.15 validation, and a separate reviewed owner-approved policy change.
 
 ## GitHub Environment
 

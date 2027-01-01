@@ -2,14 +2,14 @@
 
 - Document ID: IG-SUPPORT-001
 - Version: 0.1.0
-- Status: 0.5.0 PUBLISHED; 1.0.0 CANDIDATE SUPPORT CONTRACT
+- Status: 1.0.0 PUBLISHED; STABLE 1.x SUPPORT CONTRACT
 - Reviewed: 2027-01-01
 
 ## Supported runtime
 
 InferSeal targets CPython 3.11 and newer stable CPython versions that have passed the project's compatibility gate. The release support set declared for the published `0.5.0` is CPython 3.11, 3.12, 3.13, 3.14 and 3.15.
 
-This statement does not promise compatibility with PyPy, alternative Python implementations, preview/nightly builds, or future CPython versions that have not completed compatibility review. Python 3.10 and older are outside support. The published `0.5.0` metadata uses `>=3.11`. For the `1.0.0` candidate branch, the package metadata is now bounded to the exact tested CPython minor set (`>=3.11,<3.16`). A newly supported CPython minor may be added only after lifecycle review and a complete matrix pass for that minor.
+This statement does not promise compatibility with PyPy, alternative Python implementations, preview/nightly builds, or future CPython versions that have not completed compatibility review. Python 3.10 and older are outside support. The published `0.5.0` metadata uses `>=3.11`; the published `1.0.0` metadata is bounded to the exact tested CPython minor set (`>=3.11,<3.16`). A newly supported CPython minor may be added only after lifecycle review and a complete matrix pass for that minor.
 
 Python lifecycle matters for maintenance priority: CPython 3.11, 3.12 and 3.13 are in security-fix-only phases as of this review, while 3.14 and 3.15 are in bugfix phases. Their current published end dates are 2027-10, 2028-10, 2029-10, 2030-10 and 2031-10 respectively. Reconfirm the official lifecycle before each major release because upstream dates and support states may change.
 
@@ -61,7 +61,7 @@ Before a major release, reconfirm:
 
 1. CPython lifecycle status and the supported Python list.
 2. All five mandatory runner labels and their availability.
-3. All 25 mandatory major matrix configurations completed successfully on the exact candidate/tag.
+3. All 25 mandatory major matrix configurations completed successfully on the exact published `v1.0.0` tag; the publisher workflow independently repeated this matrix before OIDC upload.
 4. No unsupported interpreter/platform is implied by package metadata or docs.
 5. Any infrastructure failure in a mandatory configuration is distinguished from a code/test failure and blocks publication. Apple Silicon remains optional until GitHub explicitly confirms that hosted macOS ARM64 runner capacity/scheduling has normalized and the full five-version native ARM64 manual lane passes, as specified by ADR-0020.
 
