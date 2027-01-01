@@ -1,5 +1,7 @@
 # InferSeal Roadmap
 
+> Product horizons, requirements and governance now live in the [Master Product Roadmap](../roadmap/MASTER_PRODUCT_ROADMAP.md). This document preserves the historical phase chronology and links to detailed execution plans.
+
 - Document ID: IG-ROADMAP-001
 - Version: 0.1.0-draft
 - Status: DRAFT
@@ -144,20 +146,16 @@ Roadmap items are gated by architecture and acceptance criteria. A feature is no
 
 The feature is in the main development tree but is not included in the published PyPI 1.0.0 files. The cumulative release plan to 1.5.0 is in [Roadmap to 1.5.0](ROADMAP_TO_1.5.0.md) and [ADR-0022](../adr/ADR-0022-roadmap-to-1.5.0.md).
 
-## Post-MVP candidates
+## Product horizons and future candidates
 
-- Explicit smoke/standard/deep budget profiles with transparent selection and coverage.
-- gRPC adapter.
-- KServe V2 binary tensor transport.
-- Detached signature support for receipts/capsules via established external signing formats.
-- Optional generic HTTP adapter only if it can be specified without weakening protocol guarantees.
+The strategic product horizon is maintained in the [Master Product Roadmap](../roadmap/MASTER_PRODUCT_ROADMAP.md). The 1.5.0 and 2.0.0 documents remain the detailed engineering plans. The 2.x portfolio is candidate-only and the 3.x+ portfolio is research-only until the governance gates are met.
 
-No background daemon, hosted control plane, model registry or live telemetry service is planned for the core package.
+The core product remains local-first and does not imply a background daemon, hosted control plane, model registry or live telemetry service.
 
 
 ## Phases 11–15 — cumulative development plan to 1.5.0
 
-**Status:** owner-directed execution plan accepted 2027-01-01; detailed milestone scopes and exit gates are in [ROADMAP_TO_1.5.0.md](ROADMAP_TO_1.5.0.md) and [ADR-0022](../adr/ADR-0022-roadmap-to-1.5.0.md). The sequence is: Phase 11 Verification Profiles; Phase 12 KServe V2 REST Binary Tensor Data; Phase 13 KServe V2 gRPC; Phase 14 detached evidence signatures; Phase 15 integrated interoperability and release hardening.
+**Status:** owner-directed execution plan accepted 2027-01-01; Phases 11 and 12 are complete, with Phase 12 merged as PR #20 (`02c2ffc`). Detailed milestone scopes and exit gates are in [ROADMAP_TO_1.5.0.md](ROADMAP_TO_1.5.0.md) and [ADR-0022](../adr/ADR-0022-roadmap-to-1.5.0.md). The sequence is: Phase 11 Verification Profiles; Phase 12 KServe V2 REST Binary Tensor Data; Phase 13 KServe V2 gRPC; Phase 14 detached evidence signatures; Phase 15 integrated interoperability and release hardening.
 
 The `1.1.0`–`1.4.0` values are planning checkpoints only, not package bumps or external releases. The package remains at 1.0.0 while development proceeds. Exactly `1.5.0` is the designated cumulative feature-milestone candidate; before its tag, the release validator/workflow must gain a narrow exact-tag exception and the candidate must pass all baseline gates plus the full 25-configuration mandatory matrix. PyPI publication remains a separate final authorization after exact-tag proof.
 

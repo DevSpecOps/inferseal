@@ -1,6 +1,6 @@
 # ADR-0024: Explicit KServe V2 REST Binary Tensor Data
 
-- Status: ACCEPTED FOR PHASE 12 IMPLEMENTATION
+- Status: ACCEPTED; IMPLEMENTED AND MERGED IN PR #20 (`02c2ffc`)
 - Decision date: 2027-01-01
 
 ## Context

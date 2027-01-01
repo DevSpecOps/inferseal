@@ -1,5 +1,7 @@
 # InferSeal Roadmap to 2.0.0
 
+> This is the detailed engineering delivery plan for the 2.0 product target. The product horizons, requirement catalogues, traceability and scope governance live in the [Master Product Roadmap](../roadmap/MASTER_PRODUCT_ROADMAP.md), [2.0 functional requirements](../requirements/FUNCTIONAL_REQUIREMENTS.md), [2.0 non-functional requirements](../requirements/NON_FUNCTIONAL_REQUIREMENTS.md) and [Roadmap Governance](../roadmap/ROADMAP_GOVERNANCE.md).
+
 - Document ID: IG-ROADMAP-200
 - Version: 1.0.0
 - Status: OWNER-DIRECTED EXECUTION ROADMAP (2027-01-01)

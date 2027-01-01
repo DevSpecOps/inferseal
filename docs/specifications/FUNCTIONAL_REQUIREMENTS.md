@@ -1,5 +1,7 @@
 # InferSeal Functional Requirements
 
+> This file preserves the original 1.x/MVP requirement identifiers (`FR-001` onward), with later 1.x additions appended. Product-horizon requirements for 2.0 and beyond use a separate stable ID namespace in [the next-generation requirements catalogue](../requirements/FUNCTIONAL_REQUIREMENTS.md).
+
 - Document ID: IG-FR-001
 - Version: 0.2.0-draft
 - Status: DRAFT
@@ -134,14 +136,14 @@ Priority labels: `MUST` = required for MVP acceptance; `SHOULD` = implement if i
 | FR-076 | MUST | Every successful inference response shall be validated against its endpoint's live output metadata and selected output set before pairwise comparison; a malformed response shall create an endpoint-local ERROR. | `test_inference_response_is_validated_and_error_is_pair_local`; wrong datatype/shape cases. |
 | FR-077 | MUST | After all initial discoveries and before any inference POST, the application shall re-fetch model metadata for every discovery-eligible target and verify its contract fingerprint has not changed; any refresh error or observed drift shall block all POSTs. This is a best-effort freshness check, not an atomic deployment lock. | `test_model_metadata_change_after_discovery_blocks_all_inference_posts`; all eligible targets rechecked, zero POSTs. |
 
-## L. Explicitly deferred capabilities
+## L. Post-MVP and phased capability status
 
-| ID | Priority | Requirement | Target |
+| ID | Priority | Requirement | Status / target |
 |---|---|---|---|
-| FR-067 | MUST (Phase 11) | The application shall support built-in `smoke`, `standard` and `deep` verification profiles over existing suite-v1 labels, with deterministic case selection and explicit coverage evidence. | `tests/test_profiles.py`; profile schema and execution-report schema validation; CLI/API profile integration tests. |
-| FR-068 | MAY | gRPC adapter. | Post-MVP |
-| FR-069 | MAY | KServe V2 binary tensor transport. | Post-MVP |
-| FR-070 | MAY | Detached signature for evidence receipts/capsules using standard external signing workflows. | Post-MVP |
+| FR-067 | MUST (Phase 11) | The application shall support built-in `smoke`, `standard` and `deep` verification profiles over existing suite-v1 labels, with deterministic case selection and explicit coverage evidence. | Implemented and merged in PR #19; not included in the published 1.0.0 artifact. |
+| FR-068 | MAY | KServe V2 gRPC adapter. | Phase 13 — planned, not implemented |
+| FR-069 | MUST (Phase 12) | KServe V2 REST binary tensor transport. | Implemented and merged in PR #20; independent-server interoperability remains in Phase 15 |
+| FR-070 | MAY | Detached signature for evidence receipts/capsules using standard external signing workflows. | Phase 14 — planned, not implemented |
 
 
 ## M. Verification Profiles (Phase 11)

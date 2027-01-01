@@ -1,5 +1,7 @@
 # InferSeal Non-Functional Requirements
 
+> This file records the published 1.x non-functional baseline. Additional product-horizon NFRs for 2.0 and beyond are maintained separately in [the next-generation NFR catalogue](../requirements/NON_FUNCTIONAL_REQUIREMENTS.md).
+
 - Document ID: IG-NFR-001
 - Version: 0.3.0
 - Status: 1.0.0 PUBLISHED; 1.x COMPATIBILITY CONTRACT FROZEN
